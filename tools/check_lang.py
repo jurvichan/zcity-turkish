@@ -12,7 +12,7 @@ TOKEN = re.compile(
     r"|hg\.Lang\.Add|.",
     re.DOTALL,
 )
-FORMAT = re.compile(r"%%|%[-+ #0]*[0-9]*(?:\.[0-9]*)?[cdiouxXeEfgGqs]")
+FORMAT = re.compile(r"%%|%[-+#0]*[0-9]*(?:\.[0-9]*)?[cdiouxXeEfgGqs]")
 
 
 def parse(path):

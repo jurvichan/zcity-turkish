@@ -42,6 +42,11 @@ hg.Lang.Add("tr", { ["lane.some_key"] = "..." })   -- register phrases (merges)
   (gamer register, proper Turkish characters, files saved as UTF-8 without BOM).
 - Only wrap **user-facing** text (HUD, menus, chat/notify messages, hints, weapon/entity `PrintName`). Never wrap net message
   names, hook names, convar/command names, class names, log/console debug text or anything compared in code.
-- Text built on the server and sent to clients: send the key + args when it is a small local change, otherwise use `hg.L`
-  on the server (server language) and note it in the PR.
+- Text built on the server and sent to clients: use `hg.LPhrase(key, ...)`, which each client translates into its own language.
+  It works with `ply:Notify(hg.LPhrase("organism.bleed", limb), 6, "bleed")`, `ply:zChatPrint(color, hg.LPhrase(...))` and the
+  shortcut `ply:ChatPrintL("mode.round_start", minutes)`. Plain `hg.L` on the server gives the server default language.
+- Languages: server convar `hg_language` (default `tr`), client override `hg_language_client` (`auto` = follow server).
+  `hg.Lang.Get([ply])`, `hg.Lang.Set(code)`, hook `HG_LanguageChanged(new, old)` to rebuild open UI.
+- `hg.L` only runs `string.format` when extra args are passed, so a phrase used without args may contain a literal `%`.
+- CI runs `python tools/check_lang.py` (en/tr key parity, lane prefix, UTF-8, matching placeholders); run it before pushing.
 - If a call site can run before the language library loads, guard it: `(hg and hg.L and hg.L(k)) or "English fallback"`.
