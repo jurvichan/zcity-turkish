@@ -109,7 +109,6 @@ local hg_unreliable_nets = ConVarExists("hg_unreliable_nets") and GetConVar("hg_
 util.AddNetworkString("organism_send")
 util.AddNetworkString("organism_sendply")
 local CurTime = CurTime
-local nullTbl = {}
 local hg_developer = ConVarExists("hg_developer") and GetConVar("hg_developer") or CreateConVar("hg_developer", 0, FCVAR_SERVER_CAN_EXECUTE, "Toggle developer mode (enables damage traces)", 0, 1)
 local function send_organism(org, ply)
 	if not IsValid(org.owner) then return end
@@ -321,15 +320,14 @@ hook.Add("Org Think", "Main", function(owner, org, timeValue)
 		return
 	end
 
-	if owner:IsPlayer() and not owner:Alive() then return end
-
 	local isPly = owner:IsPlayer()
+	if isPly and not owner:Alive() then return end
 
 	org.isPly = isPly
 
 	if isPly or org.fakePlayer then
 		if not org.fakePlayer then
-			org.alive = owner:Alive()
+			org.alive = true
 		end
 	else
 		org.alive = false
@@ -419,7 +417,7 @@ hook.Add("Org Think", "Main", function(owner, org, timeValue)
 		org.needfake = true
 	end
 
-	if org.rarmamputated and org.larmamputated and owner:IsPlayer() then
+	if org.rarmamputated and org.larmamputated and isPly then
 		local hands = owner:GetWeapon("weapon_hands_sh")
 		if owner:GetActiveWeapon() != hands then
 			owner:SetActiveWeapon(hands)
@@ -503,15 +501,6 @@ hook.Add("Org Think", "Main", function(owner, org, timeValue)
 		if org.lungsL[1] < 1 then org.lungsL[1] = math.Approach(org.lungsL[1], 0, naturalHeal) end
 	end
 
-	if org.otrub and isPly and org.owner:Alive() then
-		//org.owner:ScreenFade(SCREENFADE.PURGE, color_black, 0.5, 0)
-		//org.owner:ConCommand("soundfade 100 99999")
-	end
-
-	if not org.otrub and isPly and org.owner:Alive() then
-		--org.owner:ConCommand("soundfade 0 1")
-	end
-
 	if just_went_uncon then
 		org.owner.fullsend = true
 	end
@@ -532,13 +521,13 @@ hook.Add("Org Think", "Main", function(owner, org, timeValue)
 		owner:TakeDamageInfo(dmgInfo)
 	end
 
-	if owner:IsPlayer() and (org.healthRegen or 0) < CurTime() then
+	if isPly and (org.healthRegen or 0) < CurTime() then
 		org.healthRegen = CurTime() + 30
 		owner:SetHealth(math.min(owner:GetMaxHealth(), owner:Health() + math.max(1.5 - org.hurt, 0)))
 	end
 
 	org.health = owner:Health()
-	local rag = owner:IsPlayer() and owner.FakeRagdoll or owner
+	local rag = isPly and owner.FakeRagdoll or owner
 	if IsValid(rag) and rag:IsRagdoll() and (not owner.lastFake or owner.lastFake == 0) then rag:SetCollisionGroup((rag:GetVelocity():LengthSqr() > (200*200)) and COLLISION_GROUP_NONE or COLLISION_GROUP_WEAPON) end
 	if isPly then
 		if org.otrub or org.fake then hg.Fake(owner,nil,true) end
@@ -569,12 +558,10 @@ hook.Add("Org Think", "Main", function(owner, org, timeValue)
 		org.heartstop = true
 	end
 
-	time = CurTime()
-
 	if IsValid(owner) then
-		org.sendPlyTime = org.sendPlyTime or CurTime()
-		if (org.sendPlyTime > time) and !just_went_uncon then return end
-		org.sendPlyTime = CurTime() + 1 + (not isPly and 2 or 0)
+		local now = CurTime()
+		if org.sendPlyTime and org.sendPlyTime > now and not just_went_uncon then return end
+		org.sendPlyTime = now + 1 + (not isPly and 2 or 0)
 		send_bareinfo(org)
 
 		org.owner:SetNetVar("wounds", org.wounds)
@@ -587,8 +574,7 @@ hook.Add("Org Think", "Main", function(owner, org, timeValue)
 end)
 
 hook.Add("Org Think", "regenerationberserk", function(owner, org, timeValue)
-	if not owner:IsPlayer() or not owner:Alive() then return end
-	if !owner:IsBerserk() then return end
+	if not owner:IsPlayer() or not owner:IsBerserk() then return end
 	//if org.heartstop then return end
 
 	org.blood = math.Approach(org.blood, 5000, timeValue * 60)

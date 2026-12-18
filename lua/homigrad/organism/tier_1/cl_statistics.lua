@@ -272,16 +272,11 @@ local weight = 200
 local developer = GetConVar("developer")
 local hg_stats = GetConVar("hg_stats") or CreateClientConVar("hg_stats", 1, true, false, "show stats", 0, 1)
 hook.Add("HUDPaint", "homigrad-organism-debug", function()
-	
-	local spect = IsValid(lply:GetNWEntity("spect")) and lply:GetNWEntity("spect")
+	if not developer:GetBool() or not hg_stats:GetBool() then return end
+	if not IsValid(lply) or not lply:IsAdmin() then return end
+
+	local spect = lply:GetNWEntity("spect")
 	local organism = lply:Alive() and lply.organism or (viewmode == 1 and IsValid(spect) and spect.organism) or {}
-	local new_organism = lply:Alive() and lply.new_organism or (viewmode == 1 and IsValid(spect) and spect.new_organism) or {}
-	
-	--LerpVariables(FrameTime(),organism,new_organism)
-	if !organism then return end
-	if not developer:GetBool() then return end
-	if not LocalPlayer():IsAdmin() then return end
-	if !hg_stats:GetBool() then return end
 	local textList = getTextTable(organism)
 	local h = math.Round(ScreenScaleH(5.5))
 	local cutoff = math.floor((ScrH() - 150 - 50) / h)
@@ -309,17 +304,12 @@ hook.Add("HUDPaint", "homigrad-organism-debug", function()
 		draw.SimpleText(text[2], "DefaultFixedDropShadow", x + weight, y, white, TEXT_ALIGN_RIGHT)
 	end
 
-	local tr = hg.eyeTrace(LocalPlayer(), 10000)
-	if not hg.eyeTrace or not IsValid(LocalPlayer()) or !tr then return end
+	if not hg.eyeTrace then return end
+	local tr = hg.eyeTrace(lply, 10000)
+	if not tr or not IsValid(tr.Entity) then return end
 
-	local trent = tr.Entity
-	local organism_otherply = trent.organism or {}
-	local new_organism_otherply = trent.new_organism or {}
-	
-	--LerpVariables(FrameTime(),organism_otherply,new_organism_otherply)
-
+	local organism_otherply = tr.Entity.organism
 	if not organism_otherply or table.IsEmpty(organism_otherply) then return end
-	trent = organism_otherply.owner
 	local textList = getTextTable(organism_otherply)
 	local w = ScrW()
 	local x = w - 15 - weight

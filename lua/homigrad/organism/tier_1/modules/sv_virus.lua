@@ -141,7 +141,7 @@ end
 
 hook.Add("Org Think", "VirusUpdate", function(ply)
     if not ply:IsPlayer() or not ply:Alive() then return end
-    if ply:IsPlayer() and ply.Virus and ply.Virus.Infected then
+    if ply.Virus and ply.Virus.Infected then
         VirusModule.UpdateVirusStage(ply)
         VirusModule.ApplyVirusEffects(ply)
         VirusModule.ApplyVirusConvulsions(ply)

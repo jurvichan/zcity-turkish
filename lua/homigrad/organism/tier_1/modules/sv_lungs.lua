@@ -199,7 +199,8 @@ module[2] = function(owner, org, timeValue)
 	
 	local inwater = bit_band(util_PointContents(head),CONTENTS_WATER) == CONTENTS_WATER
 	-- test
-	local success = owner:IsBerserk() or (not org.heartstop and org.alive and not (org.brain >= 0.4 and math.random(10 - (org.brain * 10)) < 4) and org.lungsfunction)
+	local berserk = owner:IsBerserk()
+	local success = berserk or (not org.heartstop and org.alive and not (org.brain >= 0.4 and math.random(10 - (org.brain * 10)) < 4) and org.lungsfunction)
 	if success and owner:IsPlayer() and inwater then success = false end
 	if success and org.choking then org.needfake = true success = false end
 	if success and org.vomitInThroat then success = false end
@@ -244,7 +245,7 @@ module[2] = function(owner, org, timeValue)
 		o2.curregen = 0
 	end
 
-	if owner:IsBerserk() then
+	if berserk then
 		o2[1] = math.max(5, o2[1])
 	end
 	
@@ -352,7 +353,7 @@ module[2] = function(owner, org, timeValue)
 		//org.lungsL[1] = max(org.lungsL[1] - timeValue / 240, 0)
 	end
 
-	if owner:IsBerserk() then
+	if berserk then
 		org.brain = math.min(0.5, org.brain)
 	end
 
