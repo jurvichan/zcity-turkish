@@ -318,17 +318,15 @@ local checkedPlayer
 local checkPlayers = {}
 local maxLen = math.sqrt(3)
 net.Receive("check_lightness", function(len, ply)
-	local vec = net.ReadVector()
-	
-	if vec:Length() > maxLen then return end
-	if vec[1] < 0 or vec[2] < 0 or vec[3] < 0 then return end
+	if len ~= 96 or not IsValid(ply) or not ply:IsPlayer() then return end
+	if not IsValid(checkedPlayer) or not checkedPlayer:Alive() or checkPlayers[ply] then return end
+	checkPlayers[ply] = true
 
-	if checkedPlayer and !checkPlayers[ply] then
-		checkPlayers[ply] = true
-		
-		checkedPlayer.lightcolor = checkedPlayer.lightcolor or Vector(0.5, 0.5, 0.5)
-		checkedPlayer.lightcolor = LerpVector(0.5, checkedPlayer.lightcolor, vec)
-	end
+	local vec = net.ReadVector()
+	if not (vec:Length() <= maxLen and vec.x >= 0 and vec.y >= 0 and vec.z >= 0) then return end
+
+	checkedPlayer.lightcolor = checkedPlayer.lightcolor or Vector(0.5, 0.5, 0.5)
+	checkedPlayer.lightcolor = LerpVector(0.5, checkedPlayer.lightcolor, vec)
 end)
 
 function MODE:CheckInDarkness(ply)
