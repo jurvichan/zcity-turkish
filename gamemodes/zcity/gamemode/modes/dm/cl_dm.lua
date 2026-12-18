@@ -62,7 +62,8 @@ net.Receive("dm_start",function()
 end)
 
 hook.Add("Think", "ZoneSoundThink", function()
-	if CurrentRound() and CurrentRound().name ~= "dm" then return end
+	local round = CurrentRound()
+	if not round or round.name ~= "dm" then return end
 	local station = zb.SoundStation
 	if not IsValid(station) then return end
 	if deathmatch_nozone:GetBool() then return end
