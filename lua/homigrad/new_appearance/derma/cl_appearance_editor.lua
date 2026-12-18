@@ -19,6 +19,14 @@ colors.previewBorder = Color(255,200,50,255)
 
 local presetsDir = "zcity/appearances/presets/"
 
+local function cleanPresetName(name)
+    -- Keep Turkish letters intact while excluding path separators and punctuation.
+    return string.Trim((name:gsub(utf8.charpattern, function(char)
+        if char:match("^[%w _-]$") or string.find("çğıöşüÇĞİÖŞÜ", char, 1, true) then return char end
+        return ""
+    end)))
+end
+
 local function SavePreset(strName, tblAppearance)
     file.CreateDir(presetsDir)
     file.Write(presetsDir .. strName .. ".json", util.TableToJSON(tblAppearance, true))
@@ -541,15 +549,14 @@ function PANEL:PostInit()
     local presetNameEntry
 
     function savePresetBtn:DoClick()
-        local presetName = presetNameEntry:GetValue()
-        if presetName == "" or #presetName < 2 then
+        local presetName = cleanPresetName(presetNameEntry:GetValue())
+        if (utf8.len(presetName) or 0) < 2 then
             surface.PlaySound("buttons/button10.wav")
             notification.AddLegacy("Enter a preset name (min 2 chars)", NOTIFY_ERROR, 3)
             return
         end
         
-        presetName = string.gsub(presetName, "[^%w%s_-]", "")
-        
+        presetNameEntry:SetText(presetName)
         SavePreset(presetName, main.AppearanceTable)
         surface.PlaySound("buttons/button14.wav")
         notification.AddLegacy("Preset '" .. presetName .. "' saved!", NOTIFY_GENERIC, 3)
@@ -652,8 +659,8 @@ function PANEL:PostInit()
         surface.DrawOutlinedRect(0, 0, w, h, 1)
     end
     function deletePresetBtn:DoClick()
-        local presetName = presetNameEntry:GetValue()
-        if presetName == "" then
+        local presetName = string.Trim(presetNameEntry:GetValue())
+        if presetName == "" or cleanPresetName(presetName) ~= presetName then
             surface.PlaySound("buttons/button10.wav")
             notification.AddLegacy("Enter preset name to delete", NOTIFY_ERROR, 3)
             return
