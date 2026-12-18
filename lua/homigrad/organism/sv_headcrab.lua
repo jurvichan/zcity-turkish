@@ -57,14 +57,16 @@ hook.Add("Org Think", "Headcrab",function(owner, org, timeValue)
 		local ent = hg.GetCurrentCharacter(owner) or owner
 		local mul = ((org.headcrabon + 60) - CurTime()) / 60
 		if mul > 0 then
-			ent:GetPhysicsObjectNum(math.random(ent:GetPhysicsObjectCount()) - 1):ApplyForceCenter(VectorRand(-750 * mul,750 * mul))
+			local count = ent:GetPhysicsObjectCount()
+			local phys = count > 0 and ent:GetPhysicsObjectNum(math.random(count) - 1)
+			if IsValid(phys) then phys:ApplyForceCenter(VectorRand(-750 * mul,750 * mul)) end
 		end
 	end
 
     if owner:IsPlayer() then
 		if org.headcrabon then
 			owner.noHead = true
-			owner:SetNWString("PlayerName", "Body with headcrab")
+			owner:SetNWString("PlayerName", hg.L("organism.headcrab_body"))
 			org.brain = 0.3
 
 			if org.alive then
@@ -103,7 +105,7 @@ hook.Add("Org Think", "Headcrab",function(owner, org, timeValue)
 		end
 
         if org.alive and org.headcrabon and (org.headcrabon + 60) < CurTime() then
-			owner:SetNWString("PlayerName", "Body with headcrab")
+			owner:SetNWString("PlayerName", hg.L("organism.headcrab_body"))
 			org.alive = false
 		end
     end

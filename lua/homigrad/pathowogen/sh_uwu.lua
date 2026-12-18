@@ -1,7 +1,7 @@
 -- hiiii haiii halloooo :3 >w<
 
 local function check(self, ent, ply)
-	if not ply:ZCTools_GetAccess() then return false end
+	if not IsValid(ply) or not ply:IsPlayer() or not ply:ZCTools_GetAccess() then return false end
 	if ( !IsValid( ent ) ) then return false end
 	if ( ent:IsPlayer() ) then return true end
 	local pEnt = hg.RagdollOwner( ent )
@@ -9,7 +9,7 @@ local function check(self, ent, ply)
 end
 
 properties.Add( "furrify", {
-	MenuLabel = "Furrify :3", -- Name to display on the context menu
+	MenuLabel = (hg and hg.L and hg.L("organism.furrify")) or "Furrify :3", -- Name to display on the context menu
 	Order = 10, -- The order to display this property relative to other properties
 	MenuIcon = "vgui/entities/npc_nukude_proto_h", -- The icon to display next to the property
 
@@ -20,6 +20,9 @@ properties.Add( "furrify", {
 		self:MsgEnd()
 	end,
 	Receive = function( self, length, ply ) -- The action to perform upon using the property ( Serverside )
+		if not IsValid(ply) or not ply:IsPlayer() then return end
+		if (ply.nextFurrify or 0) > CurTime() then return end
+		ply.nextFurrify = CurTime() + 0.25
 		local ent = net.ReadEntity()
 
 		if not self:Filter(ent, ply) then return end
@@ -31,8 +34,6 @@ properties.Add( "furrify", {
 } )
 
 if CLIENT then
-	local sw = ScrW()
-
 	local bluewhite = Color(187, 187, 255)
 
 	surface.CreateFont("ZB_ProotOSHUD", {
@@ -43,48 +44,51 @@ if CLIENT then
 	})
 
 	local function DrawTextAndShadow(txt, font, x, y, color, alignX, alignY)
-		draw.SimpleText(txt, font, x + 2, y + 2, color_black, alignX, alingY)
-		draw.SimpleText(txt, font, x, y, color, alignX, alingY)
+		draw.SimpleText(txt, font, x + 2, y + 2, color_black, alignX, alignY)
+		draw.SimpleText(txt, font, x, y, color, alignX, alignY)
 	end
 
 	local LastBlink = 0
 	local BlinkDelay = 0
 
 	hook.Add("RenderScreenspaceEffects", "furbot", function()
-		if LocalPlayer().PlayerClassName != "furry" then
+		local ply = LocalPlayer()
+		if not IsValid(ply) or ply.PlayerClassName != "furry" then
 			if IsValid(hg.matrix) then
 				hg.matrix:Close()
 			end
 			return
 		end
 
-		local org = LocalPlayer().organism
+		local org = ply.organism
+		if not org or not org.brain then return end
 		if org.otrub and !IsValid(hg.matrix) then
 			vgui.Create("ZB_Matrix")
 		elseif !org.otrub and IsValid(hg.matrix) then
 			hg.matrix:Close()
 		end
 
-		for i = 1, sw / 4 do
-			surface.SetDrawColor(0, 0, 0, 50)
+		local sw, sh = ScrW(), ScrH()
+		surface.SetDrawColor(0, 0, 0, 50)
+		for i = 1, sh / 4 do
 			surface.DrawRect(0, i * 4, sw, 2)
 		end
 
 		if IsValid(hg.furload) and hg.furload.alpha >= 255 then return end
 
-		local Status = "NOMINAL"
+		local statusKey = "organism.system_nominal"
 
 		local damageSum = 0
 
 		damageSum = damageSum + org.lleg * 3
 		damageSum = damageSum + org.rleg * 3
 		damageSum = damageSum + org.larm * 3
-		damageSum = damageSum + org.larm * 3
+		damageSum = damageSum + org.rarm * 3
 
 		damageSum = damageSum + (org.llegdislocation and 2 or 0)
 		damageSum = damageSum + (org.rlegdislocation and 2 or 0)
 		damageSum = damageSum + (org.larmdislocation and 2 or 0)
-		damageSum = damageSum + (org.larmdislocation and 2 or 0)
+		damageSum = damageSum + (org.rarmdislocation and 2 or 0)
 
 
 		damageSum = damageSum + (5000 - org.blood) / 500
@@ -93,18 +97,18 @@ if CLIENT then
 		damageSum = damageSum + org.brain * 10
 
 		if damageSum >= 10 then
-			Status = "CRITICAL"
+			statusKey = "organism.system_critical"
 		elseif damageSum >= 7 then
-			Status = "Heavy damage"
+			statusKey = "organism.system_heavy"
 		elseif damageSum >= 4 then
-			Status = "Moderate damage"
+			statusKey = "organism.system_moderate"
 		elseif damageSum >= 2 then
-			Status = "Minor damage"
+			statusKey = "organism.system_minor"
 		elseif damageSum > 0 then
-			Status = "Minimal damage"
+			statusKey = "organism.system_minimal"
 		end
 
-		DrawTextAndShadow("System status: " .. Status, "ZB_ProotOSMedium", sw * 0.01, sh * 0.96, bluewhite, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+		DrawTextAndShadow(hg.L(statusKey), "ZB_ProotOSMedium", sw * 0.01, sh * 0.96, bluewhite, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 
 		local Emoticon = "OwO"
 
