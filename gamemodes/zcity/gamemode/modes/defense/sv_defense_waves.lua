@@ -1,6 +1,11 @@
-local function ML(k, fb, ...)
+local function ML(ply, k, fb, ...)
     if hg and hg.L then
-        local r = hg.L(k, ...)
+        local r
+        if hg.Lang and hg.Lang.LFor and hg.Lang.Get then
+            r = hg.Lang.LFor(hg.Lang.Get(ply), k, ...)
+        else
+            r = hg.L(k, ...)
+        end
         if r and r ~= k then return r end
     end
     if select("#", ...) > 0 then return string.format(fb, ...) end
@@ -286,7 +291,7 @@ function MODE:SpawnWave()
         for _, ply in player.Iterator() do
             if ply:GetNWString("PlayerRole") == "Commander" and ply:Alive() then
                 net.Start("defense_commander_notification")
-                net.WriteString(ML("modes-b.defense_boss_wave_points", "Boss wave! You'll receive double points after completing this wave!"))
+                net.WriteString(ML(ply, "modes-b.defense_boss_wave_points", "Boss wave! You'll receive double points after completing this wave!"))
                 net.WriteInt(0, 16)
                 net.Send(ply)
             end

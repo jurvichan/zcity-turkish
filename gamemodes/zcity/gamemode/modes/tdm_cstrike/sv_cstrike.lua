@@ -1,5 +1,24 @@
 local MODE = MODE
 
+-- Per-receiver text: each player gets the phrase in their own language.
+-- A table argument {key} is itself translated for that player (e.g. team names).
+local function CSL(ply, key, ...)
+    local code = hg.Lang.Get(ply)
+    local args = {...}
+    for i = 1, select("#", ...) do
+        if istable(args[i]) then args[i] = hg.Lang.LFor(code, args[i][1]) end
+    end
+
+    return hg.Lang.LFor(code, key, unpack(args, 1, select("#", ...)))
+end
+
+local function CSBroadcast(key, ...)
+    for _, ply in player.Iterator() do
+        ply:ChatPrint(CSL(ply, key, ...))
+    end
+end
+
+
 MODE.KillMoney = 1000
 MODE.StartMoney = 1000
 MODE.start_time = 20
@@ -157,22 +176,22 @@ concommand.Add("tdm_setrounds", function(ply, cmd, args)
     local played = oldRounds - oldLeft
     MODE.Rounds = math.max(tonumber(args[1]) or oldRounds, 1)
     zb.RoundsLeft = math.max(MODE.Rounds - played, 0)
-    PrintMessage(HUD_PRINTTALK, hg.L("modes-a.rounds_set", MODE.Rounds, zb.RoundsLeft))
+    CSBroadcast("modes-a.rounds_set", MODE.Rounds, zb.RoundsLeft)
 end)
 
 COMMANDS.nextcsround = {
 	function(ply, args)
-		if not ply:IsAdmin() then ply:ChatPrint(hg.L("modes-a.no_access")) return end
+		if not ply:IsAdmin() then ply:ChatPrint(CSL(ply, "modes-a.no_access")) return end
 		if not args or not isstring(args[1]) then return end
 		local choice = string.lower(args[1])
 		if choice == "bomb" then
             zb.nextcsround = "bomb"
-            PrintMessage(HUD_PRINTTALK, hg.L("modes-a.bomb_round"))
+            CSBroadcast("modes-a.bomb_round")
         end
 
         if choice == "hostage" then
             zb.nextcsround = "hostage"
-            PrintMessage(HUD_PRINTTALK, hg.L("modes-a.hostage_round"))
+            CSBroadcast("modes-a.hostage_round")
         end
 	end,
 	0
@@ -244,7 +263,7 @@ function MODE:EndRound()
                 end
                 
                 winner = maxTeam == 0 and 1 or 0
-                PrintMessage(HUD_PRINTTALK, hg.L("modes-a.hostage_killed", maxTeam == 0 and hg.L("modes-a.terrorists") or hg.L("modes-a.counters")))
+                CSBroadcast("modes-a.hostage_killed", {maxTeam == 0 and "modes-a.terrorists" or "modes-a.counters"})
             else
                 winner = 3
             end
@@ -290,12 +309,12 @@ function MODE:EndRound()
 	if winsTeam0 > winsTeam1 then
 		for _, ply in ipairs(team.GetPlayers(1)) do
 			ply:SetNWInt("TDM_Money", math.max(ply:GetNWInt("TDM_Money") + 1000, 0))
-			ply:ChatPrint(hg.L("modes-a.compensation"))
+			ply:ChatPrint(CSL(ply, "modes-a.compensation"))
 		end
 	elseif winsTeam1 > winsTeam0 then
 		for _, ply in ipairs(team.GetPlayers(0)) do
 			ply:SetNWInt("TDM_Money", math.max(ply:GetNWInt("TDM_Money") + 1000, 0))
-			ply:ChatPrint(hg.L("modes-a.compensation"))
+			ply:ChatPrint(CSL(ply, "modes-a.compensation"))
 		end
 	end
 
@@ -326,9 +345,13 @@ function MODE:EndRound()
         end
 
         if winner then
-            local teamName = winner == 1 and hg.L("modes-a.counters") or winner == 0 and hg.L("modes-a.terrorists")
-            
-            PrintMessage(HUD_PRINTTALK, teamName and hg.L("modes-a.game_win", teamName) or hg.L("modes-a.game_draw"))
+            local teamKey = winner == 1 and "modes-a.counters" or winner == 0 and "modes-a.terrorists"
+
+            if teamKey then
+                CSBroadcast("modes-a.game_win", {teamKey})
+            else
+                CSBroadcast("modes-a.game_draw")
+            end
         end
 
         zb.RoundsLeft = nil
