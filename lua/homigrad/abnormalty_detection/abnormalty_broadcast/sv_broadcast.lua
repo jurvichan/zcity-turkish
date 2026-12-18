@@ -17,14 +17,14 @@ function PLUGIN.Broadcast.Do(ply)
 				other_ply.Abnormalties_InvisibleVisors[ply] = true
 				
 				addon_invisibility.UpdateInvisiblity(other_ply)
-				PLUGIN.ShowMessage(ply, "Made contact with invisible " .. other_ply:GetNWString("PlayerName"))
+				PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_contact_invisible", other_ply:GetNWString("PlayerName")))
 			end
 		end
 	end
 	
 	if(ply.Abnormalties_Invisible)then
 		PLUGIN.Invisibility.SetInvisible(ply, false)
-		PLUGIN.ShowMessage(ply, "Your invisibility fades")
+		PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_invisibility_fades"))
 	end
 	
 	ply.Abnormalties_BroadcastNextFadeTime = CurTime() + 10
@@ -39,16 +39,16 @@ local function TryBroadcast(zone, ply)
 		end)
 		
 		if(owner)then
-			PLUGIN.ShowMessageInSphere("Broadcasting cogito of " .. owner:GetNWString("PlayerName") .. " for 10 seconds...", zone.Pos, zone.Radius)
+			PLUGIN.ShowMessageInSphere(hg.LPhrase("admin.abno_broadcasting", owner:GetNWString("PlayerName")), zone.Pos, zone.Radius)
 			PLUGIN.Broadcast.Do(owner)
 			PLUGIN.RemoveZoneOrPlyEqualizers(zone, ply, consumption)
 			PLUGIN.AddConsequencesToZoneChanters(zone, 1)
 			PLUGIN.AddConsequences(ply, 10)
 		else
-			PLUGIN.ShowMessage(ply, "There are no players within the zone")
+			PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_no_players_zone"))
 		end
 	else
-		PLUGIN.ShowMessage(ply, "There is not enough equalizers in order to cogito broadcast")
+		PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_no_equalizers_broadcast"))
 	end
 end
 --//

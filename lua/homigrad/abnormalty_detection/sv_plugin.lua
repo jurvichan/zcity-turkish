@@ -219,7 +219,7 @@ util.AddNetworkString("Abnormalties(SendOpenedPage)")
 					knowledge["consequences"] = true
 					knowledge_changed = true
 					
-					PLUGIN.ShowMessage(ply, "You are now able to read page 8")
+					PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_page_unlocked", 8))
 				end
 			end
 			
@@ -228,7 +228,7 @@ util.AddNetworkString("Abnormalties(SendOpenedPage)")
 					knowledge["instabillity"] = true
 					knowledge_changed = true
 					
-					PLUGIN.ShowMessage(ply, "You are now able to read page 9")
+					PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_page_unlocked", 9))
 				end
 			end
 			
@@ -237,8 +237,8 @@ util.AddNetworkString("Abnormalties(SendOpenedPage)")
 					knowledge["positive_instabillity"] = true
 					knowledge_changed = true
 					
-					PLUGIN.ShowMessage(ply, "You are now able to read page 13")
-					PLUGIN.ShowMessage(ply, "You are now able to read page 15")
+					PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_page_unlocked", 13))
+					PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_page_unlocked", 15))
 				end
 			end
 			
@@ -247,8 +247,8 @@ util.AddNetworkString("Abnormalties(SendOpenedPage)")
 					knowledge["negative_instabillity"] = true
 					knowledge_changed = true
 					
-					PLUGIN.ShowMessage(ply, "You are now able to read page 14")
-					PLUGIN.ShowMessage(ply, "You are now able to read page 16")
+					PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_page_unlocked", 14))
+					PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_page_unlocked", 16))
 				end
 			end
 			
@@ -257,7 +257,7 @@ util.AddNetworkString("Abnormalties(SendOpenedPage)")
 					knowledge["insanity"] = true
 					knowledge_changed = true
 					
-					PLUGIN.ShowMessage(ply, "You are now able to read page 10")
+					PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_page_unlocked", 10))
 				end
 			end
 			
@@ -558,9 +558,22 @@ util.AddNetworkString("Abnormalties(SendOpenedPage)")
 		net.Send(ply)
 	end
 
+	-- msg is a plain string or a hg.LPhrase object; phrases are translated by each client
+	local function WriteMessage(msg)
+		local Lang = hg.Lang
+
+		if Lang and Lang.IsPhrase and Lang.IsPhrase(msg) then
+			net.WriteBool(true)
+			Lang.WritePhrase(msg)
+		else
+			net.WriteBool(false)
+			net.WriteString(tostring(msg))
+		end
+	end
+
 	function PLUGIN.ShowMessage(ply, msg)
 		net.Start("Abnormalties(ShowMessage)")
-			net.WriteString(msg)
+			WriteMessage(msg)
 		net.Send(ply)
 	end
 
@@ -568,7 +581,7 @@ util.AddNetworkString("Abnormalties(SendOpenedPage)")
 		for _, ent in ipairs(ents.FindInSphere(pos, radius)) do
 			if(ent:IsPlayer())then
 				net.Start("Abnormalties(ShowMessage)")
-					net.WriteString(msg)
+					WriteMessage(msg)
 				net.Send(ent)
 			end
 		end
@@ -874,7 +887,7 @@ util.AddNetworkString("Abnormalties(SendOpenedPage)")
 							if(!PLUGIN.HotZones[zone_id])then
 								PLUGIN.HotZones[zone_id] = true
 								
-								PLUGIN.ShowMessageInSphere("Zone grew enough to start phrase accumulation and rituals", zone.Pos, zone.Radius)
+								PLUGIN.ShowMessageInSphere(hg.LPhrase("admin.abno_zone_grew"), zone.Pos, zone.Radius)
 							end
 							
 							for abnormalty_name, amt in pairs(abnormalty) do
@@ -983,7 +996,7 @@ util.AddNetworkString("Abnormalties(SendOpenedPage)")
 					if(!PLUGIN.HotZones[zone_id])then
 						PLUGIN.HotZones[zone_id] = true
 						
-						PLUGIN.ShowMessageInSphere("Zone grew enough to start phrase accumulation and rituals", zone.Pos, zone.Radius)
+						PLUGIN.ShowMessageInSphere(hg.LPhrase("admin.abno_zone_grew"), zone.Pos, zone.Radius)
 					end
 					
 					for abnormalty_name, amt in pairs(abnormalty) do
@@ -1129,23 +1142,19 @@ util.AddNetworkString("Abnormalties(SendOpenedPage)")
 							
 							if(knowledge["instabillity"])then
 								local found_zone = PLUGIN.DoWithinZones(ply:GetPos(), function(zone_id, zone)
-								PLUGIN.ShowMessage(ply, [[
-
-	Zone Points: ]] .. math.Round(zone.Points or 0) .. [[
-
-	Zone Radius: ]] .. math.Round(zone.Radius or 0) .. [[
-	
-	Distance to centre: ]] .. math.Round(ply:GetPos():Distance(zone.Pos)) .. [[
-	
-	Zone Blood: ]] .. math.Round(zone.Blood or 0) .. [[
-								]])
+								PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_zone_stats",
+									math.Round(zone.Points or 0),
+									math.Round(zone.Radius or 0),
+									math.Round(ply:GetPos():Distance(zone.Pos)),
+									math.Round(zone.Blood or 0)
+								))
 								end)
 								
 								if(!found_zone)then
-									PLUGIN.ShowMessage(ply, "No zones found")
+									PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_no_zones"))
 								end
 							else
-								PLUGIN.ShowMessage(ply, "Your words seem to fade into the nothingness")
+								PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_words_fade"))
 							end
 						else
 							PLUGIN.LoadConsequences(ply)
@@ -1161,16 +1170,13 @@ util.AddNetworkString("Abnormalties(SendOpenedPage)")
 							local knowledge = ply.AbnormaltiesKnowledge
 							
 							if(knowledge["consequences"])then
-								PLUGIN.ShowMessage(ply, [[
-
-	Balance: ]] .. math.Round(PLUGIN.GetConsequences(ply) or 0) .. [[
-
-	ABNO Blood: ]] .. math.Round(ply.Abnormalties_Blood or 0) .. [[
-
-	ABNO Equalizers: ]] .. math.Round(ply.Abnormalties_Equalizers or 0) .. [[
-								]])
+								PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_my_stats",
+									math.Round(PLUGIN.GetConsequences(ply) or 0),
+									math.Round(ply.Abnormalties_Blood or 0),
+									math.Round(ply.Abnormalties_Equalizers or 0)
+								))
 							else
-								PLUGIN.ShowMessage(ply, "Your words seem to fade into the nothingness")
+								PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_words_fade"))
 							end
 						else
 							PLUGIN.LoadConsequences(ply)
@@ -1193,10 +1199,10 @@ util.AddNetworkString("Abnormalties(SendOpenedPage)")
 								local abnormalty_name = string.Trim(string.sub(text, #cmd_find_phrase + 1))
 								local phrase, success = PLUGIN.FindValidPhrase(abnormalty_name, 40, "")
 								
-								PLUGIN.ShowMessage(ply, "Something whispers:")
+								PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_whispers"))
 								PLUGIN.ShowMessage(ply, phrase)
 							else
-								PLUGIN.ShowMessage(ply, "Your words seem to fade into the nothingness")
+								PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_words_fade"))
 							end
 						else
 							PLUGIN.LoadConsequences(ply)
@@ -1225,7 +1231,7 @@ util.AddNetworkString("Abnormalties(SendOpenedPage)")
 						
 						ply.Abnormalties_PhraseAmtToShow = 2
 					else
-						PLUGIN.ShowMessage(ply, "There is no meaning in these letters...")
+						PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_no_meaning"))
 					end
 				end
 			end

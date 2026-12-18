@@ -39,16 +39,16 @@ local function TryInvis(zone, ply)
 		end)
 		
 		if(owner and !PLUGIN.Invisibility.ToInvis[owner])then
-			PLUGIN.ShowMessageInSphere("Disabling cogito communication for " .. owner:GetNWString("PlayerName") .. "...", zone.Pos, zone.Radius)
+			PLUGIN.ShowMessageInSphere(hg.LPhrase("admin.abno_disabling_cogito", owner:GetNWString("PlayerName")), zone.Pos, zone.Radius)
 			PLUGIN.Invisibility.Invis(owner, 5)
 			PLUGIN.RemoveZoneOrPlyEqualizers(zone, ply, consumption)
 			PLUGIN.AddConsequencesToZoneChanters(zone, 2)
 			PLUGIN.AddConsequences(ply, 20)
 		else
-			PLUGIN.ShowMessage(ply, "There are no players within the zone")
+			PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_no_players_zone"))
 		end
 	else
-		PLUGIN.ShowMessage(ply, "There is not enough equalizers in order to make someone invisible")
+		PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_no_equalizers_invisible"))
 	end
 end
 --//
@@ -150,9 +150,9 @@ hook.Add("Think", "Abnormalties_Invisibility", function()
 				
 				owner.Abnormalties_InvisibleNextFadeTime = CurTime() + 45
 				
-				PLUGIN.ShowMessageToAllExcept("You forgot about someone... (for 45 seconds)", owner)
+				PLUGIN.ShowMessageToAllExcept(hg.LPhrase("admin.abno_forgot_someone"), owner)
 			else
-				PLUGIN.ShowMessageToAll("Nothing happened")
+				PLUGIN.ShowMessageToAll(hg.LPhrase("admin.abno_nothing_happened"))
 			end
 			
 			PLUGIN.Invisibility.ToInvis[ply] = nil
@@ -165,7 +165,7 @@ hook.Add("PlayerPostThink", "Abnormalties_Invisibility", function(ply)
 		ply.Abnormalties_InvisibleNextFadeTime = nil
 		
 		PLUGIN.Invisibility.SetInvisible(ply, false)
-		PLUGIN.ShowMessage(ply, "Your invisibility fades")
+		PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_invisibility_fades"))
 	end
 end)
 
@@ -173,7 +173,7 @@ hook.Add("HomigradDamage", "Abnormalties_Invisibility", function(ply, dmg, hitgr
 	if(ply:IsPlayer() and dmg:GetDamage() > 5 and ply != attacker)then
 		if(ply.Abnormalties_Invisible)then
 			PLUGIN.Invisibility.SetInvisible(ply, false)
-			PLUGIN.ShowMessage(ply, "Your invisibility fades")
+			PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_invisibility_fades"))
 		end
 		
 		local attacker = dmg:GetAttacker()
@@ -181,7 +181,7 @@ hook.Add("HomigradDamage", "Abnormalties_Invisibility", function(ply, dmg, hitgr
 		if(IsValid(attacker))then
 			if(attacker.Abnormalties_Invisible)then
 				PLUGIN.Invisibility.SetInvisible(attacker, false)
-				PLUGIN.ShowMessage(attacker, "Your invisibility fades")
+				PLUGIN.ShowMessage(attacker, hg.LPhrase("admin.abno_invisibility_fades"))
 			end
 		end
 	end

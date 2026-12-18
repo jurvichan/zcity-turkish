@@ -36,7 +36,7 @@ local function FindBody(zone)
 end
 
 local function Ressurect(owner, body, time)
-	PLUGIN.ShowMessageToAll("Something happens now")
+	PLUGIN.ShowMessageToAll(hg.LPhrase("admin.abno_something_happens"))
 	util.ScreenShake(body:GetPos(), 5, 5, time, 300)
 
 	PLUGIN.Ressurection.ToRessurect[owner] = {
@@ -56,20 +56,20 @@ local function TryRessurect(zone, ply)
 			local owner = body.ply
 			
 			if(!PLUGIN.Ressurection.ToRessurect[owner])then
-				PLUGIN.ShowMessageInSphere("Ressurecting " .. body:GetNWString("PlayerName") .. "...", zone.Pos, zone.Radius)
+				PLUGIN.ShowMessageInSphere(hg.LPhrase("admin.abno_resurrecting", body:GetNWString("PlayerName")), zone.Pos, zone.Radius)
 				Ressurect(owner, body, 5)
 				PLUGIN.RemoveZoneOrPlyBlood(zone, ply, blood_consumption)
 				PLUGIN.AddConsequencesToZoneChanters(zone, -2)
 				PLUGIN.AddConsequences(ply, -50)
 			else
-				PLUGIN.ShowMessage(ply, "There are no dead bodies within the zone")
+				PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_no_bodies_zone"))
 			end
 			-- PLUGIN.AddConsequences(ply, 200)
 		else
-			PLUGIN.ShowMessage(ply, "There are no dead bodies within the zone")
+			PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_no_bodies_zone"))
 		end
 	else
-		PLUGIN.ShowMessage(ply, "There is not enough blood in order to reanimate body")
+		PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_no_blood_reanimate"))
 	end
 end
 --//
@@ -108,7 +108,7 @@ hook.Add("Think", "Abnormalties_Ressurection", function()
 			local body = info.Body
 			
 			if(!IsValid(owner) or owner:Alive() or !IsValid(body))then
-				PLUGIN.ShowMessageToAll("Ritual was interrupted by divine intervention.\nCorruption spreads")
+				PLUGIN.ShowMessageToAll(hg.LPhrase("admin.abno_divine_intervention"))
 			else
 				hg.RespawnIntoBody(owner,body)
 				owner:SetHealth(20)
@@ -133,7 +133,7 @@ hook.Add("Think", "Abnormalties_Ressurection", function()
 				-- body:Remove()
 				
 				--owner:Give("weapon_hands_sh")
-				PLUGIN.ShowMessageToAll("Something wicked happened")
+				PLUGIN.ShowMessageToAll(hg.LPhrase("admin.abno_something_wicked"))
 			end
 			
 			PLUGIN.Ressurection.ToRessurect[ply] = nil
