@@ -285,9 +285,15 @@ end)
 
 local hg_allow_gopro = GetConVar("hg_allow_gopro")
 local hg_allow_gopro_pos = GetConVar("hg_allow_gopro_pos")
+local function goProAllowed()
+	hg_allow_gopro = hg_allow_gopro or GetConVar("hg_allow_gopro")
+	return hg_allow_gopro and hg_allow_gopro:GetBool()
+end
+
 function GoProCam(ply, vec, ang, fov, znear, zfar)
-	if not IsValid(ply) or !ply:Alive() then return end
-	if not hg_allow_gopro:GetBool() then return end
+	-- The fake camera passes the followed ragdoll instead of a player.
+	if not IsValid(ply) or (ply:IsPlayer() and !ply:Alive()) then return end
+	if not goProAllowed() then return end
 
 	--local hand = ply:GetAttachment(ply:LookupAttachment("anim_attachment_rh"))
 	local eye = ply:GetAttachment(ply:LookupAttachment("eyes"))
@@ -298,6 +304,7 @@ function GoProCam(ply, vec, ang, fov, znear, zfar)
 	local y = hg_gopro_y:GetFloat()
 	local z = hg_gopro_z:GetFloat()
 	local org1 = eye.Pos + (eye.Ang:Up() * 6) + (eye.Ang:Forward() * -3) + (eye.Ang:Right() * 6.5)
+	hg_allow_gopro_pos = hg_allow_gopro_pos or GetConVar("hg_allow_gopro_pos")
 	if hg_allow_gopro_pos and hg_allow_gopro_pos:GetBool() then
 		org1 = org1 + Vector(x, y, z)
 	end
@@ -393,7 +400,7 @@ CalcView = function(ply, origin, angles, fov, znear, zfar)
 	--ply:DrawModel()
 	--selfdraw = nil
 	//hg.DoTPIK(lply, lply)
-	local tr, hullcheck, headm = hg.eyeTrace(ply, 10, ply, att.Ang)
+	local tr = hg.eyeTrace(ply, 10, ply, att.Ang)
 	if not tr then return end
 	
 	--[[if hg_realismcam:GetBool() and ishgweapon(ply:GetActiveWeapon()) then
@@ -541,7 +548,7 @@ CalcView = function(ply, origin, angles, fov, znear, zfar)
 		return view
 	end--]]
 	if hg_gopro:GetBool() then
-		if not hg_allow_gopro:GetBool() then
+		if not goProAllowed() then
 			RunConsoleCommand("hg_gopro", 0) -- i ain't gonna make over 9999 exceptions for hg_allow_gopro convar
 			return
 		end
