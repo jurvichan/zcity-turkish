@@ -239,6 +239,8 @@ util.AddNetworkString("ZB_ChooseSpecPly")
 
 net.Receive("ZB_ChooseSpecPly",function(len,ply)
 	if ply:Alive() then return end
+	if (ply.zb_nextSpecChoose or 0) > CurTime() then return end
+	ply.zb_nextSpecChoose = CurTime() + 0.1
 	
 	local key = net.ReadInt(32)
 	local tbl = zb:CheckAlive()
@@ -399,6 +401,9 @@ end
 
 util.AddNetworkString("ZB_SpecMode")
 net.Receive("ZB_SpecMode",function(len,ply)
+	if (ply.zb_nextSpecMode or 0) > CurTime() then return end
+	ply.zb_nextSpecMode = CurTime() + 1
+
 	local bool = net.ReadBool()
 
 	local enable = !hook.Run("ZB_JoinSpectators", ply)
