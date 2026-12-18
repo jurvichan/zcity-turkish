@@ -1,6 +1,11 @@
-local function ML(k, fb, ...)
+local function ML(ply, k, fb, ...)
     if hg and hg.L then
-        local r = hg.L(k, ...)
+        local r
+        if hg.Lang and hg.Lang.LFor and hg.Lang.Get then
+            r = hg.Lang.LFor(hg.Lang.Get(ply), k, ...)
+        else
+            r = hg.L(k, ...)
+        end
         if r and r ~= k then return r end
     end
     if select("#", ...) > 0 then return string.format(fb, ...) end
@@ -17,13 +22,13 @@ util.AddNetworkString("defense_admin_wave_skip")
 
 concommand.Add("defense_waves_admin", function(ply, cmd, args)
     if not HasAccess(ply) then
-        ply:ChatPrint(ML("modes-b.defense_admin_denied", "nuh uh"))
+        ply:ChatPrint(ML(ply, "modes-b.defense_admin_denied", "nuh uh"))
         return
     end
     
     local MODE = CurrentRound()
     if not MODE or MODE.name ~= "defense" then
-        ply:ChatPrint(ML("modes-b.defense_admin_wrong_mode", "nope"))
+        ply:ChatPrint(ML(ply, "modes-b.defense_admin_wrong_mode", "nope"))
         return
     end
     
@@ -51,13 +56,13 @@ net.Receive("defense_admin_wave_skip", function(len, ply)
     
 
     if targetWave < 1 or targetWave > MODE.TotalWaves then
-        ply:ChatPrint(ML("modes-b.defense_admin_bad_wave", "wha?"))
+        ply:ChatPrint(ML(ply, "modes-b.defense_admin_bad_wave", "wha?"))
         return
     end
     
 
     for _, player in player.Iterator() do
-        player:ChatPrint(ML("modes-b.defense_admin_wave_switched", "Fatass %s switch wave to %s", ply:Nick(), targetWave))
+        player:ChatPrint(ML(player, "modes-b.defense_admin_wave_switched", "Fatass %s switch wave to %s", ply:Nick(), targetWave))
     end
     
 
@@ -116,7 +121,7 @@ net.Receive("defense_admin_wave_skip", function(len, ply)
             player:SetNWInt("CommanderPoints", currentPoints + 500)
             
             net.Start("defense_commander_notification")
-            net.WriteString(ML("modes-b.defense_admin_free_points", "500 points for freeeeee!!!"))
+            net.WriteString(ML(player, "modes-b.defense_admin_free_points", "500 points for freeeeee!!!"))
             net.WriteInt(500, 16)
             net.Send(player)
         end
