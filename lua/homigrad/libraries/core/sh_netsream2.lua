@@ -87,9 +87,21 @@ if (SERVER) then
 		end;
 	end;
 	
+	-- largest payload a client may send; bigger messages are dropped before decoding
+	local NS_DS_MAX_CLIENT_BYTES = 16384;
+
 	net.Receive("NetStreamDS", function(length, player)
+		if (!IsValid(player)) then return; end;
+
+		local NG = hg and hg.NetGuard;
+		if (NG and !NG.Allow(player, "NetStreamDS", 0.1, 10)) then return; end;
+
 		local NS_DS_NAME = net.ReadString();
 		local NS_DS_LENGTH = net.ReadUInt(32);
+
+		-- only read and decode data for a stream the server actually listens to
+		if (!netstream.stored[NS_DS_NAME] or NS_DS_LENGTH > NS_DS_MAX_CLIENT_BYTES) then return; end;
+
 		local NS_DS_DATA = net.ReadData(NS_DS_LENGTH);
 		
 		if (NS_DS_NAME and NS_DS_DATA and NS_DS_LENGTH) then
