@@ -107,139 +107,262 @@ hook.Add("Should Fake Up", "organism", function(ply)
 end)
 
 local hg_unreliable_nets = ConVarExists("hg_unreliable_nets") and GetConVar("hg_unreliable_nets") or CreateConVar("hg_unreliable_nets", 0, FCVAR_ARCHIVE + FCVAR_SERVER_CAN_EXECUTE, "Toggle unreliable net messages for some of the expensive nets", 0, 1)
+local hg_net_organism_typed = ConVarExists("hg_net_organism_typed") and GetConVar("hg_net_organism_typed") or CreateConVar("hg_net_organism_typed", 1, FCVAR_ARCHIVE, "Send organism info with the fixed field schema instead of net.WriteTable (0 = old net.WriteTable format)", 0, 1)
+local hg_net_organism_delta = ConVarExists("hg_net_organism_delta") and GetConVar("hg_net_organism_delta") or CreateConVar("hg_net_organism_delta", 1, FCVAR_ARCHIVE, "With hg_net_organism_typed, send only changed organism fields to a single receiver (full update every few sends)", 0, 1)
+local hg_net_bareinfo_unreliable = ConVarExists("hg_net_bareinfo_unreliable") and GetConVar("hg_net_bareinfo_unreliable") or CreateConVar("hg_net_bareinfo_unreliable", 1, FCVAR_ARCHIVE, "Send the periodic organism bare info (other players in PVS) as unreliable", 0, 1)
+local hg_net_wounds_refresh = ConVarExists("hg_net_wounds_refresh") and GetConVar("hg_net_wounds_refresh") or CreateConVar("hg_net_wounds_refresh", 15, FCVAR_ARCHIVE, "Seconds between forced re-broadcasts of unchanged wounds/arterialwounds (0 = never)", 0, 600)
 
 util.AddNetworkString("organism_send")
+util.AddNetworkString("organism_send_typed")
 util.AddNetworkString("organism_sendply")
 local CurTime = CurTime
 local hg_developer = ConVarExists("hg_developer") and GetConVar("hg_developer") or CreateConVar("hg_developer", 0, FCVAR_SERVER_CAN_EXECUTE, "Toggle developer mode (enables damage traces)", 0, 1)
+
+local function count_stat(name, recipients)
+	if zb and zb.net and zb.net.CountStat then zb.net.CountStat(name, recipients) end
+end
+
+local function is_equal(a, b)
+	if zb and zb.net and zb.net.IsEqual then return zb.net.IsEqual(a, b) end
+	return false
+end
+
+local function copy_value(value)
+	return istable(value) and table.Copy(value) or value
+end
+
+--\\ Typed organism sends ("organism_send_typed", read by cl_statistics.lua)
+	--[[
+		Fields come from zb.net.OrganismSchemas (sh_networking.lua) and are written by
+		position with net.WriteType, so every value keeps its type and nil stays nil.
+		Header: owner entindex, the same 4 flags as "organism_send", schema id, field count, delta flag.
+
+		Delta (hg_net_organism_delta): only for a single receiver over reliable messages.
+		The server remembers what it last sent to that receiver for that owner and writes
+		a changed-bit per field plus the changed values. Every FULL_EVERY-th send, and every
+		send with the force flag, is a full one, so a client that lost its copy (lua refresh)
+		recovers within a few seconds. The client drops a delta it has no base for.
+
+		The old "organism_send" net.WriteTable format is still used when hg_developer is on
+		(full org dump), when hg_net_organism_typed is 0, and by the small "add" messages
+		other files send.
+	--]]
+	local FULL_EVERY = 5
+
+	-- receiver -> owner -> {sends = n, values = {}}; weak keys, a lost base only means a full send
+	local delta_sent = setmetatable({}, {__mode = "k"})
+
+	local function get_delta_base(receiver, owner, force)
+		local by_owner = delta_sent[receiver]
+		if not by_owner then
+			by_owner = setmetatable({}, {__mode = "k"})
+			delta_sent[receiver] = by_owner
+		end
+
+		local base = by_owner[owner]
+		if base and not force and base.sends < FULL_EVERY then
+			base.sends = base.sends + 1
+			return base, true
+		end
+
+		base = {sends = 0, values = {}}
+		by_owner[owner] = base
+		return base, false
+	end
+
+	-- writes the whole "organism_send_typed" message body; caller starts and sends it
+	local function write_typed(org, schema_id, force, spectatov_ne_trogaem, moreinfopls, base, is_delta)
+		local schema = zb.net.OrganismSchemas[schema_id]
+
+		net.WriteUInt(org.owner:EntIndex(), 16)
+		net.WriteBool(force)
+		net.WriteBool(spectatov_ne_trogaem)
+		net.WriteBool(moreinfopls)
+		net.WriteBool(false) -- add
+		net.WriteUInt(schema_id, 4)
+		net.WriteUInt(#schema, 8)
+		net.WriteBool(is_delta and true or false)
+
+		for i = 1, #schema do
+			local value = org[schema[i]]
+
+			if is_delta then
+				local changed = not is_equal(base.values[i], value)
+				net.WriteBool(changed)
+				if changed then
+					net.WriteType(value)
+					base.values[i] = copy_value(value)
+				end
+			else
+				net.WriteType(value)
+				if base then base.values[i] = copy_value(value) end
+			end
+		end
+	end
+
+	local function can_send_typed()
+		return hg_net_organism_typed:GetBool() and not hg_developer:GetBool()
+			and zb and zb.net and zb.net.OrganismSchemas ~= nil
+	end
+--//
+
 local function send_organism(org, ply)
 	if not IsValid(org.owner) then return end
-	local sendtable = {}
 
-	sendtable.alive = org.alive
-	sendtable.otrub = org.otrub
-	sendtable.owner = org.owner
-	sendtable.stamina = org.stamina
-	sendtable.immobilization = org.immobilization
-	sendtable.adrenaline = org.adrenaline
-	sendtable.adrenalineAdd = org.adrenalineAdd
-	sendtable.analgesia = org.analgesia
-	sendtable.lleg = org.lleg
-	sendtable.rleg = org.rleg
-	sendtable.rarm = org.rarm
-	sendtable.larm = org.larm
-	sendtable.pelvis = org.pelvis
-	sendtable.skull = org.skull
-	sendtable.chest = org.chest
-	sendtable.internalBleed = org.internalBleed
-	sendtable.internalBleedHeal = org.internalBleedHeal
-	sendtable.disorientation = org.disorientation
-	sendtable.brain = org.brain
-	sendtable.o2 = org.o2
-	sendtable.CO = org.CO
-	sendtable.blood = org.blood
-	sendtable.bloodtype = org.bloodtype
-	sendtable.bleed = org.bleed
-	sendtable.hurt = org.hurt
-	sendtable.pain = org.pain
-	sendtable.shock = org.shock
-	sendtable.pulse = org.pulse
-	sendtable.heartbeat = org.heartbeat
-	sendtable.timeValue = org.timeValue
-	sendtable.holdingbreath = org.holdingbreath
-	sendtable.arteria = org.arteria
-	sendtable.recoilmul = org.recoilmul
-	sendtable.meleespeed = org.meleespeed
-	sendtable.temperature = org.temperature
-	sendtable.canmove = org.canmove
-	sendtable.fear = org.fear
-	sendtable.llegdislocation = org.llegdislocation
-	sendtable.rlegdislocation = org.rlegdislocation
-	sendtable.rarmdislocation = org.rarmdislocation
-	sendtable.larmdislocation = org.larmdislocation
-	sendtable.jawdislocation = org.jawdislocation
-	sendtable.llegamputated = org.llegamputated
-	sendtable.rlegamputated = org.rlegamputated
-	sendtable.rarmamputated = org.rarmamputated
-	sendtable.larmamputated = org.larmamputated
-	sendtable.headamputated = org.headamputated
-	sendtable.lungsfunction = org.lungsfunction
-	sendtable.consciousness = org.consciousness
-	sendtable.assimilated = org.assimilated
-	sendtable.berserk = org.berserk
-	sendtable.noradrenaline = org.noradrenaline
-	sendtable.LodgedEntities = org.LodgedEntities
-	sendtable.CantCheckPulse = org.CantCheckPulse
-	sendtable.blindness = org.blindness
-	sendtable.critical = org.critical
-	sendtable.incapacitated = org.incapacitated
-	sendtable.berserkActive2 = org.berserkActive2
-	sendtable.noradrenalineActive = org.noradrenalineActive
+	local single = IsValid(ply) and ply:IsPlayer()
+	local unreliable = hg_unreliable_nets:GetBool()
+	local force = org.owner.fullsend and true or false
 
-	sendtable.superfighter = org.superfighter
+	if can_send_typed() then
+		local base, is_delta
+		if single and not unreliable and hg_net_organism_delta:GetBool() then
+			base, is_delta = get_delta_base(ply, org.owner, force)
+		end
 
-	net.Start("organism_send", hg_unreliable_nets:GetBool())
-	net.WriteTable(not hg_developer:GetBool() and sendtable or org)
-	net.WriteBool(org.owner.fullsend)
-	net.WriteBool(false)
-	net.WriteBool(true)
-	net.WriteBool(false)
-	if IsValid(ply) and ply:IsPlayer() then
+		net.Start("organism_send_typed", unreliable)
+		write_typed(org, 1, force, false, true, base, is_delta)
+	else
+		local sendtable = {}
+
+		sendtable.alive = org.alive
+		sendtable.otrub = org.otrub
+		sendtable.owner = org.owner
+		sendtable.stamina = org.stamina
+		sendtable.immobilization = org.immobilization
+		sendtable.adrenaline = org.adrenaline
+		sendtable.adrenalineAdd = org.adrenalineAdd
+		sendtable.analgesia = org.analgesia
+		sendtable.lleg = org.lleg
+		sendtable.rleg = org.rleg
+		sendtable.rarm = org.rarm
+		sendtable.larm = org.larm
+		sendtable.pelvis = org.pelvis
+		sendtable.skull = org.skull
+		sendtable.chest = org.chest
+		sendtable.internalBleed = org.internalBleed
+		sendtable.internalBleedHeal = org.internalBleedHeal
+		sendtable.disorientation = org.disorientation
+		sendtable.brain = org.brain
+		sendtable.o2 = org.o2
+		sendtable.CO = org.CO
+		sendtable.blood = org.blood
+		sendtable.bloodtype = org.bloodtype
+		sendtable.bleed = org.bleed
+		sendtable.hurt = org.hurt
+		sendtable.pain = org.pain
+		sendtable.shock = org.shock
+		sendtable.pulse = org.pulse
+		sendtable.heartbeat = org.heartbeat
+		sendtable.timeValue = org.timeValue
+		sendtable.holdingbreath = org.holdingbreath
+		sendtable.arteria = org.arteria
+		sendtable.recoilmul = org.recoilmul
+		sendtable.meleespeed = org.meleespeed
+		sendtable.temperature = org.temperature
+		sendtable.canmove = org.canmove
+		sendtable.fear = org.fear
+		sendtable.llegdislocation = org.llegdislocation
+		sendtable.rlegdislocation = org.rlegdislocation
+		sendtable.rarmdislocation = org.rarmdislocation
+		sendtable.larmdislocation = org.larmdislocation
+		sendtable.jawdislocation = org.jawdislocation
+		sendtable.llegamputated = org.llegamputated
+		sendtable.rlegamputated = org.rlegamputated
+		sendtable.rarmamputated = org.rarmamputated
+		sendtable.larmamputated = org.larmamputated
+		sendtable.headamputated = org.headamputated
+		sendtable.lungsfunction = org.lungsfunction
+		sendtable.consciousness = org.consciousness
+		sendtable.assimilated = org.assimilated
+		sendtable.berserk = org.berserk
+		sendtable.noradrenaline = org.noradrenaline
+		sendtable.LodgedEntities = org.LodgedEntities
+		sendtable.CantCheckPulse = org.CantCheckPulse
+		sendtable.blindness = org.blindness
+		sendtable.critical = org.critical
+		sendtable.incapacitated = org.incapacitated
+		sendtable.berserkActive2 = org.berserkActive2
+		sendtable.noradrenalineActive = org.noradrenalineActive
+
+		sendtable.superfighter = org.superfighter
+
+		net.Start("organism_send", unreliable)
+		net.WriteTable(not hg_developer:GetBool() and sendtable or org)
+		net.WriteBool(org.owner.fullsend)
+		net.WriteBool(false)
+		net.WriteBool(true)
+		net.WriteBool(false)
+	end
+
+	if single then
+		count_stat("organism_send", 1)
 		net.Send(ply)
 	else
+		count_stat("organism_send", player.GetCount())
 		net.Broadcast()
 	end
-	if org.owner == ply or not IsValid(ply) or not ply:IsPlayer() then
+	if org.owner == ply or not single then
 		org.owner.fullsend = nil
 	end
 end
 
-local function send_bareinfo(org)
+-- unreliable: true for the periodic send from "Org Think"; other callers stay reliable
+local function send_bareinfo(org, unreliable)
 	if not IsValid(org.owner) then return end
-	local sendtable = {}
-
-	sendtable.alive = org.alive
-	sendtable.otrub = org.otrub
-	sendtable.owner = org.owner
-	sendtable.bloodtype = org.bloodtype
-	sendtable.pulse = org.pulse
-	sendtable.blood = org.blood
-	sendtable.heartbeat = org.heartbeat
-	sendtable.analgesia = org.analgesia
-	sendtable.o2 = org.o2
-	sendtable.timeValue = org.timeValue
-	sendtable.superfighter = org.superfighter
-	sendtable.lungsfunction = org.lungsfunction
-	sendtable.lleg = org.lleg
-	sendtable.rleg = org.rleg
-	sendtable.rarm = org.rarm
-	sendtable.larm = org.larm
-	sendtable.llegdislocation = org.llegdislocation
-	sendtable.rlegdislocation = org.rlegdislocation
-	sendtable.rarmdislocation = org.rarmdislocation
-	sendtable.larmdislocation = org.larmdislocation
-	sendtable.jawdislocation = org.jawdislocation
-	sendtable.llegamputated = org.llegamputated
-	sendtable.rlegamputated = org.rlegamputated
-	sendtable.rarmamputated = org.rarmamputated
-	sendtable.larmamputated = org.larmamputated
-	sendtable.headamputated = org.headamputated
-	sendtable.LodgedEntities = org.LodgedEntities
-	sendtable.berserkActive2 = org.berserkActive2
-	sendtable.CantCheckPulse = org.CantCheckPulse
-	sendtable.noradrenalineActive = org.noradrenalineActive
 
 	local rf = RecipientFilter()
 	--rf:AddAllPlayers()
 	rf:AddPVS(org.owner:GetPos())
 	if org.owner:IsPlayer() then rf:RemovePlayer(org.owner) end
 
-	net.Start("organism_send", hg_unreliable_nets:GetBool())
-	net.WriteTable(not hg_developer:GetBool() and sendtable or org)
-	net.WriteBool(org.owner.fullsend)
-	net.WriteBool(true)
-	net.WriteBool(false)
-	net.WriteBool(false)
+	unreliable = unreliable or hg_unreliable_nets:GetBool()
+
+	if can_send_typed() then
+		net.Start("organism_send_typed", unreliable)
+		write_typed(org, 2, org.owner.fullsend and true or false, true, false, nil, false)
+	else
+		local sendtable = {}
+
+		sendtable.alive = org.alive
+		sendtable.otrub = org.otrub
+		sendtable.owner = org.owner
+		sendtable.bloodtype = org.bloodtype
+		sendtable.pulse = org.pulse
+		sendtable.blood = org.blood
+		sendtable.heartbeat = org.heartbeat
+		sendtable.analgesia = org.analgesia
+		sendtable.o2 = org.o2
+		sendtable.timeValue = org.timeValue
+		sendtable.superfighter = org.superfighter
+		sendtable.lungsfunction = org.lungsfunction
+		sendtable.lleg = org.lleg
+		sendtable.rleg = org.rleg
+		sendtable.rarm = org.rarm
+		sendtable.larm = org.larm
+		sendtable.llegdislocation = org.llegdislocation
+		sendtable.rlegdislocation = org.rlegdislocation
+		sendtable.rarmdislocation = org.rarmdislocation
+		sendtable.larmdislocation = org.larmdislocation
+		sendtable.jawdislocation = org.jawdislocation
+		sendtable.llegamputated = org.llegamputated
+		sendtable.rlegamputated = org.rlegamputated
+		sendtable.rarmamputated = org.rarmamputated
+		sendtable.larmamputated = org.larmamputated
+		sendtable.headamputated = org.headamputated
+		sendtable.LodgedEntities = org.LodgedEntities
+		sendtable.berserkActive2 = org.berserkActive2
+		sendtable.CantCheckPulse = org.CantCheckPulse
+		sendtable.noradrenalineActive = org.noradrenalineActive
+
+		net.Start("organism_send", unreliable)
+		net.WriteTable(not hg_developer:GetBool() and sendtable or org)
+		net.WriteBool(org.owner.fullsend)
+		net.WriteBool(true)
+		net.WriteBool(false)
+		net.WriteBool(false)
+	end
+
+	count_stat("bareinfo", rf:GetCount())
 	net.Send(rf)
 end
 
@@ -566,10 +689,20 @@ hook.Add("Org Think", "Main", function(owner, org, timeValue)
 		local now = CurTime()
 		if org.sendPlyTime and org.sendPlyTime > now and not just_went_uncon then return end
 		org.sendPlyTime = now + 1 + (not isPly and 2 or 0)
-		send_bareinfo(org)
+		send_bareinfo(org, hg_net_bareinfo_unreliable:GetBool())
 
-		org.owner:SetNetVar("wounds", org.wounds)
-		org.owner:SetNetVar("arterialwounds", org.arterialwounds)
+		-- SetNetVar skips unchanged wounds (hg_netvar_skip_unchanged). As a safety net for
+		-- client state that drifted (e.g. cleared on the client), unchanged wounds are still
+		-- re-broadcast every hg_net_wounds_refresh seconds. SetNetVar returns false on a skip.
+		local wounds_sent = org.owner:SetNetVar("wounds", org.wounds)
+		local arterial_sent = org.owner:SetNetVar("arterialwounds", org.arterialwounds)
+
+		local refresh = hg_net_wounds_refresh:GetFloat()
+		if refresh > 0 and (org.woundsRefreshTime or 0) < now then
+			org.woundsRefreshTime = now + refresh
+			if wounds_sent == false then org.owner:SendNetVar("wounds") end
+			if arterial_sent == false then org.owner:SendNetVar("arterialwounds") end
+		end
 
 		if isPly and owner:Alive() then
 			send_organism(org, owner)
