@@ -176,8 +176,9 @@ if CLIENT then
 		for i, wep in ipairs(weps) do
 			if not whitelist[wep:GetClass()] then continue end
 			
+			local name = wep.PrintName or hg.L("weapons.poison_weapon")
 			local but = vgui.Create("DButton", dscroll)
-			but:SetText("Poison " .. wep.PrintName)
+			but:SetText(hg.L("weapons.poison_action", name))
 			but:SetFont("HomigradFontSmall")
 			but:SetPos(50, 150)
 			but:SetSize(300, 50)
@@ -196,7 +197,7 @@ if CLIENT then
 				net.SendToServer()
 
 				frame:Close()
-				lply:ChatPrint((wep.PrintName or "Weapon").." was poisoned!")
+				lply:ChatPrint(hg.L("weapons.poison_success", name))
 			end
 		end
 	end
@@ -234,7 +235,7 @@ if SERVER then
 		else -- prank
 			if (not org.poison4notificate) and ((org.poison4 + 20) < CurTime()) then
 				org.poison4notificate = true
-				org.owner:Notify("I'm doing.. Something.. Wrong...", true, "poison4", 3)
+				org.owner:Notify(hg.LPhrase("weapons.poison_mistake"), true, "poison4", 3)
 				org.owner:EmitSound( ( ThatPlyIsFemale(org.owner) and "vo/npc/female01/moan0"..math.random(5)..".wav" ) or "vo/npc/male01/moan0"..math.random(5)..".wav")
 				org.o2.regen = 0
 				--hg.organism.AmputateLimb(org, "larm") -- жестокие видеоигры
@@ -267,7 +268,7 @@ if SERVER then
 		
 		if (not org.poison4notificate) and ((org.poison4 + 20) < CurTime()) then
 			org.poison4notificate = true
-			org.owner:Notify("Breathing is... oddly harder...", true, "poison4", 3)
+			org.owner:Notify(hg.LPhrase("weapons.poison_labored"), true, "poison4", 3)
 			org.owner:EmitSound( ( ThatPlyIsFemale(org.owner) and "vo/npc/female01/moan0"..math.random(5)..".wav" ) or "vo/npc/male01/moan0"..math.random(5)..".wav")
 		end
 

@@ -42,14 +42,14 @@ SWEP.AvailableCostumes = {
     {
         Name = "Ghostface",
         Model = "models/distac/player/ghostface.mdl",
-        Description = "Classic horror movie villain costume",
+        Description = "weapons.costume_ghostface",
         Color = Color(255, 0, 0),
         ttachments = {}
     },
     {
         Name = "Jason Voorhees",
         Model = "models/eu_homicide/mkx_jajon.mdl",
-        Description = "Stop fucking in my lake!",
+        Description = "weapons.costume_jason",
         Color = Color(255, 255, 255),
         Attachments = {}
     }
@@ -123,7 +123,7 @@ if CLIENT then
 	local color_white = Color(255, 255, 255)
     function SWEP:OpenCostumeMenu()
         if self.IsCostumeActive then
-            notification.AddLegacy("You must remove your current costume first!", NOTIFY_ERROR, 3)
+            notification.AddLegacy(hg.L("weapons.costume_remove"), NOTIFY_ERROR, 3)
             --surface.PlaySound("buttons/button10.wav")
             return
         end
@@ -139,7 +139,7 @@ if CLIENT then
         self.CostumeMenu = vgui.Create("ZFrame")
         self.CostumeMenu:SetSize(menuW, menuH)
         self.CostumeMenu:Center()
-        self.CostumeMenu:SetTitle("Costume Selection")
+        self.CostumeMenu:SetTitle(hg.L("weapons.costume_title"))
         self.CostumeMenu:SetDraggable(true)
         self.CostumeMenu:ShowCloseButton(true)
         self.CostumeMenu:MakePopup()
@@ -183,7 +183,7 @@ if CLIENT then
                 surface.DrawOutlinedRect(0, 0, w, h, 1)
                 draw.SimpleText(costume.Name, font, w/2, 15, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
                 
-                draw.DrawText(costume.Description, font, w/2, h - 80, Color(200, 200, 200), TEXT_ALIGN_CENTER)
+                draw.DrawText(hg.L(costume.Description), font, w/2, h - 80, Color(200, 200, 200), TEXT_ALIGN_CENTER)
             end
             
 
@@ -209,7 +209,7 @@ if CLIENT then
             local selectButton = vgui.Create("DButton", costumePanel)
             selectButton:SetSize(100, 30) 
             selectButton:SetPos(85, 295) 
-            selectButton:SetText("Select")
+            selectButton:SetText(hg.L("weapons.costume_select"))
             selectButton:SetFont(font)
             
             selectButton.Paint = function(self, w, h)

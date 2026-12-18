@@ -9,7 +9,7 @@
 if SERVER then AddCSLuaFile() end
 SWEP.Base = "weapon_base"
 SWEP.PrintName = (hg and hg.L and hg.L("weapons.traitor_poison_consumable.name")) or "Cyanide Capsule"
-SWEP.InstructionsBasic = "Potassium cyanide powder in a capsule\nToxic (time to incapacitation ~90 seconds from 140mg)\nSugary drinks will decompose KCN upon consumption\nNOT to be mixed with food or applied to bandages, you don't want to kill anyone with it do you?"	--; TODO Mansion tea cup
+SWEP.InstructionsBasic = (hg and hg.L and hg.L("weapons.traitor_poison_consumable.desc")) or "Potassium cyanide powder in a capsule\nToxic (time to incapacitation ~90 seconds from 140mg)\nSugary drinks will decompose KCN upon consumption\nNOT to be mixed with food or applied to bandages, you don't want to kill anyone with it do you?"	--; TODO Mansion tea cup
 SWEP.Instructions = SWEP.InstructionsBasic
 SWEP.Category = "ZCity Other"
 SWEP.Spawnable = true
@@ -66,13 +66,10 @@ function SWEP:Initialize()
 end
 
 function SWEP:MarkupUpdate()
-	if(self:GetUsesLeft() == 0)then
-		self.Instructions = self.InstructionsBasic .. "\n\nIt's empty."
-		self.InfoMarkup = nil
-	else
-		self.Instructions = self.InstructionsBasic .. "\n\n" .. self:GetUsesLeft() * 140 .. " mg left"
-		self.InfoMarkup = nil
-	end
+	local uses = self:GetUsesLeft()
+	local status = uses == 0 and hg.L("weapons.capsule_empty_hint") or hg.L("weapons.capsule_remaining", uses * 140)
+	self.Instructions = hg.L("weapons.traitor_poison_consumable.desc") .. "\n\n" .. status
+	self.InfoMarkup = nil
 end
 
 local mat, clr = "debug/env_cubemap_model", Color(185, 180, 180)
@@ -124,11 +121,11 @@ function SWEP:GetEyeTrace()
 end
 
 local poisonable_entities = {
-	["weapon_bigconsumable"] = true,
-	["weapon_smallconsumable"] = true,
-	["weapon_bandage_sh"] = true,
-	["weapon_painkillers"] = true,
-	["weapon_betablock"] = true,
+	["weapon_bigconsumable"] = "weapons.bigconsumable.name",
+	["weapon_smallconsumable"] = "weapons.smallconsumable.name",
+	["weapon_bandage_sh"] = "weapons.bandage_sh.name",
+	["weapon_painkillers"] = "weapons.painkillers.name",
+	["weapon_betablock"] = "weapons.betablock.name",
 }
 
 if CLIENT then
@@ -140,8 +137,10 @@ if CLIENT then
 		local toScreen = tr.HitPos:ToScreen()
 
 		if(IsValid(tr.Entity) and self:CanPoison(tr.Entity))then
-			draw.SimpleText("Poison "..(tr.Entity.PrintName or "Consumable"), "HomigradFont", toScreen.x + 3, toScreen.y + 27, color_black, TEXT_ALIGN_CENTER)
-			draw.SimpleText("Poison "..(tr.Entity.PrintName or "Consumable"), "HomigradFont", toScreen.x, toScreen.y + 25, colred, TEXT_ALIGN_CENTER)
+			local nameKey = poisonable_entities[tr.Entity:GetClass()] or "weapons.poison_consumable"
+			local hint = hg.L("weapons.poison_action", hg.L(nameKey))
+			draw.SimpleText(hint, "HomigradFont", toScreen.x + 3, toScreen.y + 27, color_black, TEXT_ALIGN_CENTER)
+			draw.SimpleText(hint, "HomigradFont", toScreen.x, toScreen.y + 25, colred, TEXT_ALIGN_CENTER)
 			surface.SetDrawColor(195,0,0,155)
 			surface.DrawRect(toScreen.x-2.5, toScreen.y-2.5, 5, 5)
 		else
@@ -164,7 +163,8 @@ function SWEP:DoPoison(ent)
 
 	ent.ConsumePoisoned_KCN = (ent.ConsumePoisoned_KCN or 0) + 1
 	
-	owner:ChatPrint((ent.PrintName or "Item").." was poisoned!")
+	local nameKey = poisonable_entities[ent:GetClass()] or "weapons.poison_item"
+	owner:ChatPrintL("weapons.poison_success", hg.Lang.LFor(hg.Lang.Get(owner), nameKey))
 
 	self:SetUsesLeft(math.max(self:GetUsesLeft(0) - 1, 0))
 end
@@ -244,7 +244,7 @@ function SWEP:PrimaryAttack()
 	if self:GetNextPrimaryFire() > CurTime() then return end
 	if SERVER then
 		if(self:GetUsesLeft() == 0)then
-			self:GetOwner():ChatPrint("The capsule is empty.")
+			self:GetOwner():ChatPrintL("weapons.capsule_empty")
 			self:SetNextPrimaryFire(CurTime() + 0.8)
 
 			return

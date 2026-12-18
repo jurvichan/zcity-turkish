@@ -114,8 +114,9 @@ if CLIENT then
 
 		local ply = tr.Entity
 		if IsValid(ply) and (ply:IsPlayer() or ply:IsRagdoll()) and caninjectbone[ply:GetBoneName(ply:TranslatePhysBoneToBone(tr.PhysicsBone))] and self:CanInject(ply,tr.PhysicsBone) then
-			draw.SimpleText( "Inject", "HomigradFont", toScreen.x + 3, toScreen.y + 27, color_black, TEXT_ALIGN_CENTER )
-			draw.SimpleText( "Inject", "HomigradFont", toScreen.x, toScreen.y + 25, colred, TEXT_ALIGN_CENTER )
+			local hint = hg.L("weapons.poison_inject")
+			draw.SimpleText( hint, "HomigradFont", toScreen.x + 3, toScreen.y + 27, color_black, TEXT_ALIGN_CENTER )
+			draw.SimpleText( hint, "HomigradFont", toScreen.x, toScreen.y + 25, colred, TEXT_ALIGN_CENTER )
             surface.SetDrawColor(195,0,0,155)
             surface.DrawRect(toScreen.x-2.5, toScreen.y-2.5, 5, 5)
         else
@@ -149,7 +150,7 @@ if SERVER then
 		local curtime =  CurTime()
 		if (not org.poison1notificate) and ((org.poison1 + 20) < curtime) then
 			org.poison1notificate = true
-			org.owner:Notify("I can't... properly breathe...", true, "poison1", 3)
+			org.owner:Notify(hg.LPhrase("weapons.poison_breath"), true, "poison1", 3)
 			org.owner:EmitSound( ( ThatPlyIsFemale(org.owner) and "vo/npc/female01/moan0"..math.random(5)..".wav" ) or "vo/npc/male01/moan0"..math.random(5)..".wav")
 		end
 
