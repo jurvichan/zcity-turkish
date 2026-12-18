@@ -348,11 +348,13 @@ end)
 if CLIENT then
     local BGColor = Color(0,0,0,255)
 
-    local function drawBGPanel(PosX,PosY,alpha)
-        local sizeW, sizeH = ScrW()*0.12, ScrH()*0.075
-        local posW, posH = ScrW()*PosX, ScrH()*PosY - sizeH
-
-        return {posW, posH}, {sizeW, sizeH}
+    -- Each HUD panel is drawn immediately, before the next call.
+    local panelPos, panelSize = {}, {}
+    local function drawBGPanel(x, y)
+        local w, h = ScrW(), ScrH()
+        panelSize[1], panelSize[2] = w * 0.12, h * 0.075
+        panelPos[1], panelPos[2] = w * x, h * y - panelSize[2]
+        return panelPos, panelSize
     end
     local armorlerp = 0
 
@@ -422,8 +424,9 @@ if CLIENT then
         local FRT = FrameTime() * 5
         local pos, size = drawBGPanel(0.065,0.98)
         surface.SetFont("HEVFontDefault")
-        local _,txtSizeY = surface.GetTextSize(math.Round(lply:GetNetVar("HEVMedicine",600)/6,0))
-        hpTxt = math.min(hpTxt + 1, math.Round(lply:GetNetVar("HEVMedicine",600)/6,0))
+        local medicine = math.Round(lply:GetNetVar("HEVMedicine",600)/6,0)
+        local _,txtSizeY = surface.GetTextSize(medicine)
+        hpTxt = math.min(hpTxt + 1, medicine)
         local color_bg = BGColor
         color_bg.a = 225
         draw.DrawText("000","HEVFontDefaultBG",pos[1]+size[1]*0.08 + 1,pos[2]+(size[2]/2) - txtSizeY/2 + 1,color_bg,TEXT_ALIGN_RIGHT)
@@ -461,7 +464,9 @@ if CLIENT then
         if IsValid(wep) then
             if not IsValid(wep) or not wep.GetTrace then return end
             local tr = wep:GetTrace(true)
-            posSight = LerpVector(FRT*5, posSight, Vector(tr.HitPos:ToScreen().x,tr.HitPos:ToScreen().y,0) )
+            if not tr or not tr.HitPos then return end
+            local screen = tr.HitPos:ToScreen()
+            posSight = LerpVector(FRT*5, posSight, Vector(screen.x,screen.y,0))
             color_sight.a = Lerp(FRT*5,color_sight.a, lply:KeyDown(IN_ATTACK2) and 0 or 255)
 			--[[ uncomment for real hl2 crosshair
 				draw.RoundedBox(0, posSight.x - 1, posSight.y - 1, 1, 1, color_sight)
@@ -518,9 +523,9 @@ if CLIENT then
 
     local hevMat = Material("sprites/mat_jack_helmoverlay_r")
     hook.Add("RenderScreenspaceEffects","HEV_helmet",function()
-        if not lply:GetNetVar("HEVSuit") then return end
+        if not IsValid(lply) or not lply:GetNetVar("HEVSuit") then return end
         local armors = lply.armors
-        if armors["head"] ~= "gordon_helmet" then return end
+        if not armors or armors["head"] ~= "gordon_helmet" then return end
         if lply:Alive() and lply.PlayerClassName == "Gordon" then			
 			surface.SetDrawColor(255,132,0,200)
 			surface.SetMaterial(hevMat)

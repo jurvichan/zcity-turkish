@@ -323,7 +323,7 @@ function CLASS.HUDPaint(self)
 
 	assimilation = Lerp(1, assimilation, lply:GetLocalVar("assimilation", 0))
 
-	alpha = LerpFT(0.1, alpha, IsValid(carryent) and carryent.organism and carryent.organism.alive and carryent.organism.owner.PlayerClassName != "furry" and hg.KeyDown(lply, IN_ATTACK) and 255 or 0)
+	alpha = LerpFT(0.1, alpha, IsValid(carryent) and carryent.organism and carryent.organism.alive and IsValid(carryent.organism.owner) and carryent.organism.owner.PlayerClassName != "furry" and hg.KeyDown(lply, IN_ATTACK) and 255 or 0)
 	-- render.PushFilterMag(TEXFILTER.ANISOTROPIC)
 	-- render.PushFilterMin(TEXFILTER.ANISOTROPIC)
 
@@ -336,16 +336,12 @@ function CLASS.HUDPaint(self)
 
 	surface.SetFont("ZB_ProotOSAssimilation")
 	surface.SetTextColor(50, 50, 50, alpha)
-	local txt = "Assimilating..."
-	local w, h = surface.GetTextSize(txt)
 	surface.SetTextPos(sw * 0.5 - w * 0.5 + 2, sh * 0.75 - h - ScreenScale(5) + 2)
 	surface.DrawText(txt)
 
 	render.SetScissorRect(0, sh * 0.75 - (assimilation * ScreenScale(20)), sw, sh, true)
 		surface.SetFont("ZB_ProotOSAssimilation")
 		surface.SetTextColor(164, 171, 2350, alpha)
-		local txt = "Assimilating..."
-		local w, h = surface.GetTextSize(txt)
 		surface.SetTextPos(sw * 0.5 - w * 0.5, sh * 0.75 - h - ScreenScale(5))
 		surface.DrawText(txt)
 

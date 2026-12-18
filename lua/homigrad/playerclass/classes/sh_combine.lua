@@ -480,18 +480,20 @@ if CLIENT then
         draw.DrawText(txt, font, x, y, col, align)
     end
 
-    local function drawBGPanel(pos_x,pos_y,alpha)
-        local size_w, size_h = ScrW()*0.12, ScrH()*0.075
-        local pos_w, pos_h = ScrW()*pos_x, ScrH()*pos_y - size_h
-        return {pos_w, pos_h}, {size_w, size_h}
+    -- Each HUD panel is drawn immediately, before the next call.
+    local panelPos, panelSize = {}, {}
+    local function drawBGPanel(x, y)
+        local w, h = ScrW(), ScrH()
+        panelSize[1], panelSize[2] = w * 0.12, h * 0.075
+        panelPos[1], panelPos[2] = w * x, h * y - panelSize[2]
+        return panelPos, panelSize
     end
 
     local silentlerp = 0
     local silentclr = Color(0,255,255,220)
     
     function CLASS.HUDPaint(self)
-        if not self:Alive() then return end
-        local lply = LocalPlayer()
+        if not self:Alive() or not self.organism or not self.organism.blood then return end
         local frt = FrameTime() * 5
         local role = self:GetNWString("PlayerRole")
         local is_red = (role == "Leader" or role == "Shotgunner" or role == "Elite")
@@ -540,7 +542,7 @@ if CLIENT then
             local pos, size = drawBGPanel(0.035,0.925)
             surface.SetFont("CMBFontSmall")
             local org = self.organism
-            if not org or not org.pulse then return end
+            if not org.pulse or not org.heartbeat then return end
             local pulse = org.heartbeat
             pulse_txt = math.Round(math.min(pulse_txt + 1, pulse))
             local col_bg = bg_color
@@ -685,7 +687,7 @@ if CLIENT then
     local cmb_mat = Material("sprites/mat_jack_helmoverlay_r")
     hook.Add("RenderScreenspaceEffects","Combine_helmet",function()
         local lply = LocalPlayer()
-        if lply:Alive() and lply.PlayerClassName == "Combine" then
+        if IsValid(lply) and lply:Alive() and lply.PlayerClassName == "Combine" then
             local role = lply:GetNWString("PlayerRole")
             if role == "Elite" or role == "Shotgunner" then
                 surface.SetDrawColor(255,25,25,255)
@@ -836,6 +838,7 @@ if CLIENT then
         ["$pp_colour_mulb"] = 0
     }
 
+    local transitionColor = {}
     local function togglePNV()
         local ply = LocalPlayer()
         if ply.PlayerClassName ~= "Combine" or not ply:Alive() then
@@ -861,9 +864,12 @@ if CLIENT then
                 if ply.PlayerClassName ~= "Combine" then return end
                 local progress = math.min((CurTime() - transition_start)/transition_time,1)
                 local class = ply:GetNWString("PlayerRole")
-                local cc = (class == "Elite" or class == "Shotgunner") and table.Copy(pnv_color_2) or table.Copy(pnv_color_1)
-                for k,v in pairs(cc) do
-                    cc[k] = v * progress
+                local cc = (class == "Elite" or class == "Shotgunner") and pnv_color_2 or pnv_color_1
+                if progress < 1 then
+                    for k,v in pairs(cc) do
+                        transitionColor[k] = v * progress
+                    end
+                    cc = transitionColor
                 end
                 DrawColorModify(cc)
                 DrawBloom(0.1*progress,1*progress,2*progress,2*progress,1*progress,0.4*progress,1,1,1)
@@ -921,6 +927,7 @@ if CLIENT then
 
     hook.Add("Think","PNV_Think",function()
         local ply = LocalPlayer()
+        if not IsValid(ply) then return end
         if ply:Alive() and ply.PlayerClassName == "Combine" then
             if input.IsKeyDown(KEY_F) and not gui.IsGameUIVisible() and not IsValid(vgui.GetKeyboardFocus()) and (CurTime() > next_toggle_time) then
                 togglePNV()
