@@ -1,3 +1,12 @@
+local function ML(k, fb, ...)
+    if hg and hg.L then
+        local r = hg.L(k, ...)
+        if r and r ~= k then return r end
+    end
+    if select("#", ...) > 0 then return string.format(fb, ...) end
+    return fb
+end
+
 
 MODE.name = "coop"
 MODE.PrintName = "CO-OP"
@@ -152,7 +161,7 @@ function hg.ClearMapsTable()
 end
 
 COMMANDS.clearmaps = {function(ply)
-    ply:ChatPrint("Completed maps cleared!")
+    ML("modes-b.coop_maps_cleared", "Completed maps cleared!")
     hg.ClearMapsTable()
 end, 1}
 

@@ -1,3 +1,12 @@
+local function ML(k, fb, ...)
+    if hg and hg.L then
+        local r = hg.L(k, ...)
+        if r and r ~= k then return r end
+    end
+    if select("#", ...) > 0 then return string.format(fb, ...) end
+    return fb
+end
+
 local MODE = MODE
 
 local defenseSpawnMinPlayerDistanceSqr = 550 * 550
@@ -277,7 +286,7 @@ function MODE:SpawnWave()
         for _, ply in player.Iterator() do
             if ply:GetNWString("PlayerRole") == "Commander" and ply:Alive() then
                 net.Start("defense_commander_notification")
-                net.WriteString("Boss wave! You'll receive double points after completing this wave!")
+                net.WriteString(ML("modes-b.defense_boss_wave_points", "Boss wave! You'll receive double points after completing this wave!"))
                 net.WriteInt(0, 16)
                 net.Send(ply)
             end

@@ -1,3 +1,12 @@
+local function ML(k, fb, ...)
+    if hg and hg.L then
+        local r = hg.L(k, ...)
+        if r and r ~= k then return r end
+    end
+    if select("#", ...) > 0 then return string.format(fb, ...) end
+    return fb
+end
+
 local ADMIN_MENU = {
     BACKGROUND_COLOR = Color(0, 0, 0, 200),
     PRIMARY_COLOR = Color(180, 40, 40),
@@ -98,10 +107,10 @@ function CreateAdminWaveMenu(subMode, currentWave, totalWaves, isActive)
         draw.SimpleText("DEBUG", "Defense_AdminTitle", w/2, 25, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         
 
-        local status = isActive and "Active" or "Prepare"
-        draw.SimpleText("Wave now: " .. currentWave .. " / " .. totalWaves, "Defense_AdminText", w/2, 70, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER)
+        local status = isActive and ML("modes-b.defense_status_active", "Active") or ML("modes-b.defense_status_prepare", "Prepare")
+        draw.SimpleText(ML("modes-b.defense_admin_wave_now", "Wave now: %s / %s", currentWave, totalWaves), "Defense_AdminText", w/2, 70, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER)
         draw.SimpleText("Sub-Mode: " .. subMode, "Defense_AdminText", w/2, 95, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER)
-        draw.SimpleText("Status: " .. status, "Defense_AdminText", w/2, 120, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER)
+        draw.SimpleText(ML("modes-b.defense_admin_status", "Status: %s", status), "Defense_AdminText", w/2, 120, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER)
     end
     
 
@@ -150,7 +159,7 @@ function CreateAdminWaveMenu(subMode, currentWave, totalWaves, isActive)
             surface.SetDrawColor(ADMIN_MENU.PRIMARY_COLOR)
             surface.DrawOutlinedRect(0, 0, w, h, 1)
             
-            draw.SimpleText("Волна " .. i, "Defense_AdminText", w/2, h/2, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            draw.SimpleText(ML("modes-b.defense_admin_wave_btn", "Wave %d", i), "Defense_AdminText", w/2, h/2, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
         
         waveBtn.DoClick = function()
@@ -170,7 +179,7 @@ function CreateAdminWaveMenu(subMode, currentWave, totalWaves, isActive)
     infoPanel.Paint = function(self, w, h)
         surface.SetDrawColor(30, 30, 30)
         surface.DrawRect(0, 0, w, h)
-        draw.SimpleText("Нажмите на номер волны чтобы перейти к ней", "Defense_AdminInfo", w/2, h/2, Color(200, 200, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(ML("modes-b.defense_admin_hint", "Click a wave number to jump to it"), "Defense_AdminInfo", w/2, h/2, Color(200, 200, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
 end
 
