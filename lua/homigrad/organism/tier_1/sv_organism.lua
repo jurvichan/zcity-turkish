@@ -73,6 +73,8 @@ hook.Add("Org Clear", "Main", function(org)
 
 	org.assimilated = 0
 	org.berserk = 0
+	org.berserkActive = false
+	org.berserkActive2 = false
 	org.noradrenaline = 0
 
 	org.blindness = nil
@@ -250,7 +252,7 @@ function META:IsBerserk()
 	if self:IsPlayer() and not self:Alive() then return false end
 
 	local org = self.organism
-	return org.berserkActive2 or false
+	return org and org.berserkActive2 or false
 end
 
 function META:IsStimulated()
@@ -258,7 +260,7 @@ function META:IsStimulated()
 	if self:IsPlayer() and not self:Alive() then return false end
 
 	local org = self.organism
-	return org.noradrenalineActive or false
+	return org and org.noradrenalineActive or false
 end
 
 local META2 = FindMetaTable("Entity")
@@ -305,7 +307,7 @@ hook.Add("HomigradDamage", "Berserk", function(ply, dmgInfo, hitgroup, ent)
 	if !attacker:IsBerserk() then return end
 
 	timer.Simple(0, function()
-		if IsValid(attacker) and IsValid(victim) and not victim:Alive() then
+		if IsValid(attacker) and attacker:IsBerserk() and IsValid(victim) and not victim:Alive() then
 			attacker.BerserkKills = (attacker.BerserkKills or 0) + 1
 			attacker:NotifyBerserk(numerical[attacker.BerserkKills] or (attacker.BerserkKills .. "."))
 
@@ -398,7 +400,8 @@ hook.Add("Org Think", "Main", function(owner, org, timeValue)
 
 		owner.lastBerserkLaughSoundCD = CurTime() + 5
 
-		timer.Simple(3.95, function()
+		timer.Create("hg_berserk_activate_" .. owner:EntIndex(), 3.95, 1, function()
+			if not IsValid(owner) or owner.organism ~= org or not org.berserkActive then return end
 			org.berserkActive2 = true
 		end)
 	elseif org.berserk <= 0 then
@@ -706,7 +709,7 @@ end)
 hook.Add("SetupMove", "hg-speed", function(ply, mv) end) --mv:SetMaxClientSpeed(100) --mv:SetMaxSpeed(100)
 
 hook.Add("StartCommand","hg_lol",function(ply,cmd)
-	if ply.organism.otrub and ply:Alive() then
+	if ply.organism and ply.organism.otrub and ply:Alive() then
 		cmd:ClearMovement()
 	end
 end)
@@ -722,7 +725,7 @@ hook.Add("HG_OnWakeOtrub", "afterOtrub", function( owner )
 	//print(str)
 	-- (msg, delay, msgKey, showTime, func, clr)
 	timer.Simple(0.1,function()
-		if not IsValid(owner) then return end
+		if not IsValid(owner) or not owner:Alive() or not owner.organism then return end
 		owner:Notify(str, 1, "wake", 1, nil, Color(255, math.Clamp(1 / hg.likely_to_phrase(owner) * 255, 0, 255), math.Clamp(1 / hg.likely_to_phrase(owner) * 255, 0, 255)) )
 	end)
 
