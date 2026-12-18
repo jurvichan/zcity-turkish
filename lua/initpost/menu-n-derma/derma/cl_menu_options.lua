@@ -30,18 +30,21 @@ end
 
 surface.CreateFont("ZCity_setiings_tiny", {
 	font = font(),
+	extended = true,
 	size = ScreenScale(7),
 	weight = 100
 })
 
 surface.CreateFont("ZCity_setiings_fine", {
 	font = font(),
+	extended = true,
 	size = ScreenScale(10),
 	weight = 100
 })
 
 surface.CreateFont("ZCity_setiings_category", {
 	font = font(),
+	extended = true,
 	size = ScreenScale(15),
 	weight = 100
 })

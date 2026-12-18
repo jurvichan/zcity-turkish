@@ -255,6 +255,7 @@ surface.CreateFont(
 	"BODYCAMFONT",
 	{
 		font = "Bahnschrift",
+		extended = true,
 		size = ScreenScale(16),
 		italic = true,
 		weight = 1500
