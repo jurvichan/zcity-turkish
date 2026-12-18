@@ -1,3 +1,8 @@
+local function GL(key, fallback, ...)
+	if hg and hg.L then return hg.L(key, ...) end
+	return select("#", ...) > 0 and string.format(fallback, ...) or fallback
+end
+
 --
 local PANEL = {}
 
@@ -26,7 +31,7 @@ function PANEL:Init()
     self.StatPanel = panel1
     function panel1:Paint() end
 
-    SInfo:AddSheet( "Statistics", panel1, "icon16/chart_bar.png" )
+    SInfo:AddSheet( GL("gm-core.exp_statistics", "Statistics"), panel1, "icon16/chart_bar.png" )
 
     --local panel1 = vgui.Create( "DPanel", SInfo )
     --function panel1:Paint() end
@@ -40,7 +45,7 @@ function PANEL:SetPlayer(ply)
     for i,stats in pairs(Statics) do
         self.StatPanel[i] = vgui.Create("DLabel",self.StatPanel)
         local Stat = self.StatPanel[i]
-        Stat:SetText( stats[1]..": "..ply:GetStatVal(stats[2], 0) )
+        Stat:SetText( GL("gm-core.exp_"..string.lower(stats[2]), stats[1])..": "..ply:GetStatVal(stats[2], 0) )
         Stat:Dock(TOP)
         Stat:DockMargin(5,5,5,5)
         Stat:SetSize(0,self:GetTall()*0.05)

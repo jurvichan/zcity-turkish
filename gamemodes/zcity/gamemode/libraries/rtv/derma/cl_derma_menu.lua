@@ -1,3 +1,8 @@
+local function GL(key, fallback, ...)
+	if hg and hg.L then return hg.L(key, ...) end
+	return select("#", ...) > 0 and string.format(fallback, ...) or fallback
+end
+
 --
 local PANEL = {}
 
@@ -8,7 +13,7 @@ BlurBackground = hg.DrawBlur
 
 function PANEL:Paint( w, h )
 
-    local text = "Time to Rock The Vote"
+    local text = GL("gm-core.rtv_title", "Time to Rock The Vote")
 
 	BlurBackground(self)
 

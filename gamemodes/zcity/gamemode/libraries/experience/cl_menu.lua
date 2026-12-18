@@ -1,3 +1,8 @@
+local function GL(key, fallback, ...)
+	if hg and hg.L then return hg.L(key, ...) end
+	return select("#", ...) > 0 and string.format(fallback, ...) or fallback
+end
+
 --
 zb = zb or {}
 
@@ -38,7 +43,7 @@ function EXP.Menu( ply )
     EXP.OpenedMenu:SetSize( ScrW()*0.2, ScrH()*0.5 )
     EXP.OpenedMenu:Center()
     EXP.OpenedMenu:MakePopup()
-    EXP.OpenedMenu:SetTitle("Medal")
+    EXP.OpenedMenu:SetTitle(GL("gm-core.exp_medal", "Medal"))
 
     EXP.OpenedMenu.Medal = vgui.Create( "ZB_ExpPanel", EXP.OpenedMenu )
     local ExpPanel = EXP.OpenedMenu.Medal
