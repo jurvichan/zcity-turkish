@@ -2,15 +2,23 @@ hg.achievements = hg.achievements or {}
 hg.achievements.achievements_data = hg.achievements.achievements_data or {}
 hg.achievements.achievements_data.player_achievements = hg.achievements.achievements_data.player_achievements or {}
 hg.achievements.achievements_data.created_achevements = {}
+-- Loaded[steamID64] is true once the player's row was read. Saving before that would overwrite the
+-- stored achievements with whatever is in memory (often {}), so SaveToSQL skips those players.
+hg.achievements.Loaded = hg.achievements.Loaded or {}
 
 local function updatePlayer(ply)
+    if not IsValid(ply) then return end
+
     local name = ply:Name()
 	local steamID64 = ply:SteamID64()
 
     if not hg.achievements.SqlActive then
-        hg.achievements.achievements_data.player_achievements[steamID64] = {}
+        -- No database yet: keep this session's progress in memory, it is merged in after the load.
+        hg.achievements.achievements_data.player_achievements[steamID64] = hg.achievements.achievements_data.player_achievements[steamID64] or {}
         return
     end 
+
+    if hg.achievements.Loaded[steamID64] then return end
 
 	local query = mysql:Select("hg_achievements")
 		query:Select("achievements")
@@ -18,24 +26,46 @@ local function updatePlayer(ply)
 		query:Callback(function(result)
             --print(result)
             --PrintTable(result)
-			if (IsValid(ply) and istable(result) and #result > 0 and result[1].achievements) then
+            -- Left before the row arrived: do not insert or overwrite anything for them.
+            if not IsValid(ply) or hg.achievements.Loaded[steamID64] then return end
+
+            local session = hg.achievements.achievements_data.player_achievements[steamID64]
+
+			if (istable(result) and #result > 0 and result[1].achievements) then
 				local updateQuery = mysql:Update("hg_achievements")
 					updateQuery:Update("steam_name", name)
 					updateQuery:Where("steamid", steamID64)
 				updateQuery:Execute()
 
-                hg.achievements.achievements_data.player_achievements[steamID64] = util.JSONToTable(result[1].achievements)
+                local stored = util.JSONToTable(result[1].achievements)
+
+                if not istable(stored) then
+                    -- Unreadable row: leave it alone rather than replace it with this session's data.
+                    ErrorNoHalt("[achievements] Stored achievements of " .. steamID64 .. " could not be read; they will not be saved this session.\n")
+                    return
+                end
+
+                -- Progress made before the load is kept for achievements the row does not have yet.
+                if istable(session) then
+                    for key, value in pairs(session) do
+                        if stored[key] == nil then stored[key] = value end
+                    end
+                end
+
+                hg.achievements.achievements_data.player_achievements[steamID64] = stored
 
                 --PrintTable(hg.achievements.achievements_data.player_achievements[steamID64])
 			else
 				local insertQuery = mysql:Insert("hg_achievements")
 					insertQuery:Insert("steamid", steamID64)
 					insertQuery:Insert("steam_name", name)
-					insertQuery:Insert("achievements", util.TableToJSON({}))
+					insertQuery:Insert("achievements", util.TableToJSON(istable(session) and session or {}))
 				insertQuery:Execute()
 
-				hg.achievements.achievements_data.player_achievements[steamID64] = {}
+				hg.achievements.achievements_data.player_achievements[steamID64] = istable(session) and session or {}
 			end
+
+            hg.achievements.Loaded[steamID64] = true
 		end)
 	query:Execute()
 end
@@ -64,6 +94,16 @@ hook.Add("PlayerDisconnected", "savevalues", function(ply)
     if !hg.achievements.SqlActive then print("Tried to save achievement data to SQL, but it is not active.") return end
     
     hg.achievements.SaveToSQL(ply)
+
+    local steamID64 = ply:SteamID64()
+
+    -- Saved above; forget the session a little later unless the player is already back.
+    timer.Simple(5, function()
+        if player.GetBySteamID64(steamID64) then return end
+
+        hg.achievements.Loaded[steamID64] = nil
+        hg.achievements.achievements_data.player_achievements[steamID64] = nil
+    end)
 end)
 
 function hg.achievements.SaveToSQL(ply, data)
@@ -71,6 +111,10 @@ function hg.achievements.SaveToSQL(ply, data)
 
     local name = ply:Name()
 	local steamID64 = ply:SteamID64()
+
+    -- Not loaded (still loading, or the row could not be read): saving now would overwrite the stored data.
+    if not hg.achievements.Loaded[steamID64] then return end
+
     local updateQuery = mysql:Update("hg_achievements")
         updateQuery:Update("achievements", util.TableToJSON(data or hg.achievements.GetPlayerAchievements(ply) or {}) )
         updateQuery:Update("steam_name", name)
