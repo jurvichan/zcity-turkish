@@ -18,7 +18,7 @@ function MODE:AddHudPaint()
         if not pts or #pts < 2 then
             if notif == 0 then
                 ply:PrintMessage(HUD_PRINTTALK,
-                "Gamemode is bomb and there's less than 2 points for bomb sites. Ask server admin to make exactly 2 points of each bomb sites using toolgun.")
+                hg.L("modes-a.sites_missing"))
                 notif = 1
             end
         elseif pts and #pts >= 2 then
@@ -34,7 +34,7 @@ function MODE:AddHudPaint()
                 surface.SetDrawColor(122,0,0,255)
                 surface.DrawRect(tscr.x - w / 2, 0, w, h * 2)
         
-                local txt = "You're on site!"
+                local txt = hg.L("modes-a.on_site")
                 surface.SetFont( "ZB_InterfaceMedium" )
                 surface.SetTextColor(color_white:Unpack())
                 local lx, ly = surface.GetTextSize(txt)
@@ -45,7 +45,7 @@ function MODE:AddHudPaint()
             surface.SetDrawColor(clr:Unpack())
             surface.DrawRect(tscr.x - w / 2, 0, w, h)
         
-            local txt = "SITE A: "..math.Round(pos:Distance(ply:EyePos()) * 0.0254,0).." meters"
+            local txt = hg.L("modes-a.site_a", math.Round(pos:Distance(ply:EyePos()) * 0.0254, 0))
             surface.SetFont( "ZB_InterfaceMedium" )
             surface.SetTextColor(color_white:Unpack())
             local lx, ly = surface.GetTextSize(txt)
@@ -66,7 +66,7 @@ function MODE:AddHudPaint()
                 surface.SetDrawColor(122,0,0,255)
                 surface.DrawRect(tscr.x - w / 2, 0, w, h * 2)
         
-                local txt = "You're on site!"
+                local txt = hg.L("modes-a.on_site")
                 surface.SetFont( "ZB_InterfaceMedium" )
                 surface.SetTextColor(color_white:Unpack())
                 local lx, ly = surface.GetTextSize(txt)
@@ -77,7 +77,7 @@ function MODE:AddHudPaint()
             surface.SetDrawColor(clr:Unpack())
             surface.DrawRect(tscr.x - w / 2, 0, w, h)
         
-            local txt = "SITE B: "..math.Round(pos:Distance(ply:EyePos()) * 0.0254,0).." meters"
+            local txt = hg.L("modes-a.site_b", math.Round(pos:Distance(ply:EyePos()) * 0.0254, 0))
             surface.SetFont( "ZB_InterfaceMedium" )
             surface.SetTextColor(color_white:Unpack())
             local lx, ly = surface.GetTextSize(txt)
@@ -97,7 +97,7 @@ function MODE:AddHudPaint()
         surface.SetDrawColor(clr:Unpack())
         surface.DrawRect(tscr.x - w * 1.15, 0, w * 1.15 * 2, h)
     
-        local txt = "HOSTAGE DELIVERY ZONE: "..math.Round(pos:Distance(ply:EyePos()) * 0.0254,0).." meters"
+        local txt = hg.L("modes-a.rescue", math.Round(pos:Distance(ply:EyePos()) * 0.0254, 0))
         surface.SetFont( "ZB_InterfaceMedium" )
         surface.SetTextColor(color_white:Unpack())
         local lx, ly = surface.GetTextSize(txt)

@@ -57,11 +57,11 @@ local tab = {
 }
 
 local alone = {
-	"Where is everyone?",
-	"Anyone here?",
-	"Where did everyone go?",
-	"Did i miss something?",
-	"It's oddly quiet."
+	"modes-a.fear_everyone",
+	"modes-a.fear_anyone",
+	"modes-a.fear_gone",
+	"modes-a.fear_missed",
+	"modes-a.fear_quiet"
 }
 
 function MODE:CheckInDarkness(ply)
@@ -79,13 +79,13 @@ net.Receive("check_lightness", function(len)
 end)
 
 local atpeace = {
-	"I feel... At peace.",
-	"Is this the end?",
-	"What is happening?",
-	"I think i've lived long enough.",
-	"Finally, light at the end of a tunnel...",
-	"I think that's it.",
-	"Is this really how it ends?"
+	"modes-a.fear_peace",
+	"modes-a.fear_end",
+	"modes-a.fear_happening",
+	"modes-a.fear_enough",
+	"modes-a.fear_light",
+	"modes-a.fear_over",
+	"modes-a.fear_really"
 }
 
 hg.fearphrase1 = hg.fearphrase1 or nil
@@ -101,7 +101,7 @@ function MODE:RenderScreenspaceEffects()
 	if disappearance and !hg.fearphrase1 then
 		timer.Simple(math.Rand(20, 40), function()
 			if not IsValid(lply) or not lply:Alive() or not lply:GetNetVar("disappearance") then return end
-			hg.CreateNotification(table.Random(alone))
+			hg.CreateNotification(hg.L(alone[math.random(#alone)]))
 		end)
 		hg.fearphrase1 = true
 	end
@@ -153,7 +153,7 @@ function MODE:RenderScreenspaceEffects()
 	end
 
 	if intensity > time + 30 and !hg.fearphrase2 then
-		hg.CreateNotification(table.Random(atpeace))
+		hg.CreateNotification(hg.L(atpeace[math.random(#atpeace)]))
 		hg.fearphrase2 = true
 	end
 end
@@ -188,10 +188,10 @@ local ScarySounds = {
 }
 
 local notifs = {
-	"Uh-oh...",
-	"Oh no",
-	"This isn't good",
-	"Where's everyone?",
+	"modes-a.fear_uh",
+	"modes-a.fear_oh",
+	"modes-a.fear_bad",
+	"modes-a.fear_where",
 }
 
 function MODE:Player_Death(ply)
@@ -207,10 +207,10 @@ function MODE:Player_Death(ply)
 
 			self:CreateTimer("fear", 5, 1, function()
 				--RunConsoleCommand("cl_soundscape_flush")
-				hg.CreateNotification(table.Random(notifs))
+				hg.CreateNotification(hg.L(notifs[math.random(#notifs)]))
 
 				self:CreateTimer("fear2", 115, 1, function()
-					hg.CreateNotification("bye")
+					hg.CreateNotification(hg.L("modes-a.bye"))
 				end)
 			end)
 

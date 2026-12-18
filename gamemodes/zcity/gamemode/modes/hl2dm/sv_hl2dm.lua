@@ -254,7 +254,7 @@ net.Receive("ZB_RequestAirStrike", function(len, ply)
         local trace = ply:GetEyeTrace()
         AirStrike(trace.HitPos, trace.HitNormal, ply)
     else
-        ply:ChatPrint("Access denied.")
+        ply:ChatPrint(hg.L("modes-a.denied"))
     end
 end)
 

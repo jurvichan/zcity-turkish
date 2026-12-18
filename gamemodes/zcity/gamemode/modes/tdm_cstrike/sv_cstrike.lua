@@ -157,20 +157,20 @@ concommand.Add("tdm_setrounds", function(ply, cmd, args)
     local played = oldRounds - oldLeft
     MODE.Rounds = math.max(tonumber(args[1]) or oldRounds, 1)
     zb.RoundsLeft = math.max(MODE.Rounds - played, 0)
-    PrintMessage(HUD_PRINTTALK, "TDM rounds set to "..MODE.Rounds..". Rounds left: "..zb.RoundsLeft)
+    PrintMessage(HUD_PRINTTALK, hg.L("modes-a.rounds_set", MODE.Rounds, zb.RoundsLeft))
 end)
 
 COMMANDS.nextcsround = {
 	function(ply, args)
-		if not ply:IsAdmin() then ply:ChatPrint("You don't have access") return end
+		if not ply:IsAdmin() then ply:ChatPrint(hg.L("modes-a.no_access")) return end
 		if string.lower(args[1]) == "bomb" then
             zb.nextcsround = "bomb"
-            PrintMessage(HUD_PRINTTALK, "Chosen CS round - Bomb")
+            PrintMessage(HUD_PRINTTALK, hg.L("modes-a.bomb_round"))
         end
 
         if string.lower(args[1]) == "hostage" then
             zb.nextcsround = "hostage"
-            PrintMessage(HUD_PRINTTALK, "Chosen CS round - Hostage")
+            PrintMessage(HUD_PRINTTALK, hg.L("modes-a.hostage_round"))
         end
 	end,
 	0
@@ -242,7 +242,7 @@ function MODE:EndRound()
                 end
                 
                 winner = maxTeam == 0 and 1 or 0
-                PrintMessage(HUD_PRINTTALK, (maxTeam == 0 and "Terrorists" or "Counter-Terrorists") .. " have killed the hostage")
+                PrintMessage(HUD_PRINTTALK, hg.L("modes-a.hostage_killed", maxTeam == 0 and hg.L("modes-a.terrorists") or hg.L("modes-a.counters")))
             else
                 winner = 3
             end
@@ -288,12 +288,12 @@ function MODE:EndRound()
 	if winsTeam0 > winsTeam1 then
 		for _, ply in ipairs(team.GetPlayers(1)) do
 			ply:SetNWInt("TDM_Money", math.max(ply:GetNWInt("TDM_Money") + 1000, 0))
-			ply:ChatPrint("You have received a compensation of 1000 money because your team is losing.")
+			ply:ChatPrint(hg.L("modes-a.compensation"))
 		end
 	elseif winsTeam1 > winsTeam0 then
 		for _, ply in ipairs(team.GetPlayers(0)) do
 			ply:SetNWInt("TDM_Money", math.max(ply:GetNWInt("TDM_Money") + 1000, 0))
-			ply:ChatPrint("You have received a compensation of 1000 money because your team is losing.")
+			ply:ChatPrint(hg.L("modes-a.compensation"))
 		end
 	end
 
@@ -324,9 +324,9 @@ function MODE:EndRound()
         end
 
         if winner then
-            local winnerprt = (winner == 1 and "Counter-Terrorists") or (winner == 0 and "Terrorists") or "Nobody"
+            local teamName = winner == 1 and hg.L("modes-a.counters") or winner == 0 and hg.L("modes-a.terrorists")
             
-            PrintMessage(HUD_PRINTTALK, winnerprt.." have won the game.")
+            PrintMessage(HUD_PRINTTALK, teamName and hg.L("modes-a.game_win", teamName) or hg.L("modes-a.game_draw"))
         end
 
         zb.RoundsLeft = nil

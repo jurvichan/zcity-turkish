@@ -193,7 +193,7 @@ net.Receive("tdm_buyitem",function(len,ply)
 
 	local round = CurrentRound()
 	if not round or not round.buymenu or not round.BuyItems or not zb.ROUND_START then return end
-	if zb.ROUND_START + 40 < CurTime() then ply:ChatPrint("Time's up!") return end
+	if zb.ROUND_START + 40 < CurTime() then ply:ChatPrint(hg.L("modes-a.expired")) return end
 
 	local category = net.ReadString()
 	local index = net.ReadString()
@@ -205,8 +205,8 @@ net.Receive("tdm_buyitem",function(len,ply)
 
 	if attachment ~= "" then
 		if not item.Attachments or not table.HasValue(item.Attachments, attachment) then return end
-		if not ply:HasWeapon(item.ItemClass) then ply:ChatPrint("You can't buy this attachment without a weapon.") return end
-		if ((ply:GetNWInt("TDM_Money",0) - AttachmentPrice) < 0) then ply:ChatPrint("Not enough money.") return end
+		if not ply:HasWeapon(item.ItemClass) then ply:ChatPrint(hg.L("modes-a.need_weapon")) return end
+		if ((ply:GetNWInt("TDM_Money",0) - AttachmentPrice) < 0) then ply:ChatPrint(hg.L("modes-a.poor")) return end
 
 		local wep = ply:GetWeapon(item.ItemClass)
 		if not IsValid(wep) then return end
@@ -217,7 +217,7 @@ net.Receive("tdm_buyitem",function(len,ply)
 		return
 	end
 
-	if ((ply:GetNWInt("TDM_Money",0) - item.Price) < 0) then ply:ChatPrint("Not enough money.") return end
+	if ((ply:GetNWInt("TDM_Money",0) - item.Price) < 0) then ply:ChatPrint(hg.L("modes-a.poor")) return end
 	local ent = ply:Give(item.ItemClass)
 	
 	if not IsValid(ent) then return end
