@@ -71,7 +71,7 @@ function MODE:AssignTeams()
 		elseif i <= playing then
 			assigned[ply] = 1
 		else
-			ply:ChatPrint("Crisis Response is limited to 20 players, you are spectating this round")
+			ply:ChatPrintL("modes-b.criresp_limit_20")
 		end
 	end
 
@@ -314,7 +314,7 @@ local function SpawnSWAT(ply, swatPlayers)
 
 		if gear.item == "weapon_ballistic_shield" then
 			if shieldGiven then
-				ply:ChatPrint("Another operator already carries the shield")
+				ply:ChatPrintL("modes-b.criresp_shield_taken")
 				continue
 			end
 			shieldGiven = true
