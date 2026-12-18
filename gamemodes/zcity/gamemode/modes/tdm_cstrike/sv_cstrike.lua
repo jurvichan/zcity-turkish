@@ -107,9 +107,11 @@ function MODE:Intermission()
     if zb.rtype == "bomb" then
         timer.Simple(3,function()
             local team_t = team.GetPlayers(0)
+            if #team_t == 0 then return end
             local ply = team_t[math.random(#team_t)]
             
             local ent = ents.Create("bomb")
+            if not IsValid(ent) then return end
             ent:SetPos(ply:EyePos())
             ent:Spawn()
 
@@ -118,9 +120,11 @@ function MODE:Intermission()
         end)
     elseif zb.rtype == "hostage" then
         timer.Simple(3,function()
-            local ent = ents.Create("prop_ragdoll")
             local team_t = team.GetPlayers(0)
+            if #team_t == 0 then return end
             local ply = team_t[math.random(#team_t)]
+            local ent = ents.Create("prop_ragdoll")
+            if not IsValid(ent) then return end
 			--ent:SetModel("models/humans/group01/"..(math.random(2) == 1 and "fe" or "").."male_0"..math.random(9)..".mdl")
             ent:SetModel("models/player/hostage/hostage_0"..math.random(4)..".mdl")
             ent:SetPos(ply:GetPos())
@@ -133,7 +137,7 @@ function MODE:Intermission()
             zb.hostage = ent
 
             timer.Simple(1, function()
-                hg.handcuff(ent)
+                if IsValid(ent) then hg.handcuff(ent) end
             end)
         end)
     end
@@ -153,20 +157,22 @@ concommand.Add("tdm_setrounds", function(ply, cmd, args)
     local played = oldRounds - oldLeft
     MODE.Rounds = math.max(tonumber(args[1]) or oldRounds, 1)
     zb.RoundsLeft = math.max(MODE.Rounds - played, 0)
-    PrintMessage(HUD_PRINTTALK, "TDM rounds set to "..MODE.Rounds..". Rounds left: "..zb.RoundsLeft)
+    PrintMessage(HUD_PRINTTALK, hg.L("modes-a.rounds_set", MODE.Rounds, zb.RoundsLeft))
 end)
 
 COMMANDS.nextcsround = {
 	function(ply, args)
-		if not ply:IsAdmin() then ply:ChatPrint("You don't have access") return end
-		if string.lower(args[1]) == "bomb" then
+		if not ply:IsAdmin() then ply:ChatPrint(hg.L("modes-a.no_access")) return end
+		if not args or not isstring(args[1]) then return end
+		local choice = string.lower(args[1])
+		if choice == "bomb" then
             zb.nextcsround = "bomb"
-            PrintMessage(HUD_PRINTTALK, "Chosen CS round - Bomb")
+            PrintMessage(HUD_PRINTTALK, hg.L("modes-a.bomb_round"))
         end
 
-        if string.lower(args[1]) == "hostage" then
+        if choice == "hostage" then
             zb.nextcsround = "hostage"
-            PrintMessage(HUD_PRINTTALK, "Chosen CS round - Hostage")
+            PrintMessage(HUD_PRINTTALK, hg.L("modes-a.hostage_round"))
         end
 	end,
 	0
@@ -238,7 +244,7 @@ function MODE:EndRound()
                 end
                 
                 winner = maxTeam == 0 and 1 or 0
-                PrintMessage(HUD_PRINTTALK, (maxTeam == 0 and "Terrorists" or "Counter-Terrorists") .. " have killed the hostage")
+                PrintMessage(HUD_PRINTTALK, hg.L("modes-a.hostage_killed", maxTeam == 0 and hg.L("modes-a.terrorists") or hg.L("modes-a.counters")))
             else
                 winner = 3
             end
@@ -284,12 +290,12 @@ function MODE:EndRound()
 	if winsTeam0 > winsTeam1 then
 		for _, ply in ipairs(team.GetPlayers(1)) do
 			ply:SetNWInt("TDM_Money", math.max(ply:GetNWInt("TDM_Money") + 1000, 0))
-			ply:ChatPrint("You have received a compensation of 1000 money because your team is losing.")
+			ply:ChatPrint(hg.L("modes-a.compensation"))
 		end
 	elseif winsTeam1 > winsTeam0 then
 		for _, ply in ipairs(team.GetPlayers(0)) do
 			ply:SetNWInt("TDM_Money", math.max(ply:GetNWInt("TDM_Money") + 1000, 0))
-			ply:ChatPrint("You have received a compensation of 1000 money because your team is losing.")
+			ply:ChatPrint(hg.L("modes-a.compensation"))
 		end
 	end
 
@@ -320,9 +326,9 @@ function MODE:EndRound()
         end
 
         if winner then
-            local winnerprt = (winner == 1 and "Counter-Terrorists") or (winner == 0 and "Terrorists") or "Nobody"
+            local teamName = winner == 1 and hg.L("modes-a.counters") or winner == 0 and hg.L("modes-a.terrorists")
             
-            PrintMessage(HUD_PRINTTALK, winnerprt.." have won the game.")
+            PrintMessage(HUD_PRINTTALK, teamName and hg.L("modes-a.game_win", teamName) or hg.L("modes-a.game_draw"))
         end
 
         zb.RoundsLeft = nil

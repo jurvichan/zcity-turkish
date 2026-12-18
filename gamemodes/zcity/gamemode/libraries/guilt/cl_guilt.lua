@@ -1,3 +1,8 @@
+local function GL(key, fallback, ...)
+	if hg and hg.L then return hg.L(key, ...) end
+	return select("#", ...) > 0 and string.format(fallback, ...) or fallback
+end
+
 --[[    TO-DO
     -- Добавить менюшку с прощением! |
     -- Добавить нетворкинг |
@@ -52,15 +57,15 @@ local BlurBackground = hg.BlurBackground
 
 local function harmdone(harm)
     if harm >= 9 then
-        return "killed you."
+        return GL("gm-core.harm_killed", "killed you.")
     elseif harm >= 5 then
-        return "basically killed you."
+        return GL("gm-core.harm_basically_killed", "basically killed you.")
     elseif harm >= 2 then
-        return "seriously injured you."
+        return GL("gm-core.harm_seriously", "seriously injured you.")
     elseif harm >= 1 then
-        return "mildly injured you."
+        return GL("gm-core.harm_mildly", "mildly injured you.")
     else
-        return "damaged you a bit."
+        return GL("gm-core.harm_bit", "damaged you a bit.")
     end
 end
 
@@ -78,7 +83,7 @@ hook.Add("HUDPaint","shownotification",function()
     if showstuff > CurTime() then
         local w, h = ScrW(), ScrH()
         local x, y = w / 2, h / 25 * 24
-        local txt = "Press F to open forgiveness menu."
+        local txt = GL("gm-core.guilt_press_f", "Press F to open forgiveness menu.")
         surface.SetFont( "HomigradFontBig" )
         surface.SetTextColor(255,255,255,255)
         local w, h = surface.GetTextSize(txt)
@@ -124,7 +129,7 @@ OpenMenu = function(tbl)
         surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
 
         local x, y = w / 2, h / 2
-        local txt = "Exit"
+        local txt = GL("gm-core.guilt_exit", "Exit")
         surface.SetFont("HomigradFont")
         surface.SetTextColor(255,255,255,255)
         local w, h = surface.GetTextSize(txt)
@@ -160,7 +165,7 @@ OpenMenu = function(tbl)
         but.ply = ply
         but.name = ply:Name()
         but.harm = harm
-        local txt = "Forgive "..but.name.."? You will forgive him "..math.Round(but.harm,1).." karma."
+        local txt = GL("gm-core.guilt_forgive", "Forgive %s? You will forgive him %s karma.", but.name, math.Round(but.harm,1))
         local clr = 255
         but.Paint = function(self,w,h)
             BlurBackground(self)

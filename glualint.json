@@ -1,0 +1,20 @@
+{
+    "lint_syntaxErrors": true,
+    "lint_warningsAreErrors": false,
+    "lint_maxScopeDepth": 0,
+    "lint_syntaxInconsistencies": false,
+    "lint_deprecated": false,
+    "lint_trailingWhitespace": false,
+    "lint_whitespaceStyle": false,
+    "lint_beginnerMistakes": false,
+    "lint_emptyBlocks": false,
+    "lint_shadowing": false,
+    "lint_gotos": false,
+    "lint_goto_identifier": false,
+    "lint_doubleNegations": false,
+    "lint_redundantIfStatements": false,
+    "lint_redundantParentheses": false,
+    "lint_duplicateTableKeys": false,
+    "lint_profanity": false,
+    "lint_unusedVars": false
+}

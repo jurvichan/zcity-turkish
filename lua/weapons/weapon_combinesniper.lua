@@ -1,9 +1,9 @@
 SWEP.Base = "homigrad_base"
 SWEP.Spawnable = true
 SWEP.AdminOnly = false
-SWEP.PrintName = "Combine Sniper Rifle"
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.combinesniper.name")) or "Combine Sniper Rifle"
 SWEP.Author = "Universal Union"
-SWEP.Instructions = "A powerful combine semi-automatic sniper rifle. Fires the same pulse ammo, but the force of the bullet is much greater."
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.combinesniper.desc")) or "A powerful combine semi-automatic sniper rifle. Fires the same pulse ammo, but the force of the bullet is much greater."
 SWEP.Category = "Weapons - Sniper Rifles"
 SWEP.Slot = 2
 SWEP.SlotPos = 10

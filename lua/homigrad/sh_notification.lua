@@ -206,6 +206,32 @@ if CLIENT then
 		CreateNotificationBerserk(msg, showtime, clr)
 	end)
 
+	-- Server sent a phrase object (hg.LPhrase): translate it into the local language here.
+	net.Receive("HGNotificateL", function()
+		local phrase = hg.Lang.ReadPhrase()
+		local clr = net.ReadColor()
+		local berserk = net.ReadBool()
+		local garble = net.ReadBool()
+
+		local msg = hg.L(phrase)
+		if msg == "" then return end
+
+		-- same brain damage garbling the server applies to plain string notifications
+		if garble then
+			for i = 1, utf8.len(msg) do
+				if math.random(3) == 1 and msg[i] != "?" and msg[i] != "." then
+					msg = hg.replace_by_index(msg, i, math.random(1, 2) > 1 and "m" or "b")
+				end
+			end
+		end
+
+		if berserk then
+			CreateNotificationBerserk(msg, showtime, clr)
+		else
+			CreateNotification(msg, showtime, clr)
+		end
+	end)
+
 	hg.CreateNotification = CreateNotification
 	hg.CreateNotificationBerserk = CreateNotificationBerserk
 	local colred = Color(255,0,0)

@@ -1,7 +1,7 @@
 if SERVER then AddCSLuaFile() end
 SWEP.Base = "weapon_bandage_sh"
-SWEP.PrintName = "Decompression needle"
-SWEP.Instructions = "Needle decompression is used to treat tension pneumothorax. LMB to use on yourself; RMB to use on someone else."
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.needle.name")) or "Decompression needle"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.needle.desc")) or "Needle decompression is used to treat tension pneumothorax. LMB to use on yourself; RMB to use on someone else."
 SWEP.Category = "ZCity Medicine"
 SWEP.Spawnable = true
 SWEP.Primary.Wait = 1

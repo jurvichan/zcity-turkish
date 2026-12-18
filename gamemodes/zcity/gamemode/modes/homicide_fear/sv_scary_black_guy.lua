@@ -28,6 +28,7 @@ function EVENT:StartScare( ply )
     local pos = GetNearBehindPos(ply:GetPos(),ply,ply:EyeAngles())
     if not pos then return false, "failed" end
     self.Ent = ents.Create("ent_zc_anim")
+    if not IsValid(self.Ent) then return false end
     self.Ent:SetPos(pos)--
     self.Ent:SetModel("models/Humans/Group01/male_06.mdl")
     self.Ent:SetMaterial("models/debug/debugwhite")
@@ -42,8 +43,8 @@ function EVENT:StartScare( ply )
     self.Ent:ResetSequence(126)
     local EndIndex = self.Ent:EntIndex()
     timer.Simple(1,function()
-        if IsValid(ply) and ply:Alive() then return end
-        ply:SendLua("Entity("..EndIndex.."):EmitSound(\"cry1.wav\")") -- 
+        if not IsValid(ply) or not ply:Alive() or not IsValid(self.Ent) then return end
+        ply:SendLua("local ent = Entity("..EndIndex..") if IsValid(ent) then ent:EmitSound(\"cry1.wav\") end")
     end)
     self.Started = CurTime()
 end
@@ -83,6 +84,7 @@ function EVENT:Run( ply )
     if vec:Distance(ply:GetPos()) < 50 then
         ply:KillSilent()
         timer.Simple(0.6,function()
+            if not IsValid(ply) then return end
             ply:SendLua("RunConsoleCommand(\"stopsound\")")
         end)--
         for k,v in player.Iterator() do

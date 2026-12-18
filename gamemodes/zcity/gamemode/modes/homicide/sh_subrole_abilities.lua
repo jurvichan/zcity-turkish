@@ -101,16 +101,21 @@ function MODE.BreakOtherNeck(ply, other_ply, aim_ent)
 		aim_ent:EmitSound("neck_snap_01.wav", 60, 100, 1, CHAN_AUTO)
 
 		timer.Simple(0.1, function()
+			if not IsValid(other_ply) then return end
 			local ent = other_ply:GetNWEntity("RagdollDeath")
 
 			if IsValid(ent) then
-				ent:RemoveInternalConstraint(ent:TranslateBoneToPhysBone(ent:LookupBone("ValveBiped.Bip01_Head1")))
-
-				local spine = ent:TranslateBoneToPhysBone(ent:LookupBone("ValveBiped.Bip01_Spine2"))
-				local head = ent:TranslateBoneToPhysBone(ent:LookupBone("ValveBiped.Bip01_Head1"))
+				local headBone = ent:LookupBone("ValveBiped.Bip01_Head1")
+				local spineBone = ent:LookupBone("ValveBiped.Bip01_Spine2")
+				if not headBone or not spineBone then return end
+				local spine = ent:TranslateBoneToPhysBone(spineBone)
+				local head = ent:TranslateBoneToPhysBone(headBone)
+				if spine < 0 or head < 0 then return end
 
 				local pspine = ent:GetPhysicsObjectNum(spine)
 				local phead = ent:GetPhysicsObjectNum(head)
+				if not IsValid(pspine) or not IsValid(phead) then return end
+				ent:RemoveInternalConstraint(head)
 
 				local lpos, lang = WorldToLocal(phead:GetPos() + phead:GetAngles():Forward() * -2 + phead:GetAngles():Up() * -1.5, angle_zero, pspine:GetPos(), pspine:GetAngles())
                 
@@ -260,11 +265,15 @@ function MODE.DisarmOther(ply, other_ply, aim_ent)
 
 		hg.LightStunPlayer(other_ply)
 		timer.Simple(0,function()
+			if not IsValid(ply) or not IsValid(other_ply) then return end
 			local rag = hg.GetCurrentCharacter(other_ply)
 			if IsValid(rag) and rag ~= other_ply then
 				local bon = rag:LookupBone("ValveBiped.Bip01_Head1")
+				if not bon then return end
 				local physnum = rag:TranslateBoneToPhysBone(bon)
+				if physnum < 0 then return end
 				local phys = rag:GetPhysicsObjectNum(physnum)
+				if not IsValid(phys) then return end
 				local dist = 25--phys:GetPos():Distance(ply:EyePos())
 				
 				hg.SetCarryEnt2(ply, rag, bon, phys:GetMass(), Vector(-2,0,0), ply:GetAimVector() * dist + ply:EyeAngles():Up() * 5 + ply:EyeAngles():Right() * -5 + ply:GetShootPos(), ply:EyeAngles() + Angle(-90, 90, 0))

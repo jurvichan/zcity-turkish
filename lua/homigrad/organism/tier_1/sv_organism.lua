@@ -73,6 +73,8 @@ hook.Add("Org Clear", "Main", function(org)
 
 	org.assimilated = 0
 	org.berserk = 0
+	org.berserkActive = false
+	org.berserkActive2 = false
 	org.noradrenaline = 0
 
 	org.blindness = nil
@@ -109,7 +111,6 @@ local hg_unreliable_nets = ConVarExists("hg_unreliable_nets") and GetConVar("hg_
 util.AddNetworkString("organism_send")
 util.AddNetworkString("organism_sendply")
 local CurTime = CurTime
-local nullTbl = {}
 local hg_developer = ConVarExists("hg_developer") and GetConVar("hg_developer") or CreateConVar("hg_developer", 0, FCVAR_SERVER_CAN_EXECUTE, "Toggle developer mode (enables damage traces)", 0, 1)
 local function send_organism(org, ply)
 	if not IsValid(org.owner) then return end
@@ -251,7 +252,7 @@ function META:IsBerserk()
 	if self:IsPlayer() and not self:Alive() then return false end
 
 	local org = self.organism
-	return org.berserkActive2 or false
+	return org and org.berserkActive2 or false
 end
 
 function META:IsStimulated()
@@ -259,7 +260,7 @@ function META:IsStimulated()
 	if self:IsPlayer() and not self:Alive() then return false end
 
 	local org = self.organism
-	return org.noradrenalineActive or false
+	return org and org.noradrenalineActive or false
 end
 
 local META2 = FindMetaTable("Entity")
@@ -272,26 +273,26 @@ function META2:IsStimulated()
 end
 
 local numerical = {
-	"One.",
-	"Two.",
-	"Three.",
-	"Four.",
-	"Five.",
-	"Six.",
-	"Seven.",
-	"Eight.",
-	"Nine.",
-	"Ten.",
-	"Eleven.",
-	"Twelve.",
-	"Thirteen.",
-	"Fourteen.",
-	"Fifteen.",
-	"Sixteen.",
-	"Seventeen.",
-	"Eighteen.",
-	"Nineteen.",
-	"Twenty."
+	hg.LPhrase("organism.berserk_1"),
+	hg.LPhrase("organism.berserk_2"),
+	hg.LPhrase("organism.berserk_3"),
+	hg.LPhrase("organism.berserk_4"),
+	hg.LPhrase("organism.berserk_5"),
+	hg.LPhrase("organism.berserk_6"),
+	hg.LPhrase("organism.berserk_7"),
+	hg.LPhrase("organism.berserk_8"),
+	hg.LPhrase("organism.berserk_9"),
+	hg.LPhrase("organism.berserk_10"),
+	hg.LPhrase("organism.berserk_11"),
+	hg.LPhrase("organism.berserk_12"),
+	hg.LPhrase("organism.berserk_13"),
+	hg.LPhrase("organism.berserk_14"),
+	hg.LPhrase("organism.berserk_15"),
+	hg.LPhrase("organism.berserk_16"),
+	hg.LPhrase("organism.berserk_17"),
+	hg.LPhrase("organism.berserk_18"),
+	hg.LPhrase("organism.berserk_19"),
+	hg.LPhrase("organism.berserk_20")
 }
 
 hook.Add("HomigradDamage", "Berserk", function(ply, dmgInfo, hitgroup, ent)
@@ -306,9 +307,10 @@ hook.Add("HomigradDamage", "Berserk", function(ply, dmgInfo, hitgroup, ent)
 	if !attacker:IsBerserk() then return end
 
 	timer.Simple(0, function()
-		if IsValid(attacker) and IsValid(victim) and not victim:Alive() then
+		if IsValid(attacker) and attacker:IsBerserk() and IsValid(victim) and not victim:Alive() then
 			attacker.BerserkKills = (attacker.BerserkKills or 0) + 1
-			attacker:NotifyBerserk(numerical[attacker.BerserkKills] or (attacker.BerserkKills .. "."))
+			local phrase = numerical[attacker.BerserkKills]
+			attacker:NotifyBerserk(phrase or (attacker.BerserkKills .. "."))
 
 			attacker.organism.berserk = attacker.organism.berserk + 0.5
 		end
@@ -321,15 +323,14 @@ hook.Add("Org Think", "Main", function(owner, org, timeValue)
 		return
 	end
 
-	if owner:IsPlayer() and not owner:Alive() then return end
-
 	local isPly = owner:IsPlayer()
+	if isPly and not owner:Alive() then return end
 
 	org.isPly = isPly
 
 	if isPly or org.fakePlayer then
 		if not org.fakePlayer then
-			org.alive = owner:Alive()
+			org.alive = true
 		end
 	else
 		org.alive = false
@@ -400,7 +401,8 @@ hook.Add("Org Think", "Main", function(owner, org, timeValue)
 
 		owner.lastBerserkLaughSoundCD = CurTime() + 5
 
-		timer.Simple(3.95, function()
+		timer.Create("hg_berserk_activate_" .. owner:EntIndex(), 3.95, 1, function()
+			if not IsValid(owner) or owner.organism != org or not org.berserkActive then return end
 			org.berserkActive2 = true
 		end)
 	elseif org.berserk <= 0 then
@@ -419,7 +421,7 @@ hook.Add("Org Think", "Main", function(owner, org, timeValue)
 		org.needfake = true
 	end
 
-	if org.rarmamputated and org.larmamputated and owner:IsPlayer() then
+	if org.rarmamputated and org.larmamputated and isPly then
 		local hands = owner:GetWeapon("weapon_hands_sh")
 		if owner:GetActiveWeapon() != hands then
 			owner:SetActiveWeapon(hands)
@@ -503,15 +505,6 @@ hook.Add("Org Think", "Main", function(owner, org, timeValue)
 		if org.lungsL[1] < 1 then org.lungsL[1] = math.Approach(org.lungsL[1], 0, naturalHeal) end
 	end
 
-	if org.otrub and isPly and org.owner:Alive() then
-		//org.owner:ScreenFade(SCREENFADE.PURGE, color_black, 0.5, 0)
-		//org.owner:ConCommand("soundfade 100 99999")
-	end
-
-	if not org.otrub and isPly and org.owner:Alive() then
-		--org.owner:ConCommand("soundfade 0 1")
-	end
-
 	if just_went_uncon then
 		org.owner.fullsend = true
 	end
@@ -532,13 +525,13 @@ hook.Add("Org Think", "Main", function(owner, org, timeValue)
 		owner:TakeDamageInfo(dmgInfo)
 	end
 
-	if owner:IsPlayer() and (org.healthRegen or 0) < CurTime() then
+	if isPly and (org.healthRegen or 0) < CurTime() then
 		org.healthRegen = CurTime() + 30
 		owner:SetHealth(math.min(owner:GetMaxHealth(), owner:Health() + math.max(1.5 - org.hurt, 0)))
 	end
 
 	org.health = owner:Health()
-	local rag = owner:IsPlayer() and owner.FakeRagdoll or owner
+	local rag = isPly and owner.FakeRagdoll or owner
 	if IsValid(rag) and rag:IsRagdoll() and (not owner.lastFake or owner.lastFake == 0) then rag:SetCollisionGroup((rag:GetVelocity():LengthSqr() > (200*200)) and COLLISION_GROUP_NONE or COLLISION_GROUP_WEAPON) end
 	if isPly then
 		if org.otrub or org.fake then hg.Fake(owner,nil,true) end
@@ -569,12 +562,10 @@ hook.Add("Org Think", "Main", function(owner, org, timeValue)
 		org.heartstop = true
 	end
 
-	time = CurTime()
-
 	if IsValid(owner) then
-		org.sendPlyTime = org.sendPlyTime or CurTime()
-		if (org.sendPlyTime > time) and !just_went_uncon then return end
-		org.sendPlyTime = CurTime() + 1 + (not isPly and 2 or 0)
+		local now = CurTime()
+		if org.sendPlyTime and org.sendPlyTime > now and not just_went_uncon then return end
+		org.sendPlyTime = now + 1 + (not isPly and 2 or 0)
 		send_bareinfo(org)
 
 		org.owner:SetNetVar("wounds", org.wounds)
@@ -587,8 +578,7 @@ hook.Add("Org Think", "Main", function(owner, org, timeValue)
 end)
 
 hook.Add("Org Think", "regenerationberserk", function(owner, org, timeValue)
-	if not owner:IsPlayer() or not owner:Alive() then return end
-	if !owner:IsBerserk() then return end
+	if not owner:IsPlayer() or not owner:IsBerserk() then return end
 	//if org.heartstop then return end
 
 	org.blood = math.Approach(org.blood, 5000, timeValue * 60)
@@ -720,7 +710,7 @@ end)
 hook.Add("SetupMove", "hg-speed", function(ply, mv) end) --mv:SetMaxClientSpeed(100) --mv:SetMaxSpeed(100)
 
 hook.Add("StartCommand","hg_lol",function(ply,cmd)
-	if ply.organism.otrub and ply:Alive() then
+	if ply.organism and ply.organism.otrub and ply:Alive() then
 		cmd:ClearMovement()
 	end
 end)
@@ -736,7 +726,7 @@ hook.Add("HG_OnWakeOtrub", "afterOtrub", function( owner )
 	//print(str)
 	-- (msg, delay, msgKey, showTime, func, clr)
 	timer.Simple(0.1,function()
-		if not IsValid(owner) then return end
+		if not IsValid(owner) or not owner:Alive() or not owner.organism then return end
 		owner:Notify(str, 1, "wake", 1, nil, Color(255, math.Clamp(1 / hg.likely_to_phrase(owner) * 255, 0, 255), math.Clamp(1 / hg.likely_to_phrase(owner) * 255, 0, 255)) )
 	end)
 
@@ -762,17 +752,17 @@ hook.Add("HG_OnOtrub", "fearful", function( plya )// ЧЕ
 end)
 
 local unlucky_dislocations = {
-	"Why can't I fix this goddamn dislocation...",
-	"Please... why is it so hard.",
-	"Just go back in place already...",
-	"This is irritating",
-	"I should try again",
+	hg.LPhrase("organism.dislocation_failed_1"),
+	hg.LPhrase("organism.dislocation_failed_2"),
+	hg.LPhrase("organism.dislocation_failed_3"),
+	hg.LPhrase("organism.dislocation_failed_4"),
+	hg.LPhrase("organism.dislocation_failed_5"),
 }
 
 local finally_fixed = {
-	"Finally.",
-	"That was harder than I thought",
-	"One dislocation away.",
+	hg.LPhrase("organism.dislocation_fixed_1"),
+	hg.LPhrase("organism.dislocation_fixed_2"),
+	hg.LPhrase("organism.dislocation_fixed_3"),
 }
 
 local function fixlimb(org, key, fixer)
@@ -796,11 +786,12 @@ local function fixlimb(org, key, fixer)
 
 		org.owner:EmitSound("physics/body/body_medium_impact_soft"..math.random(7)..".wav", 65)
 		
-		if fixer.Profession != "doctor" and math.random(5) == 1 then
+		local damageLimb = hg.organism.input_list[key.."down"]
+		if fixer.Profession != "doctor" and math.random(5) == 1 and damageLimb then
 			local dmgInfo = DamageInfo()
 			dmgInfo:SetDamage(50)
 			dmgInfo:SetDamageType(DMG_CLUB)
-			hg.organism.input_list[key.."down"](org.owner.organism, 1, 6, dmgInfo, 0, vector_up)
+			damageLimb(org.owner.organism, 1, 6, dmgInfo, 0, vector_up)
 		end
 
 		if fixer == org.owner and fixer.tries > 3 and math.random(3) == 1 then
@@ -811,34 +802,40 @@ end
 
 concommand.Add("hg_fixdislocation", function(ply, cmd, args)
 	local fixer = ply
+	if not IsValid(fixer) or not fixer:IsPlayer() or not fixer:Alive() then return end
+	local state = fixer.organism
+	if not state or state.otrub or not state.canmove or not state.canmovehead or state.pain > 60 then return end
+	if (fixer.tried_fixing_limb or 0) > CurTime() then return end
 
-	if args and args[2] and math.Round(tonumber(args[2])) == 1 then
-		ply = hg.eyeTrace(fixer).Entity
+	local limb = tonumber(args[1])
+	local target = tonumber(args[2] or "0")
+	if limb != 1 and limb != 2 and limb != 3 then return end
+	if target != 0 and target != 1 then return end
+	if target == 1 then
+		local trace = hg.eyeTrace(fixer)
+		ply = trace and trace.Entity
 	end
 
-	if !IsValid(ply) or !ply.organism then return end
-
+	if not IsValid(ply) or not ply.organism then return end
 	ply = ply.organism.owner
+	if not IsValid(ply) or not ply.organism then return end
 
 	local org = ply.organism
-	if !fixer:Alive() or !org or fixer.organism.otrub then return end
-	if (fixer.tried_fixing_limb or 0) > CurTime() then return end
-	if !fixer.organism.canmove or !fixer.organism.canmovehead or fixer.organism.pain > 60 then return end
-	fixer.tried_fixing_limb = CurTime() + fixer.organism.pain / 30
+	fixer.tried_fixing_limb = CurTime() + state.pain / 30
 
-	if math.Round(tonumber(args[1])) == 1 then
+	if limb == 1 then
 		if org.llegdislocation then
 			fixlimb(org, "lleg", fixer)
 		elseif org.rlegdislocation then
 			fixlimb(org, "rleg", fixer)
 		end
-	elseif math.Round(tonumber(args[1])) == 2 then
+	elseif limb == 2 then
 		if org.larmdislocation then
 			fixlimb(org, "larm", fixer)
 		elseif org.rarmdislocation then
 			fixlimb(org, "rarm", fixer)
 		end
-	elseif math.Round(tonumber(args[1])) == 3 then
+	elseif limb == 3 then
 		if org.jawdislocation then
 			fixlimb(org, "jaw", fixer)
 		end

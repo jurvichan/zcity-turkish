@@ -39,7 +39,7 @@ local PANEL = {}
 function PANEL:Construct()
 	self:SetSkin(hg.GetMainSkin())
 	
-	self.Title = self.Title or "No title"
+	self.Title = self.Title or hg.L("modes-a.untitled")
 	local width, height = self:GetSize()
 	local dock_bottom = 5
 	
@@ -169,8 +169,8 @@ function PANEL:Construct()
 	-- hscroll:InvalidateParent(false)
 	for role_id, _ in pairs(self.RolesIDsList) do
 		local role_info = MODE.SubRoles[role_id]
-		local role_name = role_info.Name
-		local role_description = role_info.Description
+		local role_name = hg.L(role_info.Name)
+		local role_description = hg.L(role_info.Description)
 		
 		local role_panel = vgui.Create("HMCD_RolePanel", hscroll)
 		role_panel.Title = role_name
@@ -188,7 +188,7 @@ function PANEL:Construct()
 	local button_ready = vgui.Create("DButton", self)
 	button_ready:Dock(FILL)
 	button_ready:SetSkin(hg.GetMainSkin())
-	button_ready:SetText("APPLY")
+	button_ready:SetText(hg.L("modes-a.apply"))
 	button_ready.DoClick = function(sel)
 		//if(sel.Clicked)then
 			if(IsValid(VGUI_HMCD_RolePanelList))then

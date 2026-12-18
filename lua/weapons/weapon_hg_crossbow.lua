@@ -1,9 +1,9 @@
 SWEP.Base = "homigrad_base"
 SWEP.Spawnable = true
 SWEP.AdminOnly = false
-SWEP.PrintName = "Homemade Crossbow"
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.hg_crossbow.name")) or "Homemade Crossbow"
 SWEP.Author = "Unknown"
-SWEP.Instructions = "A rather weighty homemade crossbow that shoots red-hot armature.\nHas very high damage"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.hg_crossbow.desc")) or "A rather weighty homemade crossbow that shoots red-hot armature.\nHas very high damage"
 SWEP.Category = "Weapons - Other"
 SWEP.Slot = 2
 SWEP.SlotPos = 10

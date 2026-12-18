@@ -2,6 +2,7 @@ hg = hg or {}
 
 local vpang = Angle(1,-2,1)
 local function drop(ply, wep, newWeapon, vel)
+	if not IsValid(ply) then return end
 	local wep = isentity(wep) and wep or ply:GetActiveWeapon()
 	if not IsValid(wep) or wep.NoDrop then return end
 	if ply:GetNWFloat("willsuicide", 0) > 0 then return end -- you cant escape.

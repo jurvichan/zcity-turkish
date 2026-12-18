@@ -3,7 +3,7 @@ SWEP.Spawnable = true
 SWEP.AdminOnly = false
 SWEP.PrintName = "PB-4 Osa"
 SWEP.Author = "Research Institute of Applied Chemistry"
-SWEP.Instructions = "Lightweight, compact, break-action non-lethal handgun. It is designed for self-defense and close-range applications, commonly used by civilians and law enforcement. The pistol has a four-shot capacity and is compatible with various ammunition types. Chambered in 18x45mm"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.osapb.desc")) or "Lightweight, compact, break-action non-lethal handgun. It is designed for self-defense and close-range applications, commonly used by civilians and law enforcement. The pistol has a four-shot capacity and is compatible with various ammunition types. Chambered in 18x45mm"
 SWEP.Category = "Weapons - Pistols"
 SWEP.ViewModel = ""
 

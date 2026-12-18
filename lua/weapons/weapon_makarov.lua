@@ -1,9 +1,9 @@
 SWEP.Base = "homigrad_base"
 SWEP.Spawnable = true
 SWEP.AdminOnly = false
-SWEP.PrintName = "Makarov Pistol"
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.makarov.name")) or "Makarov Pistol"
 SWEP.Author = "Izhevsk Mechanical Plant"
-SWEP.Instructions = "An semi-automatic Russian pistol chambered in 9x18mm"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.makarov.desc")) or "An semi-automatic Russian pistol chambered in 9x18mm"
 SWEP.Category = "Weapons - Pistols"
 SWEP.ViewModel = ""
 

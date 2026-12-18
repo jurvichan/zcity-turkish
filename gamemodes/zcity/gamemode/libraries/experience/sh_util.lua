@@ -165,15 +165,32 @@ end
 if SERVER then
     util.AddNetworkString("get_svPData")
 
+    -- only these stat getters may be queried by clients (the name used to be called blindly as ent["Get"..name])
+    local allowedStats = { Exp = true, Skill = true, Deaths = true, Kills = true, Suicides = true }
+    local statBudget = {}
+
     net.Receive( "get_svPData", function( len, ply )
+        if not IsValid(ply) then return end
+        local b = statBudget[ply]
+        if not b or b.reset < CurTime() then b = { reset = CurTime() + 1, n = 0 } statBudget[ply] = b end
+        b.n = b.n + 1
+        if b.n > 30 then return end
+
         local ent = net.ReadEntity()
         local dataName = net.ReadString()
+        if not IsValid(ent) or not ent:IsPlayer() then return end
+        if not allowedStats[dataName] then return end
+        if not (zb.Experience.PlayerInstances and zb.Experience.PlayerInstances[ent:SteamID64()]) then return end
         if not ent["Get"..dataName] then return end
         net.Start("get_svPData")
             net.WriteEntity( ent )
             net.WriteString( dataName )
             net.WriteFloat( ent["Get"..dataName] and ent["Get"..dataName](ent) or 0 )
         net.Send(ply)
+    end)
+
+    hook.Add("PlayerDisconnected","ZB_StatBudgetCleanup", function(ply)
+        statBudget[ply] = nil
     end)
 
     hook.Add("PlayerDeath","ZB_GiveKills", function(ply)

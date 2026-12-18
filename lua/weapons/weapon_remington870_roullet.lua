@@ -2,9 +2,9 @@
 SWEP.Base = "weapon_m4super"
 SWEP.Spawnable = true
 SWEP.AdminOnly = false
-SWEP.PrintName = "GAMBLER SHOTGUN"
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.remington870_roullet.name")) or "GAMBLER SHOTGUN"
 SWEP.Author = "Remington Arms and Gambling HELL"
-SWEP.Instructions = "Afraid?"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.remington870_roullet.desc")) or "Afraid?"
 SWEP.Category = "Weapons - Other"
 SWEP.Slot = 2
 SWEP.SlotPos = 10

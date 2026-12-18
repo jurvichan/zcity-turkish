@@ -1,6 +1,6 @@
 ﻿if SERVER then AddCSLuaFile() end
 SWEP.Base = "weapon_hg_grenade_tpik"
-SWEP.PrintName = "Type-59 Grenade"
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.hg_type59_tpik.name")) or "Type-59 Grenade"
 SWEP.Instructions = 
 [[This is a cheap Chinese clone of an old Soviet RGD-5 offensive hand grenade. It has a lethality radius of 3 meters and casualty radius of 9 meters. It has a pyrotechnic delay of 3.5-4.4 seconds.
 

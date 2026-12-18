@@ -1,3 +1,12 @@
+local function ML(k, fb, ...)
+    if hg and hg.L then
+        local r = hg.L(k, ...)
+        if r and r ~= k then return r end
+    end
+    if select("#", ...) > 0 then return string.format(fb, ...) end
+    return fb
+end
+
 MODE.name = "gwars"
 local MODE = MODE
 
@@ -74,11 +83,11 @@ function MODE:HUDPaint()
 		surface.SetFont("timer_Font2")
 		surface.SetDrawColor(255, 255, 255, 255)
 		local w, h = surface.GetTextSize(text)
-		local w2, h2 = surface.GetTextSize("11:11:11 time left before SWAT arrives!")
+		local w2, h2 = surface.GetTextSize(ML("modes-b.gwars_swat_w", "11:11:11 time left before SWAT arrives!"))
 		surface.SetTextPos(sw * 0.5 - w2 / 2, sh * 0.05)
 		surface.DrawText(time)
 		surface.SetTextPos(sw * 0.5 - w2 / 2 + w, sh * 0.05)
-		surface.DrawText("time left before SWAT arrives!")
+		surface.DrawText(ML("modes-b.gwars_swat", "time left before SWAT arrives!"))
 		//draw.SimpleText(" left before SWAT arrives!", "timer_Font2", sw * 0.432, sh * 0.05, Color(255, 255, 255, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 		//draw.SimpleText(time, "timer_Font2", sw * 0.36, sh * 0.05, Color(255, 255, 255, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 	end
@@ -130,11 +139,11 @@ function MODE:HUDPaint()
 	zb.RemoveFade()
 	local fade = math.Clamp(zb.ROUND_START + 8 - CurTime(), 0, 1)
 	local team_ = lply:Team()
-	draw.SimpleText("ZBattle | Gang Wars", "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0, 162, 255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-	local Rolename = teams[team_].name
+	draw.SimpleText(ML("modes-b.gwars_title", "ZBattle | Gang Wars"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0, 162, 255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	local Rolename = ML("modes-b.gwars_role_" .. team_, teams[team_].name)
 	local ColorRole = teams[team_].color1
 	ColorRole.a = 255 * fade
-	draw.SimpleText("You are " .. Rolename, "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	draw.SimpleText(ML("modes-b.gwars_you_are", "You are %s", Rolename), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	local Objective = teams[team_].objective
 	local ColorObj = teams[team_].color2
 	ColorObj.a = 255 * fade
@@ -145,7 +154,7 @@ function MODE:HUDPaint()
 		surface.SetDrawColor(255, 255, 255, math.random(175, 255) * fade / 2)
 		surface.DrawTexturedRect(sw * 0.25, sh * 0.44 - ScreenScale(15), sw / 2, ScreenScale(30))
 
-		draw.SimpleText("SOMEWHERE IN PLUVTOWN", "ZB_ScrappersLarge", sw / 2, sh * 0.44 - ScreenScale(2), Color(0, 0, 0, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(ML("modes-b.gwars_pluvtown", "SOMEWHERE IN PLUVTOWN"), "ZB_ScrappersLarge", sw / 2, sh * 0.44 - ScreenScale(2), Color(0, 0, 0, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 end
 
@@ -207,18 +216,18 @@ CreateEndMenu = function()
 		surface.DrawOutlinedRect(0, 0, w, h, 2.5)
 		surface.SetFont("ZB_InterfaceMedium")
 		surface.SetTextColor(col.r, col.g, col.b, col.a)
-		local lengthX, lengthY = surface.GetTextSize("Close")
+		local lengthX, lengthY = surface.GetTextSize(ML("modes-b.end_close", "Close"))
 		surface.SetTextPos(lengthX - lengthX / 1.1, 4)
-		surface.DrawText("Close")
+		surface.DrawText(ML("modes-b.end_close", "Close"))
 	end
 
 	hmcdEndMenu.Paint = function(self, w, h)
 		BlurBackground(self)
 		surface.SetFont("ZB_InterfaceMediumLarge")
 		surface.SetTextColor(col.r, col.g, col.b, col.a)
-		local lengthX, lengthY = surface.GetTextSize("Players:")
+		local lengthX, lengthY = surface.GetTextSize(ML("modes-b.end_players", "Players:"))
 		surface.SetTextPos(w / 2 - lengthX / 2, 20)
-		surface.DrawText("Players:")
+		surface.DrawText(ML("modes-b.end_players", "Players:"))
 		surface.SetDrawColor(255, 0, 0, 128)
 		surface.DrawOutlinedRect(0, 0, w, h, 2.5)
 	end
@@ -249,29 +258,29 @@ CreateEndMenu = function()
 			surface.DrawRect(0, h / 2, w, h / 2)
 			local col = ply:GetPlayerColor():ToColor()
 			surface.SetFont("ZB_InterfaceMediumLarge")
-			local lengthX, lengthY = surface.GetTextSize(ply:GetPlayerName() or "He quited...")
+			local lengthX, lengthY = surface.GetTextSize(ply:GetPlayerName() or ML("modes-b.end_quited", "He quited..."))
 			surface.SetTextColor(0, 0, 0, 255)
 			surface.SetTextPos(w / 2 + 1, h / 2 - lengthY / 2 + 1)
-			surface.DrawText(ply:GetPlayerName() or "He quited...")
+			surface.DrawText(ply:GetPlayerName() or ML("modes-b.end_quited", "He quited..."))
 			surface.SetTextColor(col.r, col.g, col.b, col.a)
 			surface.SetTextPos(w / 2, h / 2 - lengthY / 2)
-			surface.DrawText(ply:GetPlayerName() or "He quited...")
+			surface.DrawText(ply:GetPlayerName() or ML("modes-b.end_quited", "He quited..."))
 			local col = colSpect2
 			surface.SetFont("ZB_InterfaceMediumLarge")
 			surface.SetTextColor(col.r, col.g, col.b, col.a)
-			local lengthX, lengthY = surface.GetTextSize(ply:GetPlayerName() or "He quited...")
+			local lengthX, lengthY = surface.GetTextSize(ply:GetPlayerName() or ML("modes-b.end_quited", "He quited..."))
 			surface.SetTextPos(15, h / 2 - lengthY / 2)
-			surface.DrawText((ply:Name() .. (not ply:Alive() and " - died" or "")) or "He quited...")
+			surface.DrawText((ply:Name() .. (not ply:Alive() and ML("modes-b.end_died", " - died") or "")) or ML("modes-b.end_quited", "He quited..."))
 			surface.SetFont("ZB_InterfaceMediumLarge")
 			surface.SetTextColor(col.r, col.g, col.b, col.a)
-			local lengthX, lengthY = surface.GetTextSize(ply:Frags() or "He quited...")
+			local lengthX, lengthY = surface.GetTextSize(ply:Frags() or ML("modes-b.end_quited", "He quited..."))
 			surface.SetTextPos(w - lengthX - 15, h / 2 - lengthY / 2)
-			surface.DrawText(ply:Frags() or "He quited...")
+			surface.DrawText(ply:Frags() or ML("modes-b.end_quited", "He quited..."))
 		end
 
 		function but:DoClick()
 			if ply:IsBot() then
-				chat.AddText(Color(255, 0, 0), "no, you can't")
+				chat.AddText(Color(255, 0, 0), ML("modes-b.end_cant", "no, you can't"))
 				return
 			end
 

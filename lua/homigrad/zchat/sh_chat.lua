@@ -74,6 +74,13 @@ if CLIENT then
 	net.Receive("zChatGlobalMessage", function(len)
 		local buffer = net.ReadTable()
 
+		-- phrase objects (hg.LPhrase) are translated into the local language
+		for i = 1, table.maxn(buffer) do
+			if hg.Lang.IsPhrase(buffer[i]) then
+				buffer[i] = hg.L(buffer[i])
+			end
+		end
+
 		chat.AddText(unpack(buffer))
 	end)
 
@@ -204,7 +211,7 @@ if CLIENT then
 	local dead = Color(255, 0, 0)
 	hook.Add("OnPlayerChat", "ZChatDead", function(ply, text, bTeam, bDead, bWhisper)
 		if ( ply:IsPlayer() and !ply:Alive() ) then
-			chat.AddText( dead, "*DEAD* ", ghost, ply:Nick(), ghost, ": "..text )
+			chat.AddText( dead, hg.L("core.chat_dead_tag"), ghost, ply:Nick(), ghost, ": "..text )
 			return true
 		end
 	end)
@@ -289,5 +296,11 @@ else
 		net.Start("zChatGlobalMessage")
 			net.WriteTable({...})
 		net.Broadcast()
+	end
+
+	-- Chat line that each client translates: ply:ChatPrintL("lane.key", arg1, arg2)
+	-- For colors use ply:zChatPrint(color, hg.LPhrase("lane.key", ...)); zChatPrint(...) broadcasts.
+	function META:ChatPrintL(key, ...)
+		self:zChatPrint(hg.LPhrase(key, ...))
 	end
 end

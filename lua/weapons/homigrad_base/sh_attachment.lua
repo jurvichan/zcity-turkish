@@ -1,3 +1,19 @@
+local function LT(key, en, ...)
+	if hg and hg.L then return hg.L(key, ...) end
+	if select("#", ...) > 0 then return string.format(en, ...) end
+	return en
+end
+
+local function AttName(att)
+	local en = hg.attachmentslaunguage[att]
+	if hg and hg.L then
+		local key = "weapons.att_" .. att
+		local s = hg.L(key)
+		if s ~= key then return s end
+	end
+	return en
+end
+
 AddCSLuaFile()
 local angFull = Angle(-30, 30, 30)
 local angZero = Angle(0, 0, 0)
@@ -381,6 +397,7 @@ if SERVER then
 	}
 
 	concommand.Add("hmcd_togglelaser", function(ply, cmd, args)
+		if not IsValid(ply) then return end
 		local wep = ply:GetActiveWeapon()
 		if not IsValid(wep) or not wep.attachments then return end
 		if not wep:HasAttachment("underbarrel") then return end
@@ -415,6 +432,7 @@ else
 	net.Receive("hmcd_togglelaser", function()
 		local wep = net.ReadEntity()
 		local turn = net.ReadInt(5)
+		if not IsValid(wep) then return end
 		wep.lasertoggle = turn
 	end)
 end
@@ -765,7 +783,7 @@ if CLIENT then
 		lbl:DockMargin(10,0,0,10)
 
 		lbl.Paint = function(self, w, h)
-			draw.SimpleText("LMB - Add attachment | RMB - remove attachment", "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			draw.SimpleText(LT("weapons.att_menu_hint", "LMB - Add attachment | RMB - remove attachment"), "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 
 		local scroll = vgui.Create("DScrollPanel",frame)
@@ -803,14 +821,14 @@ if CLIENT then
 			for k, v in pairs(tblcpy) do
 				if !hg.attachmentslaunguage[v[1]] then continue end
 				local but = vgui.Create("DButton")
-				but:SetText( hg.attachmentslaunguage[v[1]]..(v[2] and " - on the weapon" or "") )
+				but:SetText( AttName(v[1])..(v[2] and LT("weapons.att_on_weapon", " - on the weapon") or "") )
 				but:SetFont("ZCity_Tiny")
 				but:Dock( TOP )
 				but:DockMargin( 0, 0, 0, 5 )
 				but:SetSize(0, ScreenScaleH(20))
 
 				local but2 = vgui.Create("DButton", but)
-				but2:SetText( "Drop" )
+				but2:SetText( LT("weapons.att_drop", "Drop") )
 				but2:SetFont("ZCity_SuperTiny")
 				but2:Dock( RIGHT )
 

@@ -1,7 +1,7 @@
 if SERVER then AddCSLuaFile() end
 SWEP.Base = "weapon_tpik_base"
 SWEP.PrintName = "Medicine Base"
-SWEP.Instructions = "A wad of gauze bandage, can help stop light bleeding. Since the bandage is not in its packaging, there is little chance that it is sterilized. RMB to use on someone else."
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.hg_medicine_base.desc")) or "A wad of gauze bandage, can help stop light bleeding. Since the bandage is not in its packaging, there is little chance that it is sterilized. RMB to use on someone else."
 SWEP.Category = "ZCity Medicine"
 SWEP.Spawnable = false
 SWEP.AdminOnly = false

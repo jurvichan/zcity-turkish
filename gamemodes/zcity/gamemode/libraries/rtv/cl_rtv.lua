@@ -1,3 +1,8 @@
+local function GL(key, fallback, ...)
+	if hg and hg.L then return hg.L(key, ...) end
+	return select("#", ...) > 0 and string.format(fallback, ...) or fallback
+end
+
 -- Values
 local maps = {}
 local time = 0
@@ -36,7 +41,7 @@ function zb.RTVMenu()
         MapButton:SetSize(0, ScrH() * 0.06)
         
         if v == "random" then
-            MapButton:SetText("Random Map")
+            MapButton:SetText(GL("gm-core.rtv_random", "Random Map"))
             MapButton.Map = "random"
             MapButton.MapIcon = Material("icon64/random.png")
             if MapButton.MapIcon:IsError() then
@@ -85,7 +90,7 @@ function zb.RTVMenu()
         surface.DrawOutlinedRect(0, 0, w, h, 2.5)
 
         local x, y = w / 2, h / 2
-        local txt = "Exit"
+        local txt = GL("gm-core.rtv_exit", "Exit")
         surface.SetFont("HomigradFont")
         surface.SetTextColor(255, 255, 255, 255)
         local tw, th = surface.GetTextSize(txt)
