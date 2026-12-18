@@ -43,7 +43,9 @@ function EXP.Menu( ply )
     EXP.OpenedMenu:SetSize( ScrW()*0.2, ScrH()*0.5 )
     EXP.OpenedMenu:Center()
     EXP.OpenedMenu:MakePopup()
-    EXP.OpenedMenu:SetTitle(GL("gm-core.exp_medal", "Medal"))
+    zb.BindMenuLanguage(EXP.OpenedMenu, function(self)
+        self:SetTitle(GL("gm-core.exp_medal", "Medal"))
+    end)
 
     EXP.OpenedMenu.Medal = vgui.Create( "ZB_ExpPanel", EXP.OpenedMenu )
     local ExpPanel = EXP.OpenedMenu.Medal
