@@ -380,7 +380,7 @@ util.AddNetworkString("ZB_KeyDown2")
 hook.Add("KeyPress", "huy-hg", function(ply, key)
 	net.Start("ZB_KeyDown2")
 		net.WriteInt(key, 26)
-		net.WriteBool( ply.organism.canmove )
+		net.WriteBool( ply.organism and ply.organism.canmove or false )
 		net.WriteEntity(ply)
 	net.SendPVS(ply:GetPos())
 end)
@@ -621,9 +621,9 @@ hook.Add("Player_Death", "FLASHLIGHTHUY", function(ply)
 end)
 
 concommand.Add("hg_dropflashlight",function(ply)
-	if !ply:Alive() or !ply.organism.canmove then return end
+	if !IsValid(ply) or !ply:Alive() or !ply.organism or !ply.organism.canmove then return end
 	local inv = ply:GetNetVar("Inventory")
-	if not inv["Weapons"]["hg_flashlight"] then return end
+	if not inv or not inv["Weapons"] or not inv["Weapons"]["hg_flashlight"] then return end
 	local ent = ents.Create("hg_flashlight")
 	ent:SetPos(ply:EyePos())
 	ent:SetAngles(ply:EyeAngles())
@@ -641,9 +641,9 @@ concommand.Add("hg_dropflashlight",function(ply)
 end)
 
 concommand.Add("hg_dropsling",function(ply)
-	if !ply:Alive() or !ply.organism.canmove then return end
+	if !IsValid(ply) or !ply:Alive() or !ply.organism or !ply.organism.canmove then return end
 	local inv = ply:GetNetVar("Inventory")
-	if not inv["Weapons"] or not inv["Weapons"]["hg_sling"] then return end
+	if not inv or not inv["Weapons"] or not inv["Weapons"]["hg_sling"] then return end
 	local ent = ents.Create("hg_sling")
 	ent:SetPos(ply:EyePos())
 	ent:SetAngles(ply:EyeAngles())
@@ -666,9 +666,9 @@ concommand.Add("hg_dropsling",function(ply)
 end)
 
 concommand.Add("hg_dropkastet",function(ply)
-	if not ply:Alive() then return end
+	if !IsValid(ply) or !ply:Alive() then return end
 	local inv = ply:GetNetVar("Inventory")
-	if not inv["Weapons"] or not inv["Weapons"]["hg_brassknuckles"] then return end
+	if not inv or not inv["Weapons"] or not inv["Weapons"]["hg_brassknuckles"] then return end
 	local ent = ents.Create("hg_brassknuckles")
 	ent:SetPos(ply:EyePos())
 	ent:SetAngles(ply:EyeAngles())
