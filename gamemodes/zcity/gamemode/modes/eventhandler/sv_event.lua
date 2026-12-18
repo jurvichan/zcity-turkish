@@ -1,3 +1,12 @@
+local function ML(k, fb, ...)
+    if hg and hg.L then
+        local r = hg.L(k, ...)
+        if r and r ~= k then return r end
+    end
+    if select("#", ...) > 0 then return string.format(fb, ...) end
+    return fb
+end
+
 local MODE = MODE
 
 MODE.name = "event"
@@ -291,7 +300,7 @@ net.Receive("event_loot_add", function(len, ply)
     net.WriteTable(MODE.CustomLootTable[1][2])
     net.Send(recipients)
     
-    ply:ChatPrint("Added item: " .. itemData.class .. " with weight " .. itemData.weight)
+    ply:ChatPrint(ML("modes-b.event_item_added", "Added item: %s with weight %s", itemData.class, itemData.weight))
 end)
 
 net.Receive("event_loot_remove", function(len, ply)
@@ -317,7 +326,7 @@ net.Receive("event_loot_remove", function(len, ply)
     net.WriteTable(MODE.CustomLootTable[1][2])
     net.Send(recipients)
     
-    ply:ChatPrint("Removed item: " .. removedItem)
+    ply:ChatPrint(ML("modes-b.event_item_removed", "Removed item: %s", removedItem))
 end)
 
 concommand.Add("zb_event_loot_reset", function(ply, _, _, _)
@@ -340,7 +349,7 @@ concommand.Add("zb_event_loot_reset", function(ply, _, _, _)
     net.WriteTable(MODE.CustomLootTable[1][2])
     net.Send(recipients)
     
-    ply:ChatPrint("Loot table has been reset")
+    ply:ChatPrint(ML("modes-b.event_loot_reset", "Loot table has been reset"))
 end)
 
 concommand.Add("zb_event_loot_save", function(ply, _, _, _)
@@ -352,7 +361,7 @@ end)
 
 concommand.Add("zb_event_lootpoll", function(ply, _, _, _)
     if not ply:IsAdmin() and not MODE.EventersList[ply:SteamID()] then
-        ply:ChatPrint("You don't have access to this command")
+        ply:ChatPrint(ML("modes-b.event_no_access", "You don't have access to this command"))
         return
     end
     
@@ -488,9 +497,9 @@ concommand.Add("zb_event_end", function(ply, _, _, _)
     
     if zb.ROUND_PLAYING then
         MODE:EndRound()
-        ply:ChatPrint("Ending the event round...")
+        ply:ChatPrint(ML("modes-b.event_ending", "Ending the event round..."))
     else
-        ply:ChatPrint("No event round is currently active.")
+        ply:ChatPrint(ML("modes-b.event_none_active", "No event round is currently active."))
     end
 end)
 

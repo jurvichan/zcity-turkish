@@ -1,3 +1,12 @@
+local function ML(k, fb, ...)
+    if hg and hg.L then
+        local r = hg.L(k, ...)
+        if r and r ~= k then return r end
+    end
+    if select("#", ...) > 0 then return string.format(fb, ...) end
+    return fb
+end
+
 MODE.name = "event"
 
 local MODE = MODE
@@ -59,10 +68,10 @@ function MODE:HUDPaint()
     
 
     local isEventer = EventersList[LocalPlayer():SteamID()]
-    local Rolename = isEventer and "Eventer" or GetGlobalString("ZB_EventRole","Player")
+    local Rolename = isEventer and ML("modes-b.event_role_eventer", "Eventer") or GetGlobalString("ZB_EventRole","Player")
     local ColorRole = isEventer and eventer.color1 or fighter.color1
     ColorRole.a = 255 * fade
-    draw.SimpleText("You are a "..Rolename , "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    draw.SimpleText(ML("modes-b.event_you_are", "You are a %s", Rolename) , "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
     local Objective = GetGlobalString("ZB_EventObjective","")
     local ColorObj = isEventer and eventer.color1 or fighter.color1
@@ -147,9 +156,9 @@ CreateEndMenu = function()
         surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
 		surface.SetFont( "ZB_InterfaceMedium" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local lengthX, lengthY = surface.GetTextSize("Close")
+		local lengthX, lengthY = surface.GetTextSize(ML("modes-b.end_close", "Close"))
 		surface.SetTextPos( lengthX - lengthX/1.1, 4)
-		surface.DrawText("Close")
+		surface.DrawText(ML("modes-b.end_close", "Close"))
 	end
 
     hmcdEndMenu.PaintOver = function(self,w,h)
@@ -184,33 +193,33 @@ CreateEndMenu = function()
 
             local col = ply:GetPlayerColor():ToColor()
 			surface.SetFont( "ZB_InterfaceMediumLarge" )
-			local lengthX, lengthY = surface.GetTextSize( ply:GetPlayerName() or "He quited..." )
+			local lengthX, lengthY = surface.GetTextSize( ply:GetPlayerName() or ML("modes-b.end_quited", "He quited...") )
 			
 			surface.SetTextColor(0,0,0,255)
 			surface.SetTextPos(w / 2 + 1,h/2 - lengthY/2 + 1)
-			surface.DrawText(ply:GetPlayerName() or "He quited...")
+			surface.DrawText(ply:GetPlayerName() or ML("modes-b.end_quited", "He quited..."))
 
 			surface.SetTextColor(col.r,col.g,col.b,col.a)
 			surface.SetTextPos(w / 2,h/2 - lengthY/2)
-			surface.DrawText(ply:GetPlayerName() or "He quited...")
+			surface.DrawText(ply:GetPlayerName() or ML("modes-b.end_quited", "He quited..."))
 
             
 			local col = colSpect2
 			surface.SetFont( "ZB_InterfaceMediumLarge" )
 			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize( ply:GetPlayerName() or "He quited..." )
+			local lengthX, lengthY = surface.GetTextSize( ply:GetPlayerName() or ML("modes-b.end_quited", "He quited...") )
 			surface.SetTextPos(15,h/2 - lengthY/2)
-			surface.DrawText((ply:Name() .. (not ply:Alive() and " - died" or "")) or "He quited...")
+			surface.DrawText((ply:Name() .. (not ply:Alive() and ML("modes-b.end_died", " - died") or "")) or ML("modes-b.end_quited", "He quited..."))
 
 			surface.SetFont( "ZB_InterfaceMediumLarge" )
 			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize( ply:Frags() or "He quited..." )
+			local lengthX, lengthY = surface.GetTextSize( ply:Frags() or ML("modes-b.end_quited", "He quited...") )
 			surface.SetTextPos(w - lengthX -15,h/2 - lengthY/2)
-			surface.DrawText(ply:Frags() or "He quited...")
+			surface.DrawText(ply:Frags() or ML("modes-b.end_quited", "He quited..."))
 		end
 
 		function but:DoClick()
-			if ply:IsBot() then chat.AddText(Color(255,0,0), "no, you can't") return end
+			if ply:IsBot() then chat.AddText(Color(255,0,0), ML("modes-b.end_cant", "no, you can't")) return end
 			gui.OpenURL("https://steamcommunity.com/profiles/"..ply:SteamID64())
 		end
 
@@ -248,7 +257,7 @@ local function CreateLootPollingMenu()
     
     Dynamic = 0
     LootPollingMenu = vgui.Create("ZFrame")
-    LootPollingMenu:SetTitle("Event Loot Manager")
+    LootPollingMenu:SetTitle(ML("modes-b.event_loot_manager", "Event Loot Manager"))
     LootPollingMenu:SetSize(700, 550)
     LootPollingMenu:Center()
     LootPollingMenu:MakePopup()
@@ -328,7 +337,7 @@ local function CreateLootPollingMenu()
     
     local weightLabel = vgui.Create("DLabel", controlPanel)
     weightLabel:SetPos(15, 10)
-    weightLabel:SetText("Weight (Chance):")
+    weightLabel:SetText(ML("modes-b.event_loot_weight", "Weight (Chance):"))
     weightLabel:SetTextColor(textColor)
     weightLabel:SizeToContents()
     
@@ -340,7 +349,7 @@ local function CreateLootPollingMenu()
     
     local classLabel = vgui.Create("DLabel", controlPanel)
     classLabel:SetPos(90, 10)
-    classLabel:SetText("Item Class:")
+    classLabel:SetText(ML("modes-b.event_loot_class", "Item Class:"))
     classLabel:SetTextColor(textColor)
     classLabel:SizeToContents()
     
@@ -352,7 +361,7 @@ local function CreateLootPollingMenu()
     local addButton = vgui.Create("DButton", controlPanel)
     addButton:SetPos(480, 35)
     addButton:SetSize(100, 25)
-    addButton:SetText("Add Item")
+    addButton:SetText(ML("modes-b.event_loot_add", "Add Item"))
     addButton:SetTextColor(textColor)
     addButton.Paint = function(self, w, h)
         if self:IsHovered() then
@@ -502,7 +511,7 @@ local function CreateLootPollingMenu()
     
     local infoLabel = vgui.Create("DLabel", LootPollingMenu)
     infoLabel:SetPos(350, 535)
-    infoLabel:SetText("Loot table is automatically saved")
+    infoLabel:SetText(ML("modes-b.event_loot_autosave", "Loot table is automatically saved"))
     infoLabel:SetTextColor(Color(180, 180, 180))
     infoLabel:SizeToContents()
     
