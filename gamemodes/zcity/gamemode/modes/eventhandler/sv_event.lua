@@ -244,7 +244,7 @@ function MODE:LoadLootTable()
     end
     
     local success, loadedTable = pcall(util.JSONToTable, data)
-    if not success or not loadedTable then
+    if not success or not istable(loadedTable) or not istable(loadedTable[1]) or not istable(loadedTable[1][2]) then
         print("[Event Mode] Failed to parse loot table JSON for server: " .. serverIdentifier)
         self.CustomLootTable = { {50, {}} }
         return
@@ -267,7 +267,14 @@ net.Receive("event_loot_add", function(len, ply)
     
     local itemData = net.ReadTable()
     
-    if not itemData or not itemData.weight or not itemData.class then return end
+    if not istable(itemData) then return end
+    
+    local weight = tonumber(itemData.weight)
+    local class = itemData.class
+    if not weight or weight ~= weight or weight <= 0 or weight > 100000 then return end
+    if not isstring(class) or #class == 0 or #class > 128 then return end
+    if #MODE.CustomLootTable[1][2] >= 512 then return end
+    itemData.weight = weight
     
     table.insert(MODE.CustomLootTable[1][2], {itemData.weight, itemData.class})
     
