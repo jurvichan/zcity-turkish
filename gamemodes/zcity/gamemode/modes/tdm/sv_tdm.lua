@@ -34,6 +34,7 @@ function MODE:Intermission()
 	end
 
 	net.Start("tdm_start")
+	net.WriteString("")
 	net.Broadcast()
 end
 

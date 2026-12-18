@@ -109,8 +109,6 @@ local winnersounds = {
 }
 
 net.Receive("hl2dm_roundend", function()
-	local winnerteam = net.ReadInt(3)
-
 	surface.PlaySound("ambient/alarms/warningbell1.wav")
 
     CreateEndMenu()
