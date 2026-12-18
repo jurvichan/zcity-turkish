@@ -235,5 +235,6 @@ hook.Add("HG_MovementCalc_2","HG-LegKickAnim",function(mul, ply, cmd, mv)
 end)
 
 concommand.Add("hg_kick",function(ply)
+    if not IsValid(ply) then return end
     ply:LegAttack()
 end)

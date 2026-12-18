@@ -139,35 +139,41 @@ local function CreateFallingAirdrop(items, requester)
     
 
     local crate = ents.Create("ent_airdrop")
+    if not IsValid(crate) then return false end
     crate:SetPos(startPos)
     crate:SetNWString("Contents", table.concat(items, ","))
     crate:Spawn()
+    if not IsValid(crate) then return false end
     
 
     crate.TargetPos = dropPos
     crate.FallSpeed = 150 
 
     local light = ents.Create("light_dynamic")
-    light:SetPos(crate:GetPos())
-    light:SetKeyValue("brightness", "5")
-    light:SetKeyValue("distance", "200")
-    light:Fire("Color", "255 0 0")
-    light:SetParent(crate)
-    light:Spawn()
-    light:Activate()
+    if IsValid(light) then
+        light:SetPos(crate:GetPos())
+        light:SetKeyValue("brightness", "5")
+        light:SetKeyValue("distance", "200")
+        light:Fire("Color", "255 0 0")
+        light:SetParent(crate)
+        light:Spawn()
+        light:Activate()
+    end
     
 
     local smoke = ents.Create("env_smoketrail")
-    smoke:SetPos(crate:GetPos())
-    smoke:SetKeyValue("spawnrate", "20")
-    smoke:SetKeyValue("startsize", "10")
-    smoke:SetKeyValue("endsize", "50")
-    smoke:SetKeyValue("startcolor", "200 200 200")
-    smoke:SetKeyValue("endcolor", "150 150 150")
-    smoke:SetKeyValue("lifetime", "15")
-    smoke:SetParent(crate)
-    smoke:Spawn()
-    smoke:Activate()
+    if IsValid(smoke) then
+        smoke:SetPos(crate:GetPos())
+        smoke:SetKeyValue("spawnrate", "20")
+        smoke:SetKeyValue("startsize", "10")
+        smoke:SetKeyValue("endsize", "50")
+        smoke:SetKeyValue("startcolor", "200 200 200")
+        smoke:SetKeyValue("endcolor", "150 150 150")
+        smoke:SetKeyValue("lifetime", "15")
+        smoke:SetParent(crate)
+        smoke:Spawn()
+        smoke:Activate()
+    end
 
     crate:EmitSound("ambient/machines/train_horn_distant1.wav", 100, 100)
     
