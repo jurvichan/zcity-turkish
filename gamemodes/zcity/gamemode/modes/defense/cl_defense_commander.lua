@@ -18,6 +18,47 @@ local COMMANDER_UI = {
     PANEL_HEIGHT = 650
 }
 
+-- Only localize the presentation. Orders must retain server-provided names.
+local supplyLabels = {
+    ["Reliable assault rifle with good damage"] = "ui-modes.supply_desc_1",
+    ["Accurate assault rifle with moderate damage"] = "ui-modes.supply_desc_2",
+    ["Fast-firing SMG with controllable recoil"] = "ui-modes.supply_desc_3",
+    ["Heavy machine gun with large magazine"] = "ui-modes.supply_desc_4",
+    ["Powerful pistol with high stopping power"] = "ui-modes.supply_desc_5",
+    ["Medkit"] = "ui-modes.supply_name_6",
+    ["Heals injuries and restores health"] = "ui-modes.supply_desc_6",
+    ["Body Armor (Lvl 4)"] = "ui-modes.supply_name_7",
+    ["Provides good protection against bullets"] = "ui-modes.supply_desc_7",
+    ["Helmet ACHHC IIIA"] = "ui-modes.supply_name_8",
+    ["Military grade head protection"] = "ui-modes.supply_desc_8",
+    ["Adrenaline"] = "ui-modes.supply_name_9",
+    ["Temporarily increases stamina and reduces pain"] = "ui-modes.supply_desc_9",
+    ["5.56mm Ammo"] = "ui-modes.supply_name_10",
+    ["Standard rifle ammunition"] = "ui-modes.supply_desc_10",
+    ["7.62mm Ammo"] = "ui-modes.supply_name_11",
+    ["Powerful rifle ammunition"] = "ui-modes.supply_desc_11",
+    ["9mm Ammo"] = "ui-modes.supply_name_12",
+    ["Standard pistol ammunition"] = "ui-modes.supply_desc_12",
+    ["12 Gauge Shells"] = "ui-modes.supply_name_13",
+    ["Shotgun ammunition"] = "ui-modes.supply_desc_13",
+    ["Frag Grenade"] = "ui-modes.supply_name_14",
+    ["Standard fragmentation grenade"] = "ui-modes.supply_desc_14",
+    ["Directional anti-personnel mine"] = "ui-modes.supply_desc_15",
+    ["Pipe Bomb"] = "ui-modes.supply_name_16",
+    ["Improvised explosive device"] = "ui-modes.supply_desc_16",
+    ["Emergency Reinforcements"] = "ui-modes.supply_name_17",
+    ["Bring back fallen teammates as reinforcements to continue the fight"] = "ui-modes.supply_desc_17",
+    ["Weapons"] = "ui-modes.supply_category_1",
+    ["Equipment"] = "ui-modes.supply_category_2",
+    ["Ammunition"] = "ui-modes.supply_category_3",
+    ["Explosives"] = "ui-modes.supply_category_4",
+    ["Tactical Support"] = "ui-modes.supply_category_5",
+}
+
+local function SupplyText(value)
+    return supplyLabels[value] and hg.L(supplyLabels[value]) or value or ""
+end
+
 local iconCache = {}
 
 
@@ -205,16 +246,18 @@ local currentCart = {}
 local availableItems = {}
 
 
+local scrollColor = Color(40, 40, 40, 200)
+local blurMaterial = Material("pp/blurscreen")
 local function DrawBackgroundBlur()
     local x, y = 0, 0
     local scrW, scrH = ScrW(), ScrH()
     
     surface.SetDrawColor(0, 0, 0, 150)
-    surface.SetMaterial(Material("pp/blurscreen"))
+    surface.SetMaterial(blurMaterial)
     
     for i = 1, 5 do
-        Material("pp/blurscreen"):SetFloat("$blur", (i / 3) * 4)
-        Material("pp/blurscreen"):Recompute()
+        blurMaterial:SetFloat("$blur", (i / 3) * 4)
+        blurMaterial:Recompute()
         render.UpdateScreenEffectTexture()
         surface.DrawTexturedRect(x * -1, y * -1, scrW, scrH)
     end
@@ -261,6 +304,7 @@ local function CreateCloseButton(parent)
 end
 
 
+local activeCategory
 function CreateCommanderMenu()
     if IsValid(commanderMenu) then commanderMenu:Remove() end
     
@@ -268,6 +312,8 @@ function CreateCommanderMenu()
     local points = ply:GetNWInt("CommanderPoints", 0)
     
 
+    COMMANDER_UI.PANEL_WIDTH = math.min(900, ScrW() * 0.96)
+    COMMANDER_UI.PANEL_HEIGHT = math.min(650, ScrH() * 0.96)
     commanderMenu = vgui.Create("ZFrame")
     commanderMenu:SetSize(COMMANDER_UI.PANEL_WIDTH, COMMANDER_UI.PANEL_HEIGHT)
     commanderMenu:Center()
@@ -279,6 +325,13 @@ function CreateCommanderMenu()
 
     CreateCloseButton(commanderMenu)
     
+    local heading = hg.L("modes-b.defense_cmd_title")
+    local pointsLabel = hg.L("modes-b.defense_cmd_points", points)
+    surface.SetFont("CommanderText")
+    local headingWidth = commanderMenu:GetWide() - surface.GetTextSize(pointsLabel) - 85
+    heading = zb.ModeUI.Fit(heading, "CommanderTitle", headingWidth)
+    surface.SetFont("CommanderTitle")
+    local headingX = math.min(commanderMenu:GetWide() / 2, headingWidth + 10 - surface.GetTextSize(heading) / 2)
     commanderMenu.Paint = function(self, w, h)
         DrawBackgroundBlur(self)
         
@@ -293,9 +346,9 @@ function CreateCommanderMenu()
         surface.SetDrawColor(COMMANDER_UI.PRIMARY_COLOR)
         surface.DrawOutlinedRect(0, 0, w, h, 2)
         
-        draw.SimpleText(ML("modes-b.defense_cmd_title", "COMMANDER SUPPLY REQUISITION"), "CommanderTitle", w/2, 25, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(heading, "CommanderTitle", headingX, 25, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
-        draw.SimpleText(ML("modes-b.defense_cmd_points", "Available Points: %s", points), "CommanderText", w - 120, 25, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(pointsLabel, "CommanderText", w - 55, 25, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
     end
     
 
@@ -324,7 +377,7 @@ function CreateCommanderMenu()
     scrollBar.btnDown:SetVisible(false)
     
     function scrollBar:Paint(w, h)
-        draw.RoundedBox(0, 0, 0, w, h, Color(40, 40, 40, 200))
+        draw.RoundedBox(0, 0, 0, w, h, scrollColor)
     end
     
     function scrollBar.btnGrip:Paint(w, h)
@@ -359,7 +412,7 @@ function CreateCommanderMenu()
     
 
     local cartList = vgui.Create("DScrollPanel", cartPanel)
-    cartList:SetSize(COMMANDER_UI.PANEL_WIDTH - 250, 70)
+    cartList:SetSize(cartPanel:GetWide() - 190, 70)
     cartList:SetPos(10, 40)
     cartList:DockMargin(5, 5, 5, 5)
     
@@ -370,7 +423,7 @@ function CreateCommanderMenu()
     cartScrollBar.btnDown:SetVisible(false)
     
     function cartScrollBar:Paint(w, h)
-        draw.RoundedBox(0, 0, 0, w, h, Color(40, 40, 40, 200))
+        draw.RoundedBox(0, 0, 0, w, h, scrollColor)
     end
     
     function cartScrollBar.btnGrip:Paint(w, h)
@@ -378,7 +431,7 @@ function CreateCommanderMenu()
     end
     
     local cartFlow = vgui.Create("DIconLayout", cartList)
-    cartFlow:SetSize(cartList:GetWide(), cartList:GetTall())
+    cartFlow:SetSize(cartList:GetWide() - 14, cartList:GetTall())
     cartFlow:SetSpaceX(10)
     cartFlow:SetSpaceY(5)
     cartFlow:DockMargin(5, 5, 5, 5)
@@ -388,7 +441,12 @@ function CreateCommanderMenu()
         
         for i, item in ipairs(currentCart) do
             local cartItem = cartFlow:Add("DPanel")
-            cartItem:SetSize(120, 60) 
+            local name = SupplyText(item.name)
+            local price = hg.L("modes-b.defense_cmd_pts_x", item.price, item.quantity or 1)
+            surface.SetFont("CommanderSmall")
+            local width = math.max(surface.GetTextSize(name) + 65, surface.GetTextSize(price) + 55, 135)
+            cartItem:SetSize(math.min(width, cartFlow:GetWide()), 64)
+            name = zb.ModeUI.Fit(name, "CommanderSmall", cartItem:GetWide() - 62)
             cartItem:DockMargin(5, 5, 5, 5)
             cartItem.Paint = function(self, w, h)
                 surface.SetDrawColor(50, 50, 50)
@@ -404,13 +462,13 @@ function CreateCommanderMenu()
                     surface.DrawTexturedRect(5, 5, 30, 30)
                 end
                 
-                draw.SimpleText(item.name, "CommanderSmall", w/2 + 10, 15, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-                draw.SimpleText(ML("modes-b.defense_cmd_pts_x", "%s pts x %s", item.price, (item.quantity or 1)), "CommanderSmall", w/2 + 10, 35, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                draw.SimpleText(name, "CommanderSmall", 40, 13, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+                draw.SimpleText(price, "CommanderSmall", w/2 + 14, 32, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
             end
             
             local removeButton = vgui.Create("DButton", cartItem)
             removeButton:SetSize(15, 15)
-            removeButton:SetPos(103, 2)
+            removeButton:SetPos(cartItem:GetWide() - 17, 2)
             removeButton:SetText("X")
             removeButton:SetTextColor(COMMANDER_UI.TEXT_COLOR)
             removeButton.Paint = function(self, w, h)
@@ -426,7 +484,7 @@ function CreateCommanderMenu()
 
             local minusButton = vgui.Create("DButton", cartItem)
             minusButton:SetSize(15, 15)
-            minusButton:SetPos(45, 40)
+            minusButton:SetPos(cartItem:GetWide() / 2 - 24, 44)
             minusButton:SetText("-")
             minusButton:SetTextColor(COMMANDER_UI.TEXT_COLOR)
             minusButton.Paint = function(self, w, h)
@@ -443,7 +501,7 @@ function CreateCommanderMenu()
             
             local plusButton = vgui.Create("DButton", cartItem)
             plusButton:SetSize(15, 15)
-            plusButton:SetPos(80, 40)
+            plusButton:SetPos(cartItem:GetWide() / 2 + 10, 44)
             plusButton:SetText("+")
             plusButton:SetTextColor(COMMANDER_UI.TEXT_COLOR)
             plusButton.Paint = function(self, w, h)
@@ -460,8 +518,8 @@ function CreateCommanderMenu()
     
 
     local orderButton = vgui.Create("DButton", commanderMenu)
-    orderButton:SetSize(200, 40)
-    orderButton:SetPos(COMMANDER_UI.PANEL_WIDTH - 220, COMMANDER_UI.PANEL_HEIGHT - 45)
+    orderButton:SetSize(155, 40)
+    orderButton:SetPos(COMMANDER_UI.PANEL_WIDTH - 175, COMMANDER_UI.PANEL_HEIGHT - 75)
     orderButton:SetText("")
     orderButton:DockMargin(5, 5, 5, 5)
     orderButton.Paint = function(self, w, h)
@@ -506,6 +564,7 @@ function CreateCommanderMenu()
         itemsPanel:Clear()
         
         if not availableItems[category] then return end
+        activeCategory = category
         
         local itemFlow = vgui.Create("DIconLayout", itemsPanel)
         itemFlow:SetSize(itemsPanel:GetWide(), itemsPanel:GetTall())
@@ -514,7 +573,14 @@ function CreateCommanderMenu()
         
         for _, item in ipairs(availableItems[category]) do
             local itemButton = itemFlow:Add("DPanel")
-            itemButton:SetSize(itemsPanel:GetWide() - 20, 80)
+            local width = itemsPanel:GetWide() - 20
+            local price = hg.L("modes-b.defense_cmd_item_price", item.price)
+            surface.SetFont("CommanderText")
+            local nameWidth = width - 215 - surface.GetTextSize(price)
+            local name, nameHeight = zb.ModeUI.Wrap(SupplyText(item.name), "CommanderText", nameWidth)
+            local description, descHeight = zb.ModeUI.Wrap(SupplyText(item.desc), "CommanderSmall", width - 205)
+            local descY = math.max(45, 24 + nameHeight)
+            itemButton:SetSize(width, math.max(80, descY + descHeight + 10))
             itemButton:DockMargin(5, 5, 5, 5)
             itemButton.Paint = function(self, w, h)
                 surface.SetDrawColor(30, 30, 30)
@@ -539,11 +605,11 @@ function CreateCommanderMenu()
                 end
                 
 
-                draw.SimpleText(item.name, "CommanderText", 80, 20, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_LEFT)
-                draw.SimpleText(ML("modes-b.defense_cmd_item_price", "%s points", item.price), "CommanderText", w - 150, 20, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_RIGHT)
+                draw.DrawText(name, "CommanderText", 80, 15, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_LEFT)
+                draw.SimpleText(price, "CommanderText", w - 125, 15, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_RIGHT)
                 
 
-                draw.SimpleText(item.desc, "CommanderSmall", 80, 45, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_LEFT)
+                draw.DrawText(description, "CommanderSmall", 80, descY, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_LEFT)
             end
             
 
@@ -660,7 +726,7 @@ function CreateCommanderMenu()
             surface.SetDrawColor(bgColor)
             surface.DrawRect(0, 0, w, h)
             
-            draw.SimpleText(category, "CommanderText", w/2, h/2, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            draw.SimpleText(SupplyText(category), "CommanderText", w/2, h/2, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
         categoryButton.DoClick = function()
             PopulateItems(category)
@@ -678,7 +744,7 @@ function CreateCommanderMenu()
     end
     
     if firstCategory then
-        PopulateItems(firstCategory)
+        PopulateItems(availableItems[activeCategory] and activeCategory or firstCategory)
     end
     
     UpdateCartDisplay()
@@ -686,6 +752,7 @@ end
 
 
 net.Receive("defense_commander_menu", function()
+    activeCategory = nil
     availableItems = net.ReadTable()
     CreateCommanderMenu()
 end)
@@ -720,7 +787,7 @@ hook.Add("radialOptions", "CommanderSupplyMenu", function()
                 net.Start("defense_commander_menu")
                 net.SendToServer()
             end,
-            "Order Supplies (" .. points .. " pts)"
+            hg.L("ui-modes.supplies", points)
         }
         hg.radialOptions[#hg.radialOptions + 1] = tbl
     end
@@ -737,13 +804,7 @@ local COMMANDER_HINT = {
     nextTypewriterTime = 0,
     iconPos = Vector(0, 0, 0),
     targetIconPos = Vector(0, 0, 0),
-    text = [[As a Commander, you are responsible for supporting your team!  
-    
-Use the Q-menu to order equipment and support for your soldiers.
-
-You get supply points after each wave. Use them wisely!
-
-Your team relies on your leadership and tactical decisions!]]
+    text = ""
 }
 
 
@@ -755,6 +816,23 @@ else
 end
 
 
+local hintColor = Color(255, 255, 255)
+local function LayoutHint()
+    local hint = COMMANDER_HINT
+    hint.width = math.min(ScrW() * 0.9, math.max(500, ScrW() * 0.35))
+    local text, height = zb.ModeUI.Wrap(hg.L("ui-modes.commander_hint"), "CommanderHintText", hint.width - 100)
+    hint.height = math.max(ScrH() * 0.25, height + 50)
+    hint.text, hint.length = text, utf8.len(text)
+    hint.typewriterIndex = hint.endTime and hint.length or math.min(hint.typewriterIndex, hint.length)
+    hint.typewriterText = utf8.sub(text, 1, hint.typewriterIndex)
+end
+
+hook.Add("HG_LanguageChanged", "DefenseCommanderLanguage", function()
+    if IsValid(commanderMenu) and commanderMenu:IsVisible() then CreateCommanderMenu() end
+    if COMMANDER_HINT.active then LayoutHint() end
+end)
+
+local ShowCommanderHint
 function CheckAndShowCommanderHint()
     local ply = LocalPlayer()
     if not IsValid(ply) then return end
@@ -769,7 +847,7 @@ function CheckAndShowCommanderHint()
 end
 
 
-local function ShowCommanderHint()
+ShowCommanderHint = function()
     COMMANDER_HINT.active = true
     COMMANDER_HINT.alpha = 0
     COMMANDER_HINT.startTime = CurTime()
@@ -783,6 +861,7 @@ local function ShowCommanderHint()
     COMMANDER_HINT.targetIconPos = Vector(0, 0, 0) 
     
     COMMANDER_HINT.endTime = nil
+    LayoutHint()
 
     surface.PlaySound("buttons/button24.wav")
     --print("[DEFENSE] Commander hint activated")
@@ -795,8 +874,8 @@ local function DrawCommanderHint()
     local currentTime = CurTime()
     
 
-    local panelWidth = ScrW() * 0.35  
-    local panelHeight = ScrH() * 0.25  
+    local panelWidth = COMMANDER_HINT.width
+    local panelHeight = COMMANDER_HINT.height
     local panelX = ScrW() * 0.5 - panelWidth * 0.5
     local panelY = ScrH() * 0.15 
     
@@ -843,9 +922,9 @@ local function DrawCommanderHint()
     surface.DrawTexturedRect(COMMANDER_HINT.iconPos.x - iconSize/2, COMMANDER_HINT.iconPos.y - iconSize/2, iconSize, iconSize)
     
 
-    if COMMANDER_HINT.typewriterIndex < string.len(COMMANDER_HINT.text) and currentTime >= COMMANDER_HINT.nextTypewriterTime then
+    if COMMANDER_HINT.typewriterIndex < COMMANDER_HINT.length and currentTime >= COMMANDER_HINT.nextTypewriterTime then
         COMMANDER_HINT.typewriterIndex = COMMANDER_HINT.typewriterIndex + 1
-        COMMANDER_HINT.typewriterText = string.sub(COMMANDER_HINT.text, 1, COMMANDER_HINT.typewriterIndex)
+        COMMANDER_HINT.typewriterText = utf8.sub(COMMANDER_HINT.text, 1, COMMANDER_HINT.typewriterIndex)
         COMMANDER_HINT.nextTypewriterTime = currentTime + COMMANDER_HINT.typewriterSpeed
         
 
@@ -854,13 +933,14 @@ local function DrawCommanderHint()
         end
     end
     
-    if COMMANDER_HINT.typewriterIndex == string.len(COMMANDER_HINT.text) and not COMMANDER_HINT.endTime then
+    if COMMANDER_HINT.typewriterIndex == COMMANDER_HINT.length and not COMMANDER_HINT.endTime then
         COMMANDER_HINT.endTime = currentTime + 5 
     end
     
 
+    hintColor.a = COMMANDER_HINT.alpha
     draw.DrawText(COMMANDER_HINT.typewriterText, "CommanderHintText", panelX + 25, panelY + 25, 
-                 Color(255, 255, 255, COMMANDER_HINT.alpha), TEXT_ALIGN_LEFT)
+                 hintColor, TEXT_ALIGN_LEFT)
 end
 
 
