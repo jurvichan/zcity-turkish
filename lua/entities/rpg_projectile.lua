@@ -2,7 +2,7 @@ if SERVER then AddCSLuaFile() end
 ENT.Base = "projectile_base"
 ENT.Author = "Sadsalat"
 ENT.Category = "ZCity Other"
-ENT.PrintName = "RPG-7 Rocket"
+ENT.PrintName = (hg and hg.L and hg.L("entities.rocket")) or "RPG-7 Rocket"
 ENT.Spawnable = true
 ENT.AdminOnly = true
 ENT.Model = "models/weapons/tfa_ins2/w_rpg7_projectile.mdl"
@@ -241,22 +241,22 @@ function ENT:OnTakeDamage(damage)
 end
 
 local doubt_phrases = {
-    "Should I really do this...",
-    "What if I explode",
-    "I hope this thing doesn't blow up",
-    "Hopefully it won't explode",
-    "God give me strength",
-    "If it blows up, it blows up..."
+    "entities.rpg_doubt_1",
+    "entities.rpg_doubt_2",
+    "entities.rpg_doubt_3",
+    "entities.rpg_doubt_4",
+    "entities.rpg_doubt_5",
+    "entities.rpg_doubt_6"
 }
 
 local relief_phrases = {
-    "Thank God",
-    "I thought I was going to die",
-    "Lord I thought it was about to explode",
-    "What a relief",
-    "My God I thought I was going to die",
-    "Hah, not as scary as I thought",
-    "Now everything is safe"
+    "entities.rpg_relief_1",
+    "entities.rpg_relief_2",
+    "entities.rpg_relief_3",
+    "entities.rpg_relief_4",
+    "entities.rpg_relief_5",
+    "entities.rpg_relief_6",
+    "entities.rpg_relief_7"
 }
 
 function ENT:Use(ply)
@@ -281,9 +281,9 @@ function ENT:Use(ply)
         if not self.UseWarned then
             local doubt_phrase = doubt_phrases[math.random(#doubt_phrases)]
             if ply.Notify then
-                ply:Notify(doubt_phrase, 3)
+                ply:Notify(hg.LPhrase(doubt_phrase), 3)
             else
-                ply:ChatPrint(doubt_phrase)
+                ply:ChatPrintL(doubt_phrase)
             end
             self.UseWarned = true
             return
@@ -292,17 +292,18 @@ function ENT:Use(ply)
         if not self.ExtractStarted then
             self.ExtractStarted = true
             self.ExtractingPlayer = ply
-            ply:ChatPrint("In progress")
+            ply:ChatPrintL("entities.rpg_progress")
             
             local dots = ""
-            timer.Create("RPGExtractDots_" .. self:EntIndex(), 1, 6, function()
-                if not IsValid(self) or not IsValid(ply) then 
-                    timer.Remove("RPGExtractDots_" .. self:EntIndex())
-                    return 
+            local timerName = "RPGExtractDots_" .. self:EntIndex()
+            timer.Create(timerName, 1, 6, function()
+                if not IsValid(self) or not self.Duded then
+                    timer.Remove(timerName)
+                    return
                 end
                 
-                if self:GetPos():Distance(ply:GetPos()) > 100 then
-                    timer.Remove("RPGExtractDots_" .. self:EntIndex())
+                if not IsValid(ply) or not ply:Alive() or self:GetPos():DistToSqr(ply:GetPos()) > 100 * 100 then
+                    timer.Remove(timerName)
                     --ply:ChatPrint("huy")
                     self.ExtractStarted = false
                     self.ExtractingPlayer = nil
@@ -310,10 +311,10 @@ function ENT:Use(ply)
                 end
                 
                 dots = dots .. "."
-                ply:ChatPrint("In progress" .. dots)
+                ply:zChatPrint(hg.LPhrase("entities.rpg_progress"), dots)
                 
                 if dots == "......" then
-                    timer.Remove("RPGExtractDots_" .. self:EntIndex())
+                    timer.Remove(timerName)
                     
                     if math.random(1, 2) == 1 then
                         self.Duded = false
@@ -321,9 +322,9 @@ function ENT:Use(ply)
                     else
                         local relief_phrase = relief_phrases[math.random(#relief_phrases)]
                         if ply.Notify then
-                            ply:Notify(relief_phrase, 3)
+                            ply:Notify(hg.LPhrase(relief_phrase), 3)
                         else
-                            ply:ChatPrint(relief_phrase)
+                            ply:ChatPrintL(relief_phrase)
                         end
                         
                         ply:GiveAmmo(1, "RPG_Round", true)

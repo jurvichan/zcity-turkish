@@ -44,33 +44,37 @@ function BombInSite(pos, site)
 end
 
 net.Receive("bomb_enter",function(len, ply)
-	if !ply:Alive() then return end
-	
-	local org = ply.organism
+	-- Six keypad digits and the terminating byte from net.WriteString.
+	if len ~= 56 or not IsValid(ply) or not ply:IsPlayer() or not ply:Alive() then return end
+	if not ply.organism or not ply.organism.canmove then return end
+	if (ply.nextBombEntry or 0) > CurTime() then return end
+	ply.nextBombEntry = CurTime() + 0.2
 
-	if !org.canmove then return end
-
-	local txt = net.ReadString()
-	local num = tonumber(txt)
-	
-	--ply:ChatPrint(txt)
 	local ent = ply.bomb
+	if not IsValid(ent) or ent:GetClass() ~= "bomb" or ent.HasExploded then return end
+	if ply:EyePos():DistToSqr(ent:GetPos()) > 128 * 128 then return end
+	if ply.bombWasActive ~= ent.active or (ent.active and ply:Team() == 0) then return end
+	local txt = net.ReadString()
+	if not txt:match("^%d%d%d%d%d%d$") then return end
+	ply.bomb = nil
+	ply.bombWasActive = nil
+	if ent.user == ply then ent.user = nil end
 	
 	if ent.isbomb then
 		if not ent.active then
 			local isSandbox = engine.ActiveGamemode() == "sandbox"
 			if isSandbox or BombInSite(ent:GetPos(), 1) or BombInSite(ent:GetPos(), 2) then
 				ent.code = txt
-				ply:ChatPrint("The bomb's code is: "..ent.code)
+				ply:ChatPrintL("entities.bomb_code", ent.code)
 				ent:ActivateBomb()
 			else
-				ply:ChatPrint("The bomb must be planted on site")
+				ply:ChatPrintL("entities.bomb_site")
 			end
 		else
 			if ent.code == txt then
 				ent:DisableBomb()
 				ent:SetNetVar("knowncode", "******")
-				ply:ChatPrint("The bomb has been disarmed.")
+				ply:ChatPrintL("entities.bomb_disarmed")
 			else
 				local bombtxt = ent.code
 				local knownnumbers = ent:GetNetVar("knowncode","******")
@@ -153,6 +157,7 @@ function ENT:ActivateBomb()
 end
 
 function ENT:Use(activator)
+	if not IsValid(activator) or not activator:IsPlayer() or not activator:Alive() then return end
 	local isSandbox = engine.ActiveGamemode() == "sandbox"
 	--if self:IsPlayerHolding() then return end
 	if not isSandbox then
@@ -160,7 +165,7 @@ function ENT:Use(activator)
 	end
 	if self.active then
 		if activator:Team() == 0 then
-			activator:ChatPrint("The bomb's code is: "..self.code)
+			activator:ChatPrintL("entities.bomb_code", self.code)
 			return
 		end
 	end
@@ -168,6 +173,7 @@ function ENT:Use(activator)
 	activator:PickupObject(self)
 	self.user = activator
 	activator.bomb = self
+	activator.bombWasActive = self.active
 
 	net.Start("bomb_look")
 	net.WriteEntity(self)
@@ -179,22 +185,25 @@ ENT.nextbeep = 0
 function ENT:Think()
 	self:NextThink(CurTime())
 	if self.active then
-		if self:GetNetVar("timer") < CurTime() then
+		local deadline = self:GetNetVar("timer")
+		if self.HasExploded or not deadline then return true end
+		local timeLeft = deadline - CurTime()
+		if timeLeft < 0 then
 			zb.bombexploded = true
-			util.ScreenShake( selfPos, 95, 500, 4, 1000 )
+			util.ScreenShake(self:GetPos(), 95, 500, 4, 1000)
+			self:SetNWBool("active",false)
 			hg.PropExplosion(self, "Fire", 300, 100)
-			zb.bomb:SetNWBool("active",false)
+			return true
 		end
 
 		--;; WHAT THE FAK YUUUUUUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH
-		local timeLeft = self:GetNetVar("timer") - CurTime()
 		if timeLeft <= 1.5 and timeLeft > 0 and not self.wtfPlayed and math.random(1, 100) <= 5 then
 			self.wtfPlayed = true
 			self:EmitSound("snds_jack_gmod/wtfboom.mp3")
 		end
 
-		if self.nextbeep < CurTime() and self:GetNetVar("timer") > CurTime() then
-			local beep = math.max((self:GetNetVar("timer") - CurTime()) / self.ExplodeTime,0.05)	
+		if self.nextbeep < CurTime() and timeLeft > 0 then
+			local beep = math.max(timeLeft / self.ExplodeTime,0.05)
 			self.nextbeep = CurTime() + beep
 			for i, ent in ipairs(ents.FindInSphere(self:GetPos(),32 / beep)) do
 				if ent.organism then
@@ -213,11 +222,14 @@ function ENT:Think()
 		self.wtfPlayed = nil
 	end
 
-	if self.user and not self:IsPlayerHolding() then
+	if not IsValid(self.user) or self.user.bomb ~= self then
+		self.user = nil
+	elseif not self:IsPlayerHolding() then
 		net.Start("bomb_look")
 		net.WriteEntity(NULL)
 		net.Send(self.user)
 		self.user.bomb = nil
+		self.user.bombWasActive = nil
 		self.user = nil
 	end
 

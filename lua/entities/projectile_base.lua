@@ -254,15 +254,13 @@ if SERVER then
 							bullet.Force = 20
 							bullet.Damage = 40
 							bullet.AmmoType = "Metal Debris"
-							bullet.Attacker = self.owner
+							bullet.Attacker = IsValid(self.owner) and self.owner or self
 							bullet.Inflictor = self
 							bullet.Distance = 16756
 							bullet.DisableLagComp = true
 							bullet.Filter = {self}
 							bullet.Dir = dir
-							if not IsValid(self) then
-								self = Entity(1)
-							end
+							if not IsValid(self) then return end
 							--bullet.Spread = vecCone * i / self.Fragmentation
 							self:FireLuaBullets(bullet, true)
 						end
@@ -278,19 +276,8 @@ if SERVER then
 
         util.ScreenShake(SelfPos,100,200,1,3000)
 
-		coroutine.resume(co)
-		local index = self:EntIndex()
-		timer.Create("GrenadeCheck_" .. index, 0, 0, function()
-			if !IsValid(self) then
-				timer.Remove("GrenadeCheck_" .. index)
-			end
-			coroutine.resume(co)
-			if self.ShrapnelDone then
-				if not IsValid(self) then return end
-				self:StopSound("weapons/ins2rpg7/rpg_rocket_loop.wav")
-				SafeRemoveEntity(self)
-				timer.Remove("GrenadeCheck_" .. index)
-			end
+		hg.RunShrapnel(self, co, function()
+			self:StopSound("weapons/ins2rpg7/rpg_rocket_loop.wav")
 		end)
 	end
 elseif CLIENT then

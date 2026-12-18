@@ -25,7 +25,7 @@ DEFINE_BASECLASS("ent_zcity_armor_base")
 local ENT = {}
 ENT.Type = "anim"
 ENT.Base = "ent_zcity_armor_base"
-ENT.PrintName = "Kevlar IIIA Vest"
+ENT.PrintName = (hg and hg.L and hg.L("entities.armor_vest3")) or "Kevlar IIIA Vest"
 ENT.Category = "ZCity TestArmor"
 ENT.Spawnable = true
 ENT.Model = "models/jworld_equipment/kevlar.mdl"

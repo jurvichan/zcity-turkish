@@ -25,7 +25,7 @@ DEFINE_BASECLASS("ent_zcity_armor_base")
 local ENT = {}
 ENT.Type = "anim"
 ENT.Base = "ent_zcity_armor_base"
-ENT.PrintName = "MF-UNTAR Body Armor"
+ENT.PrintName = (hg and hg.L and hg.L("entities.armor_vest7")) or "MF-UNTAR Body Armor"
 ENT.Category = "ZCity TestArmor"
 ENT.Spawnable = true
 ENT.Model = "models/eft_props/gear/armor/ar_untar.mdl"

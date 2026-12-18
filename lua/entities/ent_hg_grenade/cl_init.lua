@@ -5,5 +5,5 @@ function ENT:Draw()
 end
 
 function ENT:Initialize()
-	self.HudHintMarkup = markup.Parse("<font=ZCity_Tiny>Grenade\n<colour=200,0,0>RUN IDIOT!</colour></font>",450)
+	self.HudHintMarkup = markup.Parse("<font=ZCity_Tiny>" .. hg.L("entities.grenade") .. "\n<colour=200,0,0>" .. hg.L("entities.grenade_run") .. "</colour></font>",450)
 end

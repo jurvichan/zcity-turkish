@@ -25,7 +25,7 @@ DEFINE_BASECLASS("ent_zcity_armor_base")
 local ENT = {}
 ENT.Type = "anim"
 ENT.Base = "ent_zcity_armor_base"
-ENT.PrintName = "M40 Gas Mask"
+ENT.PrintName = (hg and hg.L and hg.L("entities.armor_mask2")) or "M40 Gas Mask"
 ENT.Category = "ZCity TestArmor"
 ENT.Spawnable = true
 ENT.Model = "models/gasmasksfix/m40_drop.mdl"

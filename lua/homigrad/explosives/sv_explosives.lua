@@ -25,11 +25,38 @@ local DebrisSounds = {
 local hg, util, ParticleEffect, IsValid, timer, coroutine, Vector = hg, util, ParticleEffect, IsValid, timer, coroutine, Vector
 
 local vecCone = Vector(5, 5, 0)
+-- Start immediately and defer cleanup until the next tick, even for short bursts.
+function hg.RunShrapnel(ent, co, onFinish)
+	if not IsValid(ent) then return end
+	local name = "GrenadeCheck_" .. ent:EntIndex()
+	local function advance()
+		if not co or coroutine.status(co) == "dead" then return end
+		local ok, err = coroutine.resume(co)
+		if not ok then ErrorNoHalt("Shrapnel: " .. tostring(err) .. "\n") end
+	end
+
+	advance()
+	timer.Create(name, 0, 0, function()
+		if not IsValid(ent) then
+			timer.Remove(name)
+			return
+		end
+
+		advance()
+		if not IsValid(ent) or not co or coroutine.status(co) == "dead" or ent.ShrapnelDone then
+			timer.Remove(name)
+			if not IsValid(ent) then return end
+			if onFinish then onFinish() end
+			SafeRemoveEntity(ent)
+		end
+	end)
+end
+
 local ExpTypes = {
     Fire = function(Ent, Force, Mass)
 		local multi = math.min(Mass / 10,20)
 		Force = Force * multi
-        local SelfPos, Owner = Ent:LocalToWorld(Ent:OBBCenter()), (Ent.owner or Ent)
+        local SelfPos, Owner = Ent:LocalToWorld(Ent:OBBCenter()), (IsValid(Ent.owner) and Ent.owner or Ent)
 		local rad = (Force / 8)
         util.BlastDamage(Ent, Owner, SelfPos, rad / 0.01905, Force * 2)
 		--hgWreckBuildings(Ent, SelfPos, Force / 50)
@@ -66,10 +93,9 @@ local ExpTypes = {
 				entsCount = entsCount + 1
 			end
 			
-			local phys = enta:GetPhysicsObject()
 			local force = (enta:GetPos() - SelfPos)
 			local len = force:Length()
-			force:Div(len)
+			if len > 0 then force:Div(len) end
 			local frac = math.Clamp((dis - len) / dis, 0.5, 1)
 			local forceadd = force * frac * 50000
 
@@ -87,7 +113,9 @@ local ExpTypes = {
 				hg.AddForceRag(enta, 0, forceadd * 0.5, 0.5)
 				hg.AddForceRag(enta, 1, forceadd * 0.5, 0.5)
 
-				timer.Simple(0, function() hg.LightStunPlayer(enta) end)
+				timer.Simple(0, function()
+					if IsValid(enta) and enta:Alive() and enta.organism then hg.LightStunPlayer(enta) end
+				end)
 			end
 
 			if not IsValid(phys) then continue end
@@ -113,13 +141,14 @@ local ExpTypes = {
 		table.Add(bullet.Filter, hg.drums2)
 		local multi = math.min(Mass/5,20)
 
-		co = coroutine.create(function()
+		local co = coroutine.create(function()
 			local LastShrapnel = SysTime()
 			for i = 1, multi*3 do
 				LastShrapnel = SysTime()
 				if not IsValid(Ent) then return end
 				bullet.Dir = Ent:GetAngles():Forward() * math.random(-1,1)
 				bullet.Spread = vecCone * (i / Mass/5)
+				bullet.Attacker = IsValid(Owner) and Owner or Ent
 				Ent:FireLuaBullets(bullet, true)
 				LastShrapnel = SysTime() - LastShrapnel
 				if LastShrapnel > 0.001 then
@@ -131,26 +160,12 @@ local ExpTypes = {
 
         util.ScreenShake(SelfPos,100,900,1,5000)
 
-        coroutine.resume(co)
-
-		local index = Ent:EntIndex()
-
-		timer.Create("GrenadeCheck_" .. index, 0, 0, function()
-			if !IsValid(Ent) then
-				timer.Remove("GrenadeCheck_" .. index)
-			end
-			coroutine.resume(co)
-			if Ent.ShrapnelDone then
-				if not IsValid(Ent) then return end
-				SafeRemoveEntity(Ent)
-				timer.Remove("GrenadeCheck_" .. index)
-			end
-		end)
+		hg.RunShrapnel(Ent, co)
     end,
 
     Sharpnel = function(Ent,Force,Mass)
 		local rad = (Force / 8)
-        local SelfPos, Owner = Ent:LocalToWorld(Ent:OBBCenter()), (Ent.owner or Ent)
+        local SelfPos, Owner = Ent:LocalToWorld(Ent:OBBCenter()), (IsValid(Ent.owner) and Ent.owner or Ent)
         util.BlastDamage(Ent, Owner, SelfPos, (Force/7.5) / 0.01905, Force * 1)
 		--hgWreckBuildings(Ent, SelfPos, Force / 50)
 		hgBlastDoors(Ent, SelfPos, Force / 50)
@@ -173,10 +188,9 @@ local ExpTypes = {
 				entsCount = entsCount + 1
 			end
 			
-			local phys = enta:GetPhysicsObject()
 			local force = (enta:GetPos() - SelfPos)
 			local len = force:Length()
-			force:Div(len)
+			if len > 0 then force:Div(len) end
 			local frac = math.Clamp((dis - len) / dis, 0.5, 1)
 			local forceadd = force * frac * 50000
 
@@ -195,7 +209,9 @@ local ExpTypes = {
 				hg.AddForceRag(enta, 0, forceadd * 0.5, 0.5)
 				hg.AddForceRag(enta, 1, forceadd * 0.5, 0.5)
 
-				timer.Simple(0, function() hg.LightStunPlayer(enta) end)
+				timer.Simple(0, function()
+					if IsValid(enta) and enta:Alive() and enta.organism then hg.LightStunPlayer(enta) end
+				end)
 			end
 
 			if not IsValid(phys) then continue end
@@ -221,13 +237,14 @@ local ExpTypes = {
 		table.Add(bullet.Filter, hg.drums2)
 		local multi = math.min(Mass/5,20)
 
-		co = coroutine.create(function()
+		local co = coroutine.create(function()
 			local LastShrapnel = SysTime()
 			for i = 1, multi*5 do
 				LastShrapnel = SysTime()
 				if not IsValid(Ent) then return end
 				bullet.Dir = Ent:GetAngles():Forward() * math.random(-1,1)
 				bullet.Spread = vecCone * (i / Mass/5)
+				bullet.Attacker = IsValid(Owner) and Owner or Ent
 				Ent:FireLuaBullets(bullet, true)
 				LastShrapnel = SysTime() - LastShrapnel
 				if LastShrapnel > 0.001 then
@@ -239,25 +256,11 @@ local ExpTypes = {
 
          util.ScreenShake(SelfPos,100,900,1,5000)
 
-        coroutine.resume(co)
-
-		local index = Ent:EntIndex()
-
-		timer.Create("GrenadeCheck_" .. index, 0, 0, function()
-			if !IsValid(Ent) then
-				timer.Remove("GrenadeCheck_" .. index)
-			end
-			coroutine.resume(co)
-			if Ent.ShrapnelDone then
-				if not IsValid(Ent) then return end
-				SafeRemoveEntity(Ent)
-				timer.Remove("GrenadeCheck_" .. index)
-			end
-		end)
+		hg.RunShrapnel(Ent, co)
     end,
     Normal = function(Ent,Force)
 		local rad = (Force / 8)
-        local SelfPos, Owner = Ent:LocalToWorld(Ent:OBBCenter()), (Ent.owner or Ent)
+        local SelfPos, Owner = Ent:LocalToWorld(Ent:OBBCenter()), (IsValid(Ent.owner) and Ent.owner or Ent)
         util.BlastDamage(Ent, Owner, SelfPos, (Force / 7.5) / 0.01905, Force * 1)
 		--hgWreckBuildings(Ent, SelfPos, Force / 50)
 		hgBlastDoors(Ent, SelfPos, Force / 50)
@@ -280,10 +283,9 @@ local ExpTypes = {
 				entsCount = entsCount + 1
 			end
 			
-			local phys = enta:GetPhysicsObject()
 			local force = (enta:GetPos() - SelfPos)
 			local len = force:Length()
-			force:Div(len)
+			if len > 0 then force:Div(len) end
 			local frac = math.Clamp((dis - len) / dis, 0.5, 1)
 			local forceadd = force * frac * 50000
 
@@ -302,7 +304,9 @@ local ExpTypes = {
 				hg.AddForceRag(enta, 0, forceadd * 0.5, 0.5)
 				hg.AddForceRag(enta, 1, forceadd * 0.5, 0.5)
 
-				timer.Simple(0, function() hg.LightStunPlayer(enta) end)
+				timer.Simple(0, function()
+					if IsValid(enta) and enta:Alive() and enta.organism then hg.LightStunPlayer(enta) end
+				end)
 			end
 
 			if not IsValid(phys) then continue end

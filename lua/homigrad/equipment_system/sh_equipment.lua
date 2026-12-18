@@ -362,7 +362,7 @@ end)
         local Equipment = ply:GetNetVar("zc_equipment", {})
         if not Equipment[tonumber(args[1])] then return end
         local Equip = Entity(Equipment[tonumber(args[1])])
-        if !IsValid(Equip) then return end
+        if !IsValid(Equip) or Equip:GetParent() ~= ply then return end
 
         if Equip.Enable then
             Equip:Enable(ply)

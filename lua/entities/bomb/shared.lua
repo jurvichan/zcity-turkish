@@ -1,6 +1,6 @@
 ENT.Type = "anim"
 ENT.Base = "base_gmodentity"
-ENT.PrintName = "Bomb"
+ENT.PrintName = (hg and hg.L and hg.L("entities.bomb")) or "Bomb"
 ENT.Category = "ZCity Other"
 ENT.Spawnable = true
 ENT.AdminOnly = true

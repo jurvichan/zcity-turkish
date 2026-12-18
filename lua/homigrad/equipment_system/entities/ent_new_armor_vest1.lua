@@ -25,7 +25,7 @@ DEFINE_BASECLASS("ent_zcity_armor_base")
 local ENT = {}
 ENT.Type = "anim"
 ENT.Base = "ent_zcity_armor_base"
-ENT.PrintName = "Plate Body Armor IV"
+ENT.PrintName = (hg and hg.L and hg.L("entities.armor_vest1")) or "Plate Body Armor IV"
 ENT.Category = "ZCity TestArmor"
 ENT.Spawnable = true
 ENT.Model = "models/combataegis/body/ballisticvest_d.mdl"

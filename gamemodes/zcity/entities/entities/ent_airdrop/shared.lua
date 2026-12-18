@@ -1,5 +1,5 @@
 ENT.Type = "anim"
 ENT.Base = "base_anim"
-ENT.PrintName = "Support Crate"
+ENT.PrintName = (hg and hg.L and hg.L("entities.support_crate")) or "Support Crate"
 ENT.Category = "Govno deki"
 ENT.Spawnable = false

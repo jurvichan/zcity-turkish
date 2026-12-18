@@ -4,7 +4,7 @@ AddCSLuaFile()
 
 ENT.Type = "anim"
 ENT.Base = "base_gmodentity"
-ENT.PrintName = "Fire Match"
+ENT.PrintName = (hg and hg.L and hg.L("entities.match")) or "Fire Match"
 ENT.Category = "ZCity Other"
 ENT.Spawnable = true
 ENT.Model = "models/weapons/gleb/matchhead.mdl"

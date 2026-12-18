@@ -26,10 +26,7 @@ function ENT:Use(ply)
 end
 
 function ENT:Think()
-	if CLIENT then return end
-	self:NextThink(CurTime())
 	if not self.Exploded then self:Explode() end
-	return true
 end
 
 function ENT:DoParticle()
@@ -45,9 +42,12 @@ function ENT:Explode()
 	self.Exploded = true
 	self.snd = self:StartLoopingSound("Weapon_FlareGun.Burn")
 	--self:DoParticle()
-	timer.Create("smokenade" .. self:EntIndex(), 1, 25, function()
+	local name = "smokenade" .. self:EntIndex()
+	timer.Create(name, 1, 25, function()
 		if IsValid(self) then
 			self:DoParticle()
+		else
+			timer.Remove(name)
 		end
 	end)
 end
