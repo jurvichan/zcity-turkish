@@ -130,7 +130,9 @@ if SERVER then return end
             end
         --//
 
-        local name = isBody and (ent:GetPlayerName() or string.NiceName(ent:GetClass())) .. "'s inventory" or "Container"
+        local name = isBody and hg.L("player-ui.inventory_owner", ent:GetPlayerName() or string.NiceName(ent:GetClass())) or hg.L("player-ui.container")
+        local controls = hg.L("player-ui.inventory_controls")
+        local searching = hg.L("player-ui.inventory_search")
         local sizeX, sizeY = ScrW() / 3, ScrH() / 2.5
 
         --\\ Frame
@@ -147,7 +149,7 @@ if SERVER then return end
 
             function plyMenu:PaintOver(w, h)
                 draw.DrawText(name, "HomigradFontSmall", w / 2, 10, color_white, TEXT_ALIGN_CENTER)
-                draw.DrawText("R - Close | LMB - Take | RMB - Item menu", "HomigradFontSmall", w / 2, h - h * 0.055, clr_text, TEXT_ALIGN_CENTER)
+                draw.DrawText(controls, "HomigradFontSmall", w / 2, h - h * 0.055, clr_text, TEXT_ALIGN_CENTER)
             end
 
             function plyMenu:Think()
@@ -155,7 +157,7 @@ if SERVER then return end
                 local ent = self.ent
 
                 if !IsValid(ent) then self:Close() return end
-                if !lply:Alive() or (lply.organism and lply.organism.otrub) then self:Remove() return end
+                if !IsValid(lply) or !lply:Alive() or (lply.organism and lply.organism.otrub) then self:Remove() return end
                 if (ent:GetPos() - lply:GetPos()):LengthSqr() > 125 ^ 2 then self:Remove() return end
                 if ent:IsPlayer() and !IsValid(ent.FakeRagdoll) then self:Remove() return end
                 if input.IsKeyDown(KEY_R) then self:Close() end
@@ -170,7 +172,7 @@ if SERVER then return end
                 if plyMenu.Created + searchTime + 3 < CurTime() then return end
                 if time < CurTime() then time = CurTime() + 3 end
 
-                draw.DrawText("Searching" .. string.rep(".", 3 - math.Round(time - CurTime())), "ZCity_Small", w / 2, h / 2.8, clr_search, TEXT_ALIGN_CENTER)
+                draw.DrawText(searching .. string.rep(".", 3 - math.Round(time - CurTime())), "ZCity_Small", w / 2, h / 2.8, clr_search, TEXT_ALIGN_CENTER)
             end
 
             local grid = vgui.Create("DGrid", DScrollPanel)
@@ -187,7 +189,7 @@ if SERVER then return end
 
             if !CanTake(tab, key) then
                 local OptionsMenu = DermaMenu()
-                OptionsMenu:AddOption("You have item like this", function() end)
+                OptionsMenu:AddOption(hg.L("player-ui.already_owned"), function() end)
                 OptionsMenu:Open()
                 return false
             end
@@ -253,7 +255,7 @@ if SERVER then return end
                         if !TryTake(tab, key) then return end
 
                         local OptionsMenu = DermaMenu()
-                        OptionsMenu:AddOption("Take", function()
+                        OptionsMenu:AddOption(hg.L("player-ui.take"), function()
                             if IsValid(self) then self:Remove() end
                             TakeItem(tab, key, ent)
                         end)
