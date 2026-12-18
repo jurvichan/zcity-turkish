@@ -14,7 +14,13 @@ Sahibinin verdiği kararlar:
 | Dönem | Günümüz |
 | Düşman | Genellikle yapay zekâ; bazen iki oyuncu tarafı karşı karşıya |
 | Ölçek | Her zaman 64 oyuncu varmış gibi tasarla ve optimize et |
-| Ölüm | Ölünce aynı karakterle devam (netleştirilecek, bkz. bölüm 8) |
+| Ölüm | Organizmanın yaralı davranışına dokunulmaz; yalnızca kurtarma penceresi uzatılır (şu an ~2 dk, örnek hedef 5 dk). Süre dolarsa oyuncu ölür ve aynı karakterle kendi doğma noktasında doğar |
+| Yaralı göstergesi | Yerdeyken sağ altta en yakın sıhhiyeci ve mesafesi (yaklaştıkça azalan), yalnızca yazı |
+| Branşlar | Sıhhiyeci, piyade, keskin nişancı, sürücü, topçu, havancı, pilot vb. |
+| Silah | Varsayılan olarak üzerinde silah yok. Silah yalnızca cephanelikten, rütbeye ve verilmiş emre göre alınır (yüksek rütbe ya da operasyon) |
+| Düşman yapay zekâsı | Üçüncü parti eklenti mümkün ama tercih değil; önce mevcut eklentiler incelenir, büyük olasılıkla kendi yapay zekâmız yazılır. Etkinliklerde düşmanı yetkililer oynayabilir; NPC yönetim sistemi kurulacak |
+| Ordular | Gerçek ordular, kurgusal yok (örnek: TSK). Üniforma, rütbe işareti yerleşimi ve branşa göre kamuflaj modelleme aşamasında derinlemesine araştırılacak |
+| Araçlar | Workshop'taki mevcut araçlar |
 | Ton | Gerçekçi |
 
 ## 2. Sonuç: yapılabilir mi?
@@ -197,12 +203,18 @@ Sanat gerektirenler (Codex): sabit ağır makineli mevzisi, havan/topçu, basın
 - Glide helikopterlerinin pilotsuz uçup uçamadığı.
 - Motor dışı HP sıfırlanınca oyuncunun organizmadan bağımsız ölüp ölmediği.
 
-## 8. Sahibinden beklenen kararlar
+## 8. Açık kararlar
 
-1. **Ölüm:** "Ölünce aynı karakterle üste dönülür" mü, yoksa "karakter kaybedilir, yenisi açılır" mı?
-2. **Düşman yapay zekâsı:** Üçüncü parti bir yapay zekâ eklentisi (ZBase, VJ Base gibi) eklenebilir mi, yoksa yalnızca mevcut NPC'ler ve düşmanı oynayan yetkililer mi?
-3. **Araçlar:** Kurgusal GTA V modelleri kabul mü, yoksa gerçekçi modeller mi isteniyor?
-4. **Şarjör:** Gerçek şarjör ve mermi lojistiği mi, yoksa bugünkü havuz sistemi yeterli mi?
-5. **Harita:** Hangi harita? (Navmesh ve boş haldeki varlık sayısı önemli.)
-6. **Veritabanı:** Canlıda MySQL mi, tek sunucuda sqlite mı?
-7. **Ordular:** Gerçek ordular mı (hangi), kurgusal mı?
+Sahibinin 2026-12-19'da verdiği kararlar bölüm 1'deki tabloya işlendi. Kalanlar:
+
+1. **Şarjör:** Öneri: şimdilik mermi havuzu kalır; cephanelik mermiyi şarjör katları halinde verir ve zimmete yazar. Gerçek şarjör Aşama 7'de.
+2. **Harita:** Öneri: tek sabit harita ile başlanır; adaylar navmesh, boş haldeki varlık sayısı ve üs yerleşimine göre sınanır.
+3. **Veritabanı:** Öneri: geliştirmede sqlite, canlıda MySQL; kod ikisinde de çalışacak şekilde yazılır.
+4. **Hangi ordular:** TSK örnek verildi; karşı taraf(lar) belirlenecek.
+5. **Düşman yapay zekâsı:** Üçüncü parti çerçevelerin incelemesi sürüyor; sonuç `docs/milrp/` altına eklenecek.
+
+## 9. Kararların plana etkisi
+
+- **Kalıcı envanter riski küçülüyor.** Silah oyuncuda kalıcı durmadığı, cephanelikten zimmetle alındığı için karakter başına kaydedilecek şey silahın kendisi değil, zimmet kaydıdır. Aşama 3'teki "kalıcı envanter" kalemi "cephanelik + zimmet defteri"ne dönüşür; ölümde cesette kalan silah zimmetten düşülür ya da geri toplanır.
+- **Yaralı akışı sadeleşiyor.** Yeni bir "yaralı durumu" yazılmayacak; organizmanın mevcut akışı korunur. Yapılacaklar: kurtarma penceresini ayarlanabilir yapmak, en yakın sıhhiyeci göstergesi, süre dolunca üste doğma.
+- **Yapay zekâ ayrı bir iş kolu oluyor.** Aşama 6'daki "düşman orduları" kalemi, inceleme sonucuna göre kendi başına bir aşamaya dönüşebilir.
