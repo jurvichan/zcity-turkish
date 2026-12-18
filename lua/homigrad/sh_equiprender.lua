@@ -90,7 +90,7 @@ if CLIENT then
 
 	function RenderArmors(ply, armors, ent)
 
-		if not IsValid(ply) or not armors then return end
+		if not IsValid(ply) or not IsValid(ent) or not armors then return end
 	
 		--if armors and #armors < 1 then return end
 		
@@ -126,29 +126,36 @@ if CLIENT then
 	end	
 
 	function DrawArmors(ply, armors, ent)
-		if not IsValid(ply) or not armors then return end
-		if blmodels[ply:GetModel()] then return end
+		if not IsValid(ply) or not IsValid(ent) or not armors or not next(armors) then return end
+		local playerModel = ply:GetModel()
+		if blmodels[playerModel] then return end
+		local character = hg.GetCurrentCharacter(ply)
+		if not IsValid(character) or character.NotSeen or not character.shouldTransmit then return end
+		local modelPath = character:GetModel()
+		local mdl = modelPath and modelPath:match("([^/]+)%.mdl$")
+		local fem = ThatPlyIsFemale(ent)
 		local lply = LocalPlayer():Alive() and LocalPlayer() or LocalPlayer():GetNWEntity("spect")
 		islply = ((ply:IsRagdoll() and hg.RagdollOwner(ply)) or ply) == lply and (LocalPlayer():Alive() and (GetViewEntity() == lply) or (viewmode == 1))
 		
 		for placement, armor in pairs(armors) do
-			if placement == "torso" and blVestmodels[ply:GetModel()] then continue end
-			local armorData = hg.armor[placement][armor]
+			if placement == "torso" and blVestmodels[playerModel] then continue end
+			local armorData = hg.armor[placement] and hg.armor[placement][armor]
 
-			if armorData["model"] == "" then continue end
+			if not armorData or not armorData.model or armorData.model == "" then continue end
 
 			ply.modelArmor = ply.modelArmor or {}
-			local fem = ThatPlyIsFemale(ent)
 
 			if not IsValid(ply.modelArmor[armor]) then
 				ply.modelArmor[armor] = ClientsideModel(armorData["model"])
 				local model = ply.modelArmor[armor]
+				if not IsValid(model) then continue end
 				model:SetNoDraw(true)
 				model:SetModelScale( (fem and armorData.femscale) or armorData.scale or 1 )
 				local fallback_mat = istable(armorData.material) and armorData.material[1] or armorData.material
-				if model.materialset != ply:GetNWString("ArmorMaterials" .. armor, fallback_mat) then
-					model.materialset = ply:GetNWString("ArmorMaterials" .. armor, fallback_mat)
-					model:SetSubMaterial(0, ply:GetNWString("ArmorMaterials" .. armor, fallback_mat))
+				local material = ply:GetNWString("ArmorMaterials" .. armor, fallback_mat)
+				if model.materialset != material then
+					model.materialset = material
+					model:SetSubMaterial(0, material)
 				end
 
 				if ent:GetNWInt("ArmorSkins" .. armor, 0) and not model.skinset then
@@ -173,27 +180,13 @@ if CLIENT then
 				end)
 			end
 			
-			local ent = hg.GetCurrentCharacter(ply)
-	
-			if not IsValid(ent) then return end
-	
 			local model = ply.modelArmor[armor]
+			local flex = mdl and model:GetFlexIDByName(mdl)
+			if flex then model:SetFlexWeight(flex, 1) end
 			
-			if not IsValid(model) then return end
-			
-			if ent.NotSeen or not ent.shouldTransmit then
-				return
-			end
-
-			local mdl = string.Split(string.sub(ent:GetModel(),1,-5),"/")[#string.Split(string.sub(ent:GetModel(),1,-5),"/")]
-			if mdl and model:GetFlexIDByName(mdl) then
-				model:SetFlexWeight(model:GetFlexIDByName(mdl),1)
-			end
-			
-			local matrix = ent:GetBoneMatrix(ent:LookupBone(armorData["bone"]))
-			if not matrix then
-				return
-			end
+			local bone = armorData.bone and character:LookupBone(armorData.bone)
+			local matrix = bone and character:GetBoneMatrix(bone)
+			if not matrix then continue end
 			
 			local bonePos, boneAng = matrix:GetTranslation(), matrix:GetAngles()
 			bonePos:Add(boneAng:Forward() * (fem and armorData.femPos[1] or 0) + boneAng:Up() * (fem and armorData.femPos[2] or 0) + boneAng:Right() * (fem and armorData.femPos[3] or 0))
@@ -201,7 +194,7 @@ if CLIENT then
 			model:SetRenderOrigin(pos)
 			model:SetRenderAngles(ang)
 
-			model:SetParent(ent,ent:LookupBone(armorData["bone"]))
+			model:SetParent(character, bone)
 			
 			--model:SetupBones()
 			
