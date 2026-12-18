@@ -782,11 +782,12 @@ local function fixlimb(org, key, fixer)
 
 		org.owner:EmitSound("physics/body/body_medium_impact_soft"..math.random(7)..".wav", 65)
 		
-		if fixer.Profession != "doctor" and math.random(5) == 1 then
+		local damageLimb = hg.organism.input_list[key.."down"]
+		if fixer.Profession != "doctor" and math.random(5) == 1 and damageLimb then
 			local dmgInfo = DamageInfo()
 			dmgInfo:SetDamage(50)
 			dmgInfo:SetDamageType(DMG_CLUB)
-			hg.organism.input_list[key.."down"](org.owner.organism, 1, 6, dmgInfo, 0, vector_up)
+			damageLimb(org.owner.organism, 1, 6, dmgInfo, 0, vector_up)
 		end
 
 		if fixer == org.owner and fixer.tries > 3 and math.random(3) == 1 then
@@ -797,34 +798,40 @@ end
 
 concommand.Add("hg_fixdislocation", function(ply, cmd, args)
 	local fixer = ply
+	if not IsValid(fixer) or not fixer:IsPlayer() or not fixer:Alive() then return end
+	local state = fixer.organism
+	if not state or state.otrub or not state.canmove or not state.canmovehead or state.pain > 60 then return end
+	if (fixer.tried_fixing_limb or 0) > CurTime() then return end
 
-	if args and args[2] and math.Round(tonumber(args[2])) == 1 then
-		ply = hg.eyeTrace(fixer).Entity
+	local limb = tonumber(args[1])
+	local target = tonumber(args[2] or "0")
+	if limb ~= 1 and limb ~= 2 and limb ~= 3 then return end
+	if target ~= 0 and target ~= 1 then return end
+	if target == 1 then
+		local trace = hg.eyeTrace(fixer)
+		ply = trace and trace.Entity
 	end
 
-	if !IsValid(ply) or !ply.organism then return end
-
+	if not IsValid(ply) or not ply.organism then return end
 	ply = ply.organism.owner
+	if not IsValid(ply) or not ply.organism then return end
 
 	local org = ply.organism
-	if !fixer:Alive() or !org or fixer.organism.otrub then return end
-	if (fixer.tried_fixing_limb or 0) > CurTime() then return end
-	if !fixer.organism.canmove or !fixer.organism.canmovehead or fixer.organism.pain > 60 then return end
-	fixer.tried_fixing_limb = CurTime() + fixer.organism.pain / 30
+	fixer.tried_fixing_limb = CurTime() + state.pain / 30
 
-	if math.Round(tonumber(args[1])) == 1 then
+	if limb == 1 then
 		if org.llegdislocation then
 			fixlimb(org, "lleg", fixer)
 		elseif org.rlegdislocation then
 			fixlimb(org, "rleg", fixer)
 		end
-	elseif math.Round(tonumber(args[1])) == 2 then
+	elseif limb == 2 then
 		if org.larmdislocation then
 			fixlimb(org, "larm", fixer)
 		elseif org.rarmdislocation then
 			fixlimb(org, "rarm", fixer)
 		end
-	elseif math.Round(tonumber(args[1])) == 3 then
+	elseif limb == 3 then
 		if org.jawdislocation then
 			fixlimb(org, "jaw", fixer)
 		end

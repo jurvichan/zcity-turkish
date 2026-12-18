@@ -196,9 +196,10 @@ hook.Add("radialOptions", "DislocatedJoint", function()
         }
         hg.radialOptions[#hg.radialOptions + 1] = tbl
 	else
-		local ent = hg.eyeTrace(lply).Entity
+		local trace = hg.eyeTrace(lply)
+		local ent = trace and trace.Entity
 
-		if ent.organism and (ent.organism.llegdislocation or ent.organism.rlegdislocation) then
+		if IsValid(ent) and ent.organism and (ent.organism.llegdislocation or ent.organism.rlegdislocation) then
 			local tbl = {
 				function()
 					lply.tried_fixing_limb = CurTime() + 0.5
@@ -227,9 +228,10 @@ hook.Add("radialOptions", "DislocatedJoint2", function()
         }
         hg.radialOptions[#hg.radialOptions + 1] = tbl
 	else
-		local ent = hg.eyeTrace(lply).Entity
+		local trace = hg.eyeTrace(lply)
+		local ent = trace and trace.Entity
 
-		if ent.organism and (ent.organism.larmdislocation or ent.organism.rarmdislocation) then
+		if IsValid(ent) and ent.organism and (ent.organism.larmdislocation or ent.organism.rarmdislocation) then
 			local tbl = {
 				function()
 					lply.tried_fixing_limb = CurTime() + 0.5
@@ -258,9 +260,10 @@ hook.Add("radialOptions", "DislocatedJaw", function()
         }
         hg.radialOptions[#hg.radialOptions + 1] = tbl
 	else
-		local ent = hg.eyeTrace(lply).Entity
+		local trace = hg.eyeTrace(lply)
+		local ent = trace and trace.Entity
 
-		if ent.organism and ent.organism.jawdislocation then
+		if IsValid(ent) and ent.organism and ent.organism.jawdislocation then
 			local tbl = {
 				function()
 					lply.tried_fixing_limb = CurTime() + 0.5
