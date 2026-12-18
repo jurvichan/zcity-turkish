@@ -53,7 +53,8 @@ function zb.CreateMapPoint( pointGroup, pointData, needsave ) -- Создать 
     zb.Points[pointGroup].Points = zb.Points[pointGroup].Points or zb.GetMapPoints( pointGroup )
 
     zb.Points[pointGroup].Points[ #zb.Points[pointGroup].Points + 1 ] = pointData
-    needsave = needsave or true
+    -- save unless the caller explicitly passes false (`needsave or true` could never be false)
+    if needsave == nil then needsave = true end
     if needsave then
         zb.SaveMapPoints( pointGroup, zb.Points[pointGroup].Points )
     end
@@ -70,8 +71,8 @@ function zb.RemoveMapPoint( pointGroup, pointNum, needsave, removeall ) -- Со�
         if not zb.Points[pointGroup].Points[ math.Clamp(pointNum or 0, 1, #zb.Points[pointGroup].Points) ] then PrintMessage( HUD_PRINTTALK, "sv_points.lua: point dosen't exist." ) return false end
         table.remove( zb.Points[pointGroup].Points, math.Clamp(pointNum or 0, 1, #zb.Points[pointGroup].Points) )
     end
-    
-    needsave = needsave or true
+
+    if needsave == nil then needsave = true end
     if needsave then
         zb.SaveMapPoints( pointGroup, zb.Points[pointGroup].Points )
     end
