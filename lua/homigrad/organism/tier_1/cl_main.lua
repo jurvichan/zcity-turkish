@@ -192,7 +192,7 @@ hook.Add("radialOptions", "DislocatedJoint", function()
 				lply.tried_fixing_limb = CurTime() + 0.5
 				RunConsoleCommand("hg_fixdislocation", 1, 0)
             end,
-            "Fix dislocation (leg)"
+            hg.L("organism.fix_leg")
         }
         hg.radialOptions[#hg.radialOptions + 1] = tbl
 	else
@@ -205,7 +205,7 @@ hook.Add("radialOptions", "DislocatedJoint", function()
 					lply.tried_fixing_limb = CurTime() + 0.5
 					RunConsoleCommand("hg_fixdislocation", 1, 1)
 				end,
-				"Fix "..ent:GetPlayerName().."'s dislocation (leg)"
+				hg.L("organism.fix_other_leg", ent:GetPlayerName())
 			}
 			hg.radialOptions[#hg.radialOptions + 1] = tbl
 		end
@@ -224,7 +224,7 @@ hook.Add("radialOptions", "DislocatedJoint2", function()
 				lply.tried_fixing_limb = CurTime() + 0.5
 				RunConsoleCommand("hg_fixdislocation", 2, 0)
             end,
-            "Fix dislocation (arm)"
+            hg.L("organism.fix_arm")
         }
         hg.radialOptions[#hg.radialOptions + 1] = tbl
 	else
@@ -237,7 +237,7 @@ hook.Add("radialOptions", "DislocatedJoint2", function()
 					lply.tried_fixing_limb = CurTime() + 0.5
 					RunConsoleCommand("hg_fixdislocation", 2, 1)
 				end,
-				"Fix "..ent:GetPlayerName().."'s dislocation (arm)"
+				hg.L("organism.fix_other_arm", ent:GetPlayerName())
 			}
 			hg.radialOptions[#hg.radialOptions + 1] = tbl
 		end
@@ -256,7 +256,7 @@ hook.Add("radialOptions", "DislocatedJaw", function()
 				lply.tried_fixing_limb = CurTime() + 0.5
 				RunConsoleCommand("hg_fixdislocation", 3, 0)
             end,
-            "Fix dislocation (jaw)"
+            hg.L("organism.fix_jaw")
         }
         hg.radialOptions[#hg.radialOptions + 1] = tbl
 	else
@@ -269,7 +269,7 @@ hook.Add("radialOptions", "DislocatedJaw", function()
 					lply.tried_fixing_limb = CurTime() + 0.5
 					RunConsoleCommand("hg_fixdislocation", 3, 1)
 				end,
-				"Fix "..ent:GetPlayerName().."'s dislocation (jaw)"
+				hg.L("organism.fix_other_jaw", ent:GetPlayerName())
 			}
 			hg.radialOptions[#hg.radialOptions + 1] = tbl
 		end

@@ -28,11 +28,10 @@ local function damageBone(org, bone, dmg, dmgInfo, key, boneindex, dir, hit, ric
 	return (crush and 1 * crush * math.max((1 - org[key]) ^ 0.1, 0.5) or (1 - org[key]) * (bone)), VectorRand(-0.2,0.2) / math.Clamp(dmg,0.4,0.8)
 end
 
-local huyasd = {
-	["spine1"] = "I don't feel anything below my hips.",
-	["spine2"] = "I cant't feel or move anything below my torso.",
-	["spine3"] = "I can't move at all. I can barely even breathe.",
-	["skull"] = "My head is aching.",
+local spineMessages = {
+	["spine1"] = hg.LPhrase("organism.spine_1"),
+	["spine2"] = hg.LPhrase("organism.spine_2"),
+	["spine3"] = hg.LPhrase("organism.spine_3"),
 }
 
 local broke_arm = {
@@ -213,7 +212,7 @@ local function spine(org, bone, dmg, dmgInfo, number, boneindex, dir, hit, ricoc
 	if org[name] >= hg.organism[name2] and org.isPly then
 		org.owner:EmitSound("bones/bone"..math.random(8)..".mp3", 75, 100, 1, CHAN_AUTO)
 		if org.owner:IsPlayer() then
-			org.owner:Notify(huyasd[name], true, name, 2)
+			org.owner:Notify(spineMessages[name], true, name, 2)
 		end
 		org.painadd = org.painadd + 25
 	end
@@ -229,15 +228,15 @@ local function spine(org, bone, dmg, dmgInfo, number, boneindex, dir, hit, ricoc
 end
 
 local jaw_broken_msg = {
-	"I FEEL PIECES OF MY JAW... FUCK-FUCK-FUCK",
-	"MY JAW IS FUCKING FLOATING IN MY HEAD",
-	"MY JAW... OHH IT HURTS REALLY BAD... I FEEL PIECES OF IT MOVING",
+	hg.LPhrase("organism.jaw_broken_1"),
+	hg.LPhrase("organism.jaw_broken_2"),
+	hg.LPhrase("organism.jaw_broken_3"),
 }
 
 local jaw_dislocated_msg = {
-	"I CAN'T CLOSE MY JAW... IT FUCKING HURTS",
-	"MY JAW... ITS JUST STUCK THERE-- OH ITS PAINING",
-	"I CANT MOVE MY JAW AT ALL... AND ITS REALLY ACHING",
+	hg.LPhrase("organism.jaw_dislocated_1"),
+	hg.LPhrase("organism.jaw_dislocated_2"),
+	hg.LPhrase("organism.jaw_dislocated_3"),
 	//"I CANT EVEN SPEAK, I NEED TO PUNCH IT BACK IN PLACE... BUT IT HURTS REAL BAD",
 }
 
@@ -282,12 +281,13 @@ input_list.jaw = function(org, bone, dmg, dmgInfo, boneindex, dir, hit, ricochet
 	return result, vecrand
 end
 
+local jawSpeech = hg.LPhrase("organism.jaw_speech")
 local jawPainColor = Color(255, 210, 210)
 hook.Add("CanListenOthers", "CantHaveShitInDetroit", function(output, input, isChat, teamonly, text)
 	if IsValid(output) and output.organism and (output.organism.jaw == 1 or output.organism.jawdislocation) and output:Alive() and (output:IsSpeaking() or isChat) then
 		-- and !isChat and output:IsSpeaking()
 		output.organism.painadd = output.organism.painadd + 2 * (output:IsSpeaking() and 1 or (isChat and 5 or 0))
-		output:Notify("My jaw is really hurting when I speak.", 60, "painfromjawspeak", 0, nil, jawPainColor)
+		output:Notify(jawSpeech, 60, "painfromjawspeak", 0, nil, jawPainColor)
 	end
 end)
 
@@ -344,7 +344,7 @@ input_list.skull = function(org, bone, dmg, dmgInfo, boneindex, dir, hit, ricoch
 
 	if org.skull == 1 then
 		if org.isPly then
-			//org.owner:Notify(huyasd["skull"],true,"skull",4)
+			//org.owner:Notify("My head is aching.",true,"skull",4)
 		end
 
 		--[[if dir then

@@ -125,12 +125,20 @@ concommand.Add("-hmcd_holdbreath",function(ply)
 	togglebreath(ply,false)
 end)
 
+local removeMaskUrgent = hg.LPhrase("organism.remove_mask_urgent")
+local needOxygen = hg.LPhrase("organism.need_oxygen")
+local lungsFilling = hg.LPhrase("organism.lungs_filling")
+local breathingHarder = hg.LPhrase("organism.breathing_harder")
+local breathingSevere = hg.LPhrase("organism.breathing_severe")
+local headache = hg.LPhrase("organism.headache")
+local confusion = hg.LPhrase("organism.confusion")
+
 local lowoxy = {
-	"I'm gonna faint right now... There's not enough oxygen.",
-	"There's not enough oxygen... I can't hold much longer...",
-	"I really need some fresh air...",
-	"I'm gasping for air...",
-	"Need to breathe air... or I'm gonna faint right here..."
+	hg.LPhrase("organism.low_oxygen_1"),
+	hg.LPhrase("organism.low_oxygen_2"),
+	hg.LPhrase("organism.low_oxygen_3"),
+	hg.LPhrase("organism.low_oxygen_4"),
+	hg.LPhrase("organism.low_oxygen_5")
 }
 
 local not_enough_intake = {
@@ -138,27 +146,27 @@ local not_enough_intake = {
 	//"I gotta take a break...",
 	//"Need a break from this... to breathe...",
 	//"Resting sounds like a nice idea.",
-	"I need to breathe...",
-	"I'm struggling to breathe...",
+	hg.LPhrase("organism.short_of_breath_1"),
+	hg.LPhrase("organism.short_of_breath_2"),
 }
 
 local drop_mask = {
-	"I can't breathe in this mask... I need to take it off.",
-	"Drop the mask, it's not worth it...",
-	"It's fucking disgusting... and I surely can't breathe in this...",
-	"Fucking stinks... Gotta take this mask off...",
+	hg.LPhrase("organism.remove_mask_1"),
+	hg.LPhrase("organism.remove_mask_2"),
+	hg.LPhrase("organism.remove_mask_3"),
+	hg.LPhrase("organism.remove_mask_4"),
 }
 
 local drugged = {
-	"Ohhh hohoohoooo Ie-like it.....",
-	"Fukkenh awesomee..... ffffeeelin gooooood..",
-	"That's theh sStuffff DUDeeee",
-	"I reallly like whatEvER I'm feeling right now....",
-	"Oh yeahhhh this feels gooood!",
-	"I want to feel likhe this for theRRRREST of my life",
-	"Why am I here even?.. wWhatever whuhhh heh",
-	"Whoa re you? Gett outtaheree...",
-	"Don't want anything else... this is pERRRfect!..",
+	hg.LPhrase("organism.drugged_1"),
+	hg.LPhrase("organism.drugged_2"),
+	hg.LPhrase("organism.drugged_3"),
+	hg.LPhrase("organism.drugged_4"),
+	hg.LPhrase("organism.drugged_5"),
+	hg.LPhrase("organism.drugged_6"),
+	hg.LPhrase("organism.drugged_7"),
+	hg.LPhrase("organism.drugged_8"),
+	hg.LPhrase("organism.drugged_9"),
 }
 
 local bit_band,util_PointContents = bit.band,util.PointContents
@@ -254,7 +262,7 @@ module[2] = function(owner, org, timeValue)
 	if org.isPly and not org.otrub and o2.curregen < losing_oxy and org.analgesia <= 1.5 and !org.heartstop then
 		if mask_blevota then
 			if o2[1] < 15 then
-				org.owner:Notify("DROP THE FUCKING MASK", 25, "take_gasmask2", 0, nil, color_red2)
+				org.owner:Notify(removeMaskUrgent, 25, "take_gasmask2", 0, nil, color_red2)
 			else
 				org.owner:Notify(drop_mask[math.random(#drop_mask)], 15, "take_gasmask", 0)
 			end
@@ -268,7 +276,7 @@ module[2] = function(owner, org, timeValue)
 			org.owner:Notify(lowoxy[math.random(#lowoxy)], 30, "lowoxy", 0, nil, color_red3)
 	
 			if o2[1] < 6 then
-				org.owner:Notify("Oxygen... please...", 30, "lowoxy2", 0, nil, color_red)
+				org.owner:Notify(needOxygen, 30, "lowoxy2", 0, nil, color_red)
 			end
 		end
 	end
@@ -309,19 +317,19 @@ module[2] = function(owner, org, timeValue)
 
 	if org.isPly then
 		if org.pneumothorax > 0 then
-			org.owner:Notify("I can feel something filling my lungs.", true, "pneumothorax1",10) // delay of 10 seconds before typing that
+			org.owner:Notify(lungsFilling, true, "pneumothorax1",10) // delay of 10 seconds before typing that
 		else
 			org.owner:ResetNotification("pneumothorax1")
 		end
 
 		if org.pneumothorax > 0.3 then
-			org.owner:Notify("It's getting harder to breathe.", true, "pneumothorax2", 5)
+			org.owner:Notify(breathingHarder, true, "pneumothorax2", 5)
 		else
 			org.owner:ResetNotification("pneumothorax2")
 		end
 
 		if org.pneumothorax > 0.5 then
-			org.owner:Notify("I'm really struggling to breathe.", true, "pneumothorax3", 5)
+			org.owner:Notify(breathingSevere, true, "pneumothorax3", 5)
 		else
 			org.owner:ResetNotification("pneumothorax3")
 		end
@@ -392,7 +400,7 @@ module[2] = function(owner, org, timeValue)
 
 	if org.isPly then
 		if org.brain > 0.1 and org.brain < 0.3 then
-			org.owner:Notify(math.random(2) == 1 and "My head hurts..." or "Where am I?", true, "brain", 5)
+			org.owner:Notify(math.random(2) == 1 and headache or confusion, true, "brain", 5)
 		else
 			org.owner:ResetNotification("brain") 
 		end

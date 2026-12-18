@@ -9,7 +9,7 @@ local function check(self, ent, ply)
 end
 
 properties.Add( "furrify", {
-	MenuLabel = "Furrify :3", -- Name to display on the context menu
+	MenuLabel = (hg and hg.L and hg.L("organism.furrify")) or "Furrify :3", -- Name to display on the context menu
 	Order = 10, -- The order to display this property relative to other properties
 	MenuIcon = "vgui/entities/npc_nukude_proto_h", -- The icon to display next to the property
 
@@ -76,7 +76,7 @@ if CLIENT then
 
 		if IsValid(hg.furload) and hg.furload.alpha >= 255 then return end
 
-		local Status = "NOMINAL"
+		local statusKey = "organism.system_nominal"
 
 		local damageSum = 0
 
@@ -97,18 +97,18 @@ if CLIENT then
 		damageSum = damageSum + org.brain * 10
 
 		if damageSum >= 10 then
-			Status = "CRITICAL"
+			statusKey = "organism.system_critical"
 		elseif damageSum >= 7 then
-			Status = "Heavy damage"
+			statusKey = "organism.system_heavy"
 		elseif damageSum >= 4 then
-			Status = "Moderate damage"
+			statusKey = "organism.system_moderate"
 		elseif damageSum >= 2 then
-			Status = "Minor damage"
+			statusKey = "organism.system_minor"
 		elseif damageSum > 0 then
-			Status = "Minimal damage"
+			statusKey = "organism.system_minimal"
 		end
 
-		DrawTextAndShadow("System status: " .. Status, "ZB_ProotOSMedium", sw * 0.01, sh * 0.96, bluewhite, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+		DrawTextAndShadow(hg.L(statusKey), "ZB_ProotOSMedium", sw * 0.01, sh * 0.96, bluewhite, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 
 		local Emoticon = "OwO"
 

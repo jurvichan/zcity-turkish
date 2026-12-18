@@ -184,7 +184,7 @@ function Gib_Input(rag, bone, force)
 		end
 
 		rag.noHead = true
-		rag:SetNWString("PlayerName", "Beheaded body")
+		rag:SetNWString("PlayerName", hg.L("organism.beheaded_body"))
 
 		net.Start("addfountain")
 		net.WriteEntity(rag)

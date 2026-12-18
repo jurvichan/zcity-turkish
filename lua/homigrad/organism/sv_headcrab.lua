@@ -66,7 +66,7 @@ hook.Add("Org Think", "Headcrab",function(owner, org, timeValue)
     if owner:IsPlayer() then
 		if org.headcrabon then
 			owner.noHead = true
-			owner:SetNWString("PlayerName", "Body with headcrab")
+			owner:SetNWString("PlayerName", hg.L("organism.headcrab_body"))
 			org.brain = 0.3
 
 			if org.alive then
@@ -105,7 +105,7 @@ hook.Add("Org Think", "Headcrab",function(owner, org, timeValue)
 		end
 
         if org.alive and org.headcrabon and (org.headcrabon + 60) < CurTime() then
-			owner:SetNWString("PlayerName", "Body with headcrab")
+			owner:SetNWString("PlayerName", hg.L("organism.headcrab_body"))
 			org.alive = false
 		end
     end

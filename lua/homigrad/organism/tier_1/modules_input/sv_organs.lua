@@ -155,9 +155,9 @@ local arterySize = {
 }
 
 local arteryMessages ={
-	"I can feel blood rushing from my neck...",
-	"My neck.. it's... pumping out blood.",
-	"I'm bleeding out of my neck!"
+	hg.LPhrase("organism.neck_bleeding_1"),
+	hg.LPhrase("organism.neck_bleeding_2"),
+	hg.LPhrase("organism.neck_bleeding_3")
 }
 
 local function hitArtery(artery, org, dmg, dmgInfo, boneindex, dir, hit)
@@ -172,7 +172,7 @@ local function hitArtery(artery, org, dmg, dmgInfo, boneindex, dir, hit)
 		hg.AddHarmToAttacker(dmgInfo, 4, "Random artery punctured harm")//((1 - org[artery]) - math.max((1 - org[artery]) - dmg,0)) / 4
 	else
 		if org.isPly and not org.otrub then
-			org.owner:Notify(table.Random(arteryMessages), true, "arteria", 0)
+			org.owner:Notify(arteryMessages[math.random(#arteryMessages)], true, "arteria", 0)
 		end
 		
 		hg.AddHarmToAttacker(dmgInfo, 15, "Carotid artery punctured harm")

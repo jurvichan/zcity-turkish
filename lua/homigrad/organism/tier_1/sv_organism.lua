@@ -273,26 +273,26 @@ function META2:IsStimulated()
 end
 
 local numerical = {
-	"One.",
-	"Two.",
-	"Three.",
-	"Four.",
-	"Five.",
-	"Six.",
-	"Seven.",
-	"Eight.",
-	"Nine.",
-	"Ten.",
-	"Eleven.",
-	"Twelve.",
-	"Thirteen.",
-	"Fourteen.",
-	"Fifteen.",
-	"Sixteen.",
-	"Seventeen.",
-	"Eighteen.",
-	"Nineteen.",
-	"Twenty."
+	hg.LPhrase("organism.berserk_1"),
+	hg.LPhrase("organism.berserk_2"),
+	hg.LPhrase("organism.berserk_3"),
+	hg.LPhrase("organism.berserk_4"),
+	hg.LPhrase("organism.berserk_5"),
+	hg.LPhrase("organism.berserk_6"),
+	hg.LPhrase("organism.berserk_7"),
+	hg.LPhrase("organism.berserk_8"),
+	hg.LPhrase("organism.berserk_9"),
+	hg.LPhrase("organism.berserk_10"),
+	hg.LPhrase("organism.berserk_11"),
+	hg.LPhrase("organism.berserk_12"),
+	hg.LPhrase("organism.berserk_13"),
+	hg.LPhrase("organism.berserk_14"),
+	hg.LPhrase("organism.berserk_15"),
+	hg.LPhrase("organism.berserk_16"),
+	hg.LPhrase("organism.berserk_17"),
+	hg.LPhrase("organism.berserk_18"),
+	hg.LPhrase("organism.berserk_19"),
+	hg.LPhrase("organism.berserk_20")
 }
 
 hook.Add("HomigradDamage", "Berserk", function(ply, dmgInfo, hitgroup, ent)
@@ -309,7 +309,8 @@ hook.Add("HomigradDamage", "Berserk", function(ply, dmgInfo, hitgroup, ent)
 	timer.Simple(0, function()
 		if IsValid(attacker) and attacker:IsBerserk() and IsValid(victim) and not victim:Alive() then
 			attacker.BerserkKills = (attacker.BerserkKills or 0) + 1
-			attacker:NotifyBerserk(numerical[attacker.BerserkKills] or (attacker.BerserkKills .. "."))
+			local phrase = numerical[attacker.BerserkKills]
+			attacker:NotifyBerserk(phrase or (attacker.BerserkKills .. "."))
 
 			attacker.organism.berserk = attacker.organism.berserk + 0.5
 		end
@@ -401,7 +402,7 @@ hook.Add("Org Think", "Main", function(owner, org, timeValue)
 		owner.lastBerserkLaughSoundCD = CurTime() + 5
 
 		timer.Create("hg_berserk_activate_" .. owner:EntIndex(), 3.95, 1, function()
-			if not IsValid(owner) or owner.organism ~= org or not org.berserkActive then return end
+			if not IsValid(owner) or owner.organism != org or not org.berserkActive then return end
 			org.berserkActive2 = true
 		end)
 	elseif org.berserk <= 0 then
@@ -751,17 +752,17 @@ hook.Add("HG_OnOtrub", "fearful", function( plya )// ЧЕ
 end)
 
 local unlucky_dislocations = {
-	"Why can't I fix this goddamn dislocation...",
-	"Please... why is it so hard.",
-	"Just go back in place already...",
-	"This is irritating",
-	"I should try again",
+	hg.LPhrase("organism.dislocation_failed_1"),
+	hg.LPhrase("organism.dislocation_failed_2"),
+	hg.LPhrase("organism.dislocation_failed_3"),
+	hg.LPhrase("organism.dislocation_failed_4"),
+	hg.LPhrase("organism.dislocation_failed_5"),
 }
 
 local finally_fixed = {
-	"Finally.",
-	"That was harder than I thought",
-	"One dislocation away.",
+	hg.LPhrase("organism.dislocation_fixed_1"),
+	hg.LPhrase("organism.dislocation_fixed_2"),
+	hg.LPhrase("organism.dislocation_fixed_3"),
 }
 
 local function fixlimb(org, key, fixer)
@@ -808,8 +809,8 @@ concommand.Add("hg_fixdislocation", function(ply, cmd, args)
 
 	local limb = tonumber(args[1])
 	local target = tonumber(args[2] or "0")
-	if limb ~= 1 and limb ~= 2 and limb ~= 3 then return end
-	if target ~= 0 and target ~= 1 then return end
+	if limb != 1 and limb != 2 and limb != 3 then return end
+	if target != 0 and target != 1 then return end
 	if target == 1 then
 		local trace = hg.eyeTrace(fixer)
 		ply = trace and trace.Entity
