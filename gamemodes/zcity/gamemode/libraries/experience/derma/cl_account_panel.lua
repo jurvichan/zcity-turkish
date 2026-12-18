@@ -7,11 +7,9 @@ end
 local PANEL = {}
 
 local Statics = {
-    {"Kills", "Kills"},
-    {"Suicides", "Suicides"},
-    {"Deaths", "Deaths"},
-    --{"Victories being a traitor", "zb_hmcd_t_wins"},
-   -- {"Neutralizings a traitor", "zb_hmcd_ino_t_kills"}
+    {"Kills", "gm-core.exp_kills"},
+    {"Suicides", "gm-core.exp_suicides"},
+    {"Deaths", "gm-core.exp_deaths"},
 }
 
 function PANEL:Init()
@@ -20,6 +18,7 @@ function PANEL:Init()
     
     self.MainInfo = vgui.Create("ZB_ExpPanel",self)
     local MInfo = self.MainInfo
+    MInfo.accountView = true
     MInfo:Dock(LEFT)
     MInfo:SetSize(self:GetWide()*0.35,self:GetTall())
 
@@ -31,38 +30,46 @@ function PANEL:Init()
     self.StatPanel = panel1
     function panel1:Paint() end
 
-    SInfo:AddSheet( GL("gm-core.exp_statistics", "Statistics"), panel1, "icon16/chart_bar.png" )
+    local sheet = SInfo:AddSheet(GL("gm-core.exp_statistics", "Statistics"), panel1, "icon16/chart_bar.png")
+    self.statLabels = {}
+    local margin = math.max(3, ScreenScale(2))
+    for i in ipairs(Statics) do
+        local label = vgui.Create("DLabel", panel1)
+        self.statLabels[i] = label
+        label:Dock(TOP)
+        label:DockMargin(margin, margin, margin, margin)
+        label:SetFont("ZB_InterfaceMedium")
+        label:SetWrap(true)
+        label:SetAutoStretchVertical(true)
+    end
+    zb.BindMenuLanguage(self, function(panel)
+        sheet.Tab:SetText(GL("gm-core.exp_statistics", "Statistics"))
+        sheet.Tab:InvalidateLayout(true)
+        SInfo:InvalidateLayout()
+        panel:RefreshStats()
+    end)
+end
 
-    --local panel1 = vgui.Create( "DPanel", SInfo )
-    --function panel1:Paint() end
-    --SInfo:AddSheet( "Achievements", panel1, "icon16/award_star_silver_3.png" )
+function PANEL:RefreshStats()
+    for i, stat in ipairs(Statics) do
+        local label = self.statLabels[i]
+        label:SetText(GL(stat[2], stat[1]) .. ": " .. (label.value or 0))
+    end
 end
 
 function PANEL:SetPlayer(ply)
     self.MainInfo:SetPlayer(ply)
-    self.MainInfo.PlyLabel:SetText( ply:Nick() )
-
-    for i,stats in pairs(Statics) do
-        self.StatPanel[i] = vgui.Create("DLabel",self.StatPanel)
-        local Stat = self.StatPanel[i]
-        Stat:SetText( GL("gm-core.exp_"..string.lower(stats[2]), stats[1])..": "..ply:GetStatVal(stats[2], 0) )
-        Stat:Dock(TOP)
-        Stat:DockMargin(5,5,5,5)
-        Stat:SetSize(0,self:GetTall()*0.05)
-        Stat:SetFont("ZB_InterfaceMedium")
+    for i, stat in ipairs(Statics) do
+        self.statLabels[i].value = ply:GetStatVal(stat[1], 0)
     end
+    self:RefreshStats()
 end
 
 function PANEL:Udpate(ply)
-    for i,stats in pairs(Statics) do
-        self.StatPanel[i] = self.StatPanel[i] or vgui.Create("DLabel",self.StatPanel)
-        local Stat = self.StatPanel[i]
-        Stat:SetText( stats[1]..": "..(ply.SvDB and ply.SvDB[ stats[2] ] or 0) )
-        Stat:Dock(TOP)
-        Stat:DockMargin(5,5,5,5)
-        Stat:SetSize(0,self:GetTall()*0.05)
-        Stat:SetFont("ZB_InterfaceMedium")
+    for i, stat in ipairs(Statics) do
+        self.statLabels[i].value = ply.SvDB and ply.SvDB[stat[1]] or 0
     end
+    self:RefreshStats()
 end
 
 local gradient_d = Material("vgui/gradient-d")

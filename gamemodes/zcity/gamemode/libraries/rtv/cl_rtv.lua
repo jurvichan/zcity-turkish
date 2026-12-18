@@ -14,7 +14,6 @@ local rtvEnded = false
 local VoteCD = 0
 
 -- RTV CL Functions
-local BlurBackground = hg.BlurBackground
 
 function zb.RTVMenu()
     system.FlashWindow()
@@ -29,30 +28,30 @@ function zb.RTVMenu()
     RTVMenu:MakePopup()
     RTVMenu:SetKeyboardInputEnabled(false)
 
-    local MAPSPanel = vgui.Create("DPanel", RTVMenu)
+    local gap = math.max(4, ScreenScale(3))
+    local MAPSPanel = vgui.Create("DScrollPanel", RTVMenu)
     MAPSPanel:Dock(FILL)
-    MAPSPanel:DockMargin(5, ScrH() * 0.04, 5, ScrH() * 0.01)
-    function MAPSPanel.Paint() end
+    local randomButton
+    surface.SetFont("ZB_ScrappersMedium")
+    local _, rowHeight = surface.GetTextSize("Ğş")
 
     for k, v in ipairs(maps) do
         local MapButton = vgui.Create("ZB_RTVButton", MAPSPanel)
         MapButton:Dock(TOP)
-        MapButton:DockMargin(0, 5, 0, 0)
-        MapButton:SetSize(0, ScrH() * 0.06)
+        MapButton:DockMargin(0, gap / 2, 0, 0)
+        MapButton:SetTall(math.max(rowHeight + gap, ScrH() * 0.06))
         
         if v == "random" then
-            MapButton:SetText(GL("gm-core.rtv_random", "Random Map"))
+            randomButton = MapButton
             MapButton.Map = "random"
             MapButton.MapIcon = Material("icon64/random.png")
             if MapButton.MapIcon:IsError() then
                 MapButton.MapIcon = Material("icon64/tool.png")
             end
         else
-            local txt = v
-            txt = string.Explode("_", txt)
-            table.remove(txt, 1)
-            txt[1] = string.upper(string.Left(txt[1], 1)) .. string.sub(txt[1], 2)
-            MapButton:SetText(table.concat(txt, " "))
+            local name = v:match("^[^_]+_(.+)$") or v
+            name = name:gsub("_", " "):gsub("^[a-z]", string.upper)
+            MapButton:SetMapLabel(name)
             MapButton.Map = v
             MapButton.MapIcon = Material("maps/thumb/" .. MapButton.Map .. ".png")
             if MapButton.MapIcon:IsError() then
@@ -62,10 +61,9 @@ function zb.RTVMenu()
 
         function MapButton:Think()
             self.Votes = votes[self.Map] or 0
-            if self.Map ~= "random" and self.Map == winmap then 
-                self.Win = true 
-            else 
-                self.Win = false 
+            self.Win = self.Map ~= "random" and self.Map == winmap
+            if self.Win and not self.disabled and self.BipCD < CurTime() then
+                self:FlashWinner()
             end
         end
 
@@ -79,23 +77,28 @@ function zb.RTVMenu()
     end
 
     local button = vgui.Create("DButton", RTVMenu)
-    button:SetPos(ScrW() / 2.0 - ScreenScale(25), ScreenScale(5))
-    button:SetSize(ScreenScale(20), ScreenScale(10))
-    button:SetText("")
+    button:SetFont("ZB_InterfaceMedium")
+    button:SetTextColor(color_white)
+    zb.BindMenuLanguage(RTVMenu, function(self)
+        if IsValid(randomButton) then randomButton:SetMapLabel(GL("gm-core.rtv_random", "Random Map")) end
+        button:SetText(GL("gm-core.rtv_exit", "Exit"))
+        button:SizeToContentsX(gap * 2)
+        button:SizeToContentsY(gap)
+        surface.SetFont("ZB_InterfaceMediumLarge")
+        self.voteTitle = GL("gm-core.rtv_title", "Time to Rock The Vote")
+        local titleW, titleH = surface.GetTextSize(self.voteTitle)
+        local stacked = titleW + 2 * (button:GetWide() + 2 * gap) > self:GetWide()
+        local headerH = stacked and titleH + button:GetTall() + gap or math.max(titleH, button:GetTall())
+        self.titleY = gap + (stacked and titleH or headerH) / 2
+        button:SetPos(self:GetWide() - button:GetWide() - gap, gap + headerH - button:GetTall())
+        MAPSPanel:DockMargin(gap, headerH + 2 * gap, gap, gap)
+        self:InvalidateLayout()
+    end)
 
     function button:Paint(w, h)
-        BlurBackground(self)
-
+        hg.DrawBlur(self)
         surface.SetDrawColor(255, 0, 0, 128)
         surface.DrawOutlinedRect(0, 0, w, h, 2.5)
-
-        local x, y = w / 2, h / 2
-        local txt = GL("gm-core.rtv_exit", "Exit")
-        surface.SetFont("HomigradFont")
-        surface.SetTextColor(255, 255, 255, 255)
-        local tw, th = surface.GetTextSize(txt)
-        surface.SetTextPos(x - tw / 2, y - th / 2)
-        surface.DrawText(txt)
     end
 
     function button:DoClick()

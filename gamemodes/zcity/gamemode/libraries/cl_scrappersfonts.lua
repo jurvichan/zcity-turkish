@@ -32,7 +32,7 @@ surface.CreateFont("ZB_ScrappersLarge", {
 
 surface.CreateFont("ZB_ScrappersHumongous", {
     font = "Bahnschrift",
-    size = 255,
+    size = math.min(255, math.Round(255 * ScrH() / 1080)),
     extended = true,
     weight = 400,
     antialias = true

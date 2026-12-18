@@ -1,11 +1,6 @@
 --
 local PANEL = {}
 
-local blurMat = Material("pp/blurscreen")
-local Dynamic = 0
-
-BlurBackground = BlurBackground or hg.DrawBlur
-
 function PANEL:Init()
     self.Map = ""
     self.Votes = 0
@@ -15,6 +10,7 @@ function PANEL:Init()
     self.hovered = false
     self.alpha = 0
     self.setalpha = 0
+    self.fitLabel = zb.MenuTextFitter("ZB_ScrappersMedium")
     self:SetFont("ZB_ScrappersMedium")
 	self:SetPaintBackground(false)
 	self:SetContentAlignment(5)
@@ -25,6 +21,18 @@ function PANEL:Init()
 end
 
 
+function PANEL:SetMapLabel(name)
+    self.mapLabel = name
+    self:SetTooltip(name)
+    self:SetText(self.fitLabel(name, self:GetWide() - ScreenScale(6)))
+end
+
+function PANEL:OnSizeChanged(w)
+    if self.mapLabel then
+        self:SetText(self.fitLabel(self.mapLabel, w - ScreenScale(6)))
+    end
+end
+
 function PANEL:Paint(w, h)
     if self.disabled then return end
 
@@ -32,7 +40,7 @@ function PANEL:Paint(w, h)
     surface.SetMaterial(self.MapIcon)
     surface.DrawTexturedRect(0,-w/2,w+15,w+15)
 
-    BlurBackground(self)
+    hg.DrawBlur(self)
 
     surface.SetDrawColor(0, 0, 0, 50)
     surface.DrawRect(0, 0, w, h)
@@ -45,28 +53,25 @@ function PANEL:Paint(w, h)
 
     surface.DrawOutlinedRect(0, 0, w, h, ScreenScale(0.5))
 
-    self.lerp = Lerp( FrameTime() * 5, self.lerp, w * (self.Votes / player.GetCount()) )
+    self.lerp = Lerp( FrameTime() * 5, self.lerp, w * (self.Votes / math.max(1, player.GetCount())) )
 
     surface.SetDrawColor(169, 0, 0, 100)
     surface.DrawRect( 0, 0, self.lerp, h )
 
-    if self.Win and self.BipCD < CurTime() then
-        self.alpha = 255
-        surface.PlaySound("buttons/blip1.wav")
-        self.BipCD = CurTime() + 1
-        self:CreateAnimation(0.5, {
-            index = 1,
-            target = {
-                alpha = 0
-            },
-            easing = "inExpo",
-            bIgnoreConfig = true
-        })
-    end
-
     surface.SetDrawColor(239, 47, 47, self.alpha)
     surface.DrawRect(0, 0, w, h)
+end
 
+function PANEL:FlashWinner()
+    self.alpha = 255
+    surface.PlaySound("buttons/blip1.wav")
+    self.BipCD = CurTime() + 1
+    self:CreateAnimation(0.5, {
+        index = 1,
+        target = {alpha = 0},
+        easing = "inExpo",
+        bIgnoreConfig = true
+    })
 end
 
 function PANEL:OnCursorEntered()
