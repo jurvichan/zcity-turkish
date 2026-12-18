@@ -573,7 +573,6 @@ players : 1 humans, 0 bots (20 max)
 --\\ Can see or not
 	--local checkcd = 0
 	local ents_FindByClass = ents.FindByClass
-	local player_GetAll = player.GetAll
 	local render_GetViewSetup = render.GetViewSetup
 	LocalPlayerSeen = true
 	hg.seenents = {}
@@ -582,23 +581,79 @@ players : 1 humans, 0 bots (20 max)
 	local math_cos = math.cos
 	local math_rad = math.rad
 	local util_DistanceToLine = util.DistanceToLine
-	local table_Add = table.Add
+	local player_Iterator = player.Iterator
+
+	-- prop_ragdoll entities, kept up to date by OnEntityCreated/EntityRemoved instead of
+	-- calling ents.FindByClass every frame. Same set as ents.FindByClass("prop_ragdoll").
+	local ragdollList = {}
+	local ragdollKnown = {}
+
+	local function addRagdoll(rag)
+		if not IsValid(rag) or ragdollKnown[rag] or rag:GetClass() != "prop_ragdoll" then return end
+		ragdollKnown[rag] = true
+		ragdollList[#ragdollList + 1] = rag
+	end
+
+	-- ragdolls that existed before these hooks were added (lua refresh)
+	for _, rag in ipairs(ents_FindByClass("prop_ragdoll")) do
+		addRagdoll(rag)
+	end
+
+	hook.Add("OnEntityCreated", "hg-seenents-ragdolls", addRagdoll)
+
+	hook.Add("EntityRemoved", "hg-seenents-ragdolls", function(rag)
+		if not ragdollKnown[rag] then return end
+		ragdollKnown[rag] = nil
+
+		for i = #ragdollList, 1, -1 do
+			if ragdollList[i] == rag then
+				table.remove(ragdollList, i)
+			end
+		end
+	end)
+
+	-- reused every frame to avoid allocating new tables
+	local entities = {}
+	local entitiesCount = 0
+
+	local function clearList(tbl)
+		for i = #tbl, 1, -1 do
+			tbl[i] = nil
+		end
+	end
 
 	hook.Add("Think", "CanBeSeenOrNot", function()
 		--if checkcd > CurTime() then return end
 		--checkcd = CurTime() + 1
-		local entities = ents_FindByClass("prop_ragdoll")
-		table_Add(entities, player_GetAll())
+		local count = 0
 
-		local orgents = {}
+		for i = 1, #ragdollList do
+			local rag = ragdollList[i]
+			if IsValid(rag) then
+				count = count + 1
+				entities[count] = rag
+			end
+		end
+
+		for _, ply in player_Iterator() do
+			count = count + 1
+			entities[count] = ply
+		end
+
 		for ent in pairs(hg.organism_ents) do
 			if !IsValid(ent) then hg.organism_ents[ent] = nil continue end
 
-			table.insert(entities, ent)
+			count = count + 1
+			entities[count] = ent
 		end
 
-		hg.seenents = {}
-		hg.seenents2 = {}
+		for i = count + 1, entitiesCount do
+			entities[i] = nil
+		end
+		entitiesCount = count
+
+		clearList(hg.seenents)
+		clearList(hg.seenents2)
 
 		if g_VR and g_VR.active then return end
 
