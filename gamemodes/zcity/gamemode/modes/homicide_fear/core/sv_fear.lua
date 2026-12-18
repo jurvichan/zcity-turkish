@@ -53,7 +53,7 @@ function MODE:RandomStuff()
 		local snd = math.random(2) == 1 and "cry2.wav" or "cry1.wav"
 		if crysound then return end
 		local tbl = ents.FindByClass("func_door_rotating")
-		table.Add(ents.FindByClass("prop_door_rotating"))
+		table.Add(tbl, ents.FindByClass("prop_door_rotating"))
 		
 		local door
 		for i, ent in RandomPairs(tbl) do
@@ -64,30 +64,36 @@ function MODE:RandomStuff()
 			end
 		end
 
-		local pos = door:GetPos() + door:GetAngles():Right() * 1
+		if not IsValid(door) then return end
 		crysound = CreateSound(door, snd)
+		if not crysound then return end
 		crysound:Play()
 
-		hook.Add("PlayerUse", "dooruse"..door:EntIndex(), function(ply, ent)
-			if ent == door then
-				crysound:Stop()
-				crysound = nil
-			end
-
-			hook.Remove("PlayerUse", "dooruse"..ent:EntIndex())
+		local hookName = "dooruse"..door:EntIndex()
+		hook.Add("PlayerUse", hookName, function(ply, ent)
+			if ent ~= door and IsValid(door) then return end
+			if crysound then crysound:Stop() end
+			crysound = nil
+			hook.Remove("PlayerUse", hookName)
+			hooks[hookName] = nil
 		end)
 
-		hooks[#hooks + 1] = "dooruse"..door:EntIndex()
+		hooks[hookName] = true
 
 		return
 	end
 end
 
-hook.Add("PostCleanupMap", "removehooksass", function()
-	for i, hooka in ipairs(hooks) do
-		hook.Remove("PlayerUse", hooka)
+local function clearDoorSounds()
+	for hookName in pairs(hooks) do
+		hook.Remove("PlayerUse", hookName)
 	end
-end)
+	table.Empty(hooks)
+	if crysound then crysound:Stop() end
+	crysound = nil
+end
+
+hook.Add("PostCleanupMap", "removehooksass", clearDoorSounds)
 
 local modes = {
 	"soe2",
@@ -236,6 +242,7 @@ function MODE:ShouldRoundEnd()
 end
 
 function MODE:EndRound()
+	clearDoorSounds()
 	for userID in pairs(MODE.StartedEvents) do
 		MODE:StopEvent(userID)
 	end
