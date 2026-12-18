@@ -702,7 +702,9 @@ if SERVER then
 	end)
 else
 	net.Receive("resettinnitus", function(len, ply)
-		local ply = net.ReadPlayer() or ply
+		net.ReadPlayer() -- still read so the message format is unchanged, but always reset the local player
+		ply = LocalPlayer()
+		if not IsValid(ply) then return end
 		ply.TinnitusFactor = 0
 	end)
 
