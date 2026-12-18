@@ -54,7 +54,7 @@ function VirusModule.UpdateVirusStage(ply)
             ply.organism.internalBleed = 10 
             ply.organism.otrub = true
             timer.Simple(math.random(10, 20), function()
-                if IsValid(ply) then
+                if IsValid(ply) and ply:Alive() and ply.Virus == virus and ply.organism then
                     ply.organism.otrub = false
                 end
             end)
@@ -80,6 +80,7 @@ function VirusModule.ApplyVirusEffects(ply)
     if virus.Stage >= 2 then
         if CurTime() >= virus.NextHPDamageTime then
             ply:TakeDamage(2, ply, ply)
+            if not IsValid(ply) or not ply:Alive() or ply.Virus ~= virus then return end
             virus.NextHPDamageTime = CurTime() + 5
         end
         ply.organism.lungsL[1] = math.min(ply.organism.lungsL[1] + virus.LungDamage, 1)
@@ -94,7 +95,7 @@ function VirusModule.ApplyVirusEffects(ply)
     if virus.OxygenIssues and CurTime() >= virus.NextOxygenIssueTime then
         ply.organism.o2[1] = math.max(ply.organism.o2[1] - 20, 5)
         timer.Simple(5, function()
-            if IsValid(ply) then
+            if IsValid(ply) and ply:Alive() and ply.Virus == virus and ply.organism then
                 ply.organism.o2[1] = math.min(ply.organism.o2[1] + 20, 30)
                 virus.NextOxygenIssueTime = CurTime() + math.random(10, 15)
             end
@@ -108,7 +109,7 @@ function VirusModule.ApplyVirusEffects(ply)
     if virus.Convulsions and math.random(1, 100) <= 5 then
         ply.organism.otrub = true
         timer.Simple(math.random(10, 20), function()
-            if IsValid(ply) then
+            if IsValid(ply) and ply:Alive() and ply.Virus == virus and ply.organism then
                 ply.organism.otrub = false
             end
         end)
@@ -170,7 +171,8 @@ hook.Add("PlayerDeath", "VirusReset", function(ply)
     --print(ply:Nick() .. " has died and the virus has been reset.")
 end)
 
-hook.Add("Org Clear", "VirusClear", function(ply)
+hook.Add("Org Clear", "VirusClear", function(org)
+    local ply = org.owner
     if IsValid(ply) and ply:IsPlayer() then
         ply.Virus = nil
     end
