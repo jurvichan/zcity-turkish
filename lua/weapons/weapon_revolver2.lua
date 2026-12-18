@@ -279,9 +279,11 @@ end
 
 if SERVER then
 	concommand.Add("hg_insertbullet",function( ply, cmd, args )
+		if not IsValid(ply) or not ply:Alive() then return end
 		local val = tonumber(args[1])
 		local wep = ply:GetActiveWeapon() 
-		if not IsValid(wep) then return end
+		if not IsValid(wep) or not wep.Drum then return end
+		if not val or val ~= math.floor(val) or wep.Drum[val] == nil then return end
 		local primaryammo = wep:GetPrimaryAmmoType()
 		local primaryammocount = ply:GetAmmoCount(primaryammo)
 

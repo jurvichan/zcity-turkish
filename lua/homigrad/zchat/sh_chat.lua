@@ -220,8 +220,22 @@ else
 	util.AddNetworkString("zChatGlobalMessage")
 	util.AddNetworkString("zChatTyping")
 
+	-- zChatMessage replaces the engine "say" path, so its flood protection does not apply: rate limit here.
+	-- hg.NetGuard (adminsystem/sh_01_netguard.lua) is a token bucket: `burst` calls at once, one more every `interval` s.
+	local function ChatAllow(ply, key, interval, burst)
+		if not IsValid(ply) then return false end
+
+		local NG = hg.NetGuard
+		if NG and NG.Allow then return NG.Allow(ply, key, interval, burst) end
+
+		return true
+	end
+
 	net.Receive("zChatMessage", function(len, ply)
+		if not ChatAllow(ply, "zChatMessage", 0.5, 3) then return end
+
 		local text = net.ReadString()
+		if string.Trim(text) == "" then return end
 
 		local maxLen = maxLength:GetInt()
 
@@ -277,7 +291,15 @@ else
 	end)
 
 	net.Receive("zChatTyping", function(len, ply)
-		ply:SetNetVar("bIsTyping", net.ReadBool())
+		if not IsValid(ply) then return end
+
+		local typing = net.ReadBool()
+		if (ply:GetNetVar("bIsTyping") or false) == typing then return end
+
+		-- only starting to type is limited, so a "stopped typing" message is never dropped
+		if typing and not ChatAllow(ply, "zChatTyping", 0.2, 2) then return end
+
+		ply:SetNetVar("bIsTyping", typing)
 	end)
 
 	local META = FindMetaTable("Player")

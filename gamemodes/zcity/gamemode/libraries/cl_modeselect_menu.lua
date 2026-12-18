@@ -64,9 +64,17 @@ if CLIENT then
         net.SendToServer()
     end)
 
+    -- name comes from the server in English; nameKey lets the client translate it (custom modes keep their own name)
+    local function ModeDisplayName(mode)
+        if mode.nameKey and hg and hg.L then
+            local txt = hg.L(mode.nameKey)
+            if txt ~= mode.nameKey then return txt .. (mode.nameSuffix or "") end
+        end
+        return mode.name
+    end
     local function GetModeName(key)
         for _, mode in ipairs(zb.availableModes) do
-            if mode.key == key then return mode.name end
+            if mode.key == key then return ModeDisplayName(mode) end
         end
         return key
     end
@@ -218,7 +226,7 @@ if CLIENT then
             surface.SetDrawColor(forced and COL_ORANGE or COL_ROWBAR)
             surface.DrawRect(0, h - 3, w, 3)
             draw.RoundedBox(0, 16, h / 2 - 4, 8, 8, statusCol)
-            draw.SimpleText(mode.name, "ZB_QM_Item", 34, h / 2 - 8, COL_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            draw.SimpleText(ModeDisplayName(mode), "ZB_QM_Item", 34, h / 2 - 8, COL_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
             --draw.SimpleText(forced and "proverka" or statusText, "ZB_QM_Small", 34, h / 2 + 11, forced and COL_ORANGE or COL_TEXT_DIM, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         end
         local toggle = CreateToggle(row,
@@ -507,7 +515,7 @@ if CLIENT then
             local filter = (IsValid(searchBar) and searchBar:GetValue() or ""):lower()
             for i, mode in SortedPairsByMemberValue(zb.availableModes, "canlaunch", true) do
                 if not LocalPlayer():IsSuperAdmin() and not allowedModes[mode.key] then continue end
-                if filter ~= "" and not string.find(mode.name:lower(), filter, 1, true) then continue end
+                if filter ~= "" and not string.find(ModeDisplayName(mode):lower(), filter, 1, true) then continue end
                 CreateAvailableRow(dscroll, mode, self)
             end
         end
