@@ -405,13 +405,17 @@ function hg.ExplodeHead(ent)
 	if ent:IsNPC() and ent.organism then ent.organism.shock = 100 end
 
 	timer.Simple(0, function()
+		if not IsValid(ent) then return end
 		local ent = ent:IsRagdoll() and ent or ent:GetNWEntity("RagdollDeath")
 		if not IsValid(ent) then return end
 		--[[if not isbool(ent) then
 			hook.Run("OnHeadExplode", ply, ent)
 		end]]
 
-		Gib_Input(ent, ent:LookupBone("ValveBiped.Bip01_Head1"))
+		local head = ent:LookupBone("ValveBiped.Bip01_Head1")
+		if not head then return end
+		Gib_Input(ent, head)
+		if not IsValid(ent) or not ent.organism or not IsValid(ent.organism.owner) then return end
 		
 		ent.organism.headamputated = true
 		ent.headexploded = true
@@ -776,6 +780,7 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 		ent.bloodamt2 = ent.bloodamt2 + 1
 
 		timer.Simple(0, function()
+			if not IsValid(ent) then return end
 			timer.Create("Blood_burst_input"..ent:EntIndex(), 0.02, 1, function()
 				if not IsValid(ent) then return end
 				net.Start("hg_bloodimpact")
@@ -953,10 +958,12 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 	local blast = dmgInfo:IsDamageType(DMG_BLAST)
 	
 	timer.Create("dmgstack"..org.entindex, !instant and 1 or 0, 1, function()
-		--if !IsValid(ply) then return end
-		
-		local rag = IsValid(ply) and (IsValid(ply:GetNWEntity("RagdollDeath", ply.FakeRagdoll)) and ply:GetNWEntity("RagdollDeath", ply.FakeRagdoll)) or ent:IsRagdoll() and ent or ent:IsNPC() and ent
-		local org = rag and rag.organism or ent.organism
+		local rag = IsValid(ply) and ply:GetNWEntity("RagdollDeath", ply.FakeRagdoll)
+		if not IsValid(rag) then
+			if not IsValid(ent) then return end
+			rag = (ent:IsRagdoll() or ent:IsNPC()) and ent
+		end
+		local org = rag and rag.organism or (IsValid(ent) and ent.organism)
 
 		timer.Simple(0.01, function()
 			if !org then return end
@@ -1010,7 +1017,7 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 			end
 			
 			if IsValid(rag) then
-				if !rag.bloodsquirted and !rag.headexploded and (hitgroup == HITGROUP_HEAD) and (bit.band(dmgtype, DMG_BULLET + DMG_BUCKSHOT) > 0) and math.random(4) == 1 and org.pulse > 30 then
+				if mat and !rag.bloodsquirted and !rag.headexploded and (hitgroup == HITGROUP_HEAD) and (bit.band(dmgtype, DMG_BULLET + DMG_BUCKSHOT) > 0) and math.random(4) == 1 and org.pulse > 30 then
 					rag.bloodsquirted = true
 
 					net.Start("bloodsquirt")
@@ -1542,25 +1549,31 @@ local function velocityDamage(ent, data)
 end
 
 function hg.BreakNeck(ent)
-	if !IsValid(ent) then return end
+	if not IsValid(ent) or not ent.organism then return end
 
 	local ply = ent:IsRagdoll() and hg.RagdollOwner(ent) or ent
-	if ply:Alive() then ply:Kill() end
+	if ply:IsPlayer() and ply:Alive() then ply:Kill() end
+	if not IsValid(ent) or not ent.organism then return end
 
 	ent.organism.spine3 = 1
 	ent:EmitSound("neck_snap_01.wav", 60, 100, 1, CHAN_AUTO)
 	
 	timer.Simple(0.1, function()
+		if not IsValid(ent) then return end
 		local ent = ent:IsRagdoll() and ent or ent:GetNWEntity("RagdollDeath")
 
 		if IsValid(ent) then
-			ent:RemoveInternalConstraint(ent:TranslateBoneToPhysBone(ent:LookupBone("ValveBiped.Bip01_Head1")))
-
-			local spine = ent:TranslateBoneToPhysBone(ent:LookupBone("ValveBiped.Bip01_Spine2"))
-			local head = ent:TranslateBoneToPhysBone(ent:LookupBone("ValveBiped.Bip01_Head1"))
+			local spineBone = ent:LookupBone("ValveBiped.Bip01_Spine2")
+			local headBone = ent:LookupBone("ValveBiped.Bip01_Head1")
+			if not spineBone or not headBone then return end
+			local spine = ent:TranslateBoneToPhysBone(spineBone)
+			local head = ent:TranslateBoneToPhysBone(headBone)
+			if spine < 0 or head < 0 then return end
 
 			local pspine = ent:GetPhysicsObjectNum(spine)
 			local phead = ent:GetPhysicsObjectNum(head)
+			if not IsValid(pspine) or not IsValid(phead) then return end
+			ent:RemoveInternalConstraint(head)
 
 			local lpos, lang = WorldToLocal(phead:GetPos() + phead:GetAngles():Forward() * -2 + phead:GetAngles():Up() * -1.5, angle_zero, pspine:GetPos(), pspine:GetAngles())
 			
