@@ -430,6 +430,7 @@ if CLIENT then
 	
 	concommand.Add("hg_drop_equipment", function(ply, cmd, args)
 		local att = args[1]
+		if not att then return end
 		net.Start("hg_drop_equipment")
 		net.WriteString(att)
 		net.SendToServer()
@@ -559,12 +560,8 @@ if CLIENT then
 				if !hg.armorNames[v] and isnumber(k) then continue end
 				//if hg.armor[v][k].nodrop then continue end
 				local but = vgui.Create("DButton")
-				local prefix = string.find(k, "_")
-				if prefix then
-					k = string.sub(k, prefix + 1)
-				end
-
-				but:SetText( hg.armorNames[v] or string.NiceName(k) )
+				local item = isnumber(k) and v or k
+				but:SetText( hg.armorNames[v] or string.NiceName(string.sub(item, 4)) )
 				but:SetFont("ZCity_Tiny")
 				but:Dock( TOP )
 				but:DockMargin( 0, 0, 0, 5 )
@@ -583,7 +580,7 @@ if CLIENT then
 				if hg.armorIcons[v] then img:SetImage( hg.armorIcons[v] ) end
 	
 				but.DoClick = function()
-					dropArmor(isnumber(k) and v or k)
+					dropArmor(item)
 				end
 	
 				scroll:AddItem(but)
