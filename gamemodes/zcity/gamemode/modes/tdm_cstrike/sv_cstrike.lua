@@ -163,12 +163,14 @@ end)
 COMMANDS.nextcsround = {
 	function(ply, args)
 		if not ply:IsAdmin() then ply:ChatPrint(hg.L("modes-a.no_access")) return end
-		if string.lower(args[1]) == "bomb" then
+		if not args or not isstring(args[1]) then return end
+		local choice = string.lower(args[1])
+		if choice == "bomb" then
             zb.nextcsround = "bomb"
             PrintMessage(HUD_PRINTTALK, hg.L("modes-a.bomb_round"))
         end
 
-        if string.lower(args[1]) == "hostage" then
+        if choice == "hostage" then
             zb.nextcsround = "hostage"
             PrintMessage(HUD_PRINTTALK, hg.L("modes-a.hostage_round"))
         end
