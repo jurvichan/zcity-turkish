@@ -152,6 +152,11 @@ if CLIENT then
 		})
 	end
 
+	hook.Add("OnScreenSizeChanged", "ZChatFonts", function()
+		LoadFonts()
+		if IsValid(hg.chat) then hg.chat:ResizeChat() end
+	end)
+
 	cvars.AddChangeCallback("zchat_fontsize", function()
 		LoadFonts()
 		CreateChat()
