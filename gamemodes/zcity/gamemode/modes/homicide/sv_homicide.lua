@@ -1137,6 +1137,8 @@ function MODE.StartPlayersRoleSelection()
 end
 
 net.Receive("HMCD(StartPlayersRoleSelection)", function(len, ply)
+	if len ~= 0 or not IsValid(ply) or not ply:IsPlayer() then return end
+	if not MODE.RoleChooseRound or not ply.isTraitor or not ply.MainTraitor then return end
 	if(MODE.ChoosingPlayersList[ply])then
 		MODE.ChoosingPlayersList[ply] = nil
 
@@ -1153,7 +1155,7 @@ util.AddNetworkString("HMCD_RequestTraitorStatuses")
 
 
 function MODE:SendTraitorDeathState(traitor, is_alive)
-    if not traitor.CurAppearance then return end
+    if not traitor.CurAppearance or not isstring(traitor.CurAppearance.AName) then return end
     local name = traitor.CurAppearance.AName
     
 
@@ -1195,11 +1197,14 @@ hook.Add("PlayerCanPickupWeapon", "HMCD_TraitorRadioPickup", function( ply, weap
 end)
 
 net.Receive("HMCD_RequestTraitorStatuses", function(len, ply)
+    if len ~= 0 or not IsValid(ply) or not ply:IsPlayer() then return end
     if not ply.isTraitor or not ply.MainTraitor then return end
+    if (ply.nextHMCDStatus or 0) > CurTime() then return end
+    ply.nextHMCDStatus = CurTime() + 1
     
 
     for _, other_ply in player.Iterator() do
-        if other_ply.isTraitor and other_ply.CurAppearance then
+        if other_ply.isTraitor and other_ply.CurAppearance and isstring(other_ply.CurAppearance.AName) then
             local is_alive = other_ply:Alive() and (not other_ply.organism or not other_ply.organism.incapacitated)
             
             net.Start("HMCD_TraitorDeathState")
