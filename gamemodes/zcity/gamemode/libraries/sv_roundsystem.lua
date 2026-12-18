@@ -20,8 +20,19 @@ function zb:GetMode(round)
 	end
 end
 
+-- CurrentRound() is called from many hooks; scan for the changelevel trigger once per tick instead of on every call
+local changelevelTick, changelevelFound
+local function HasChangelevelTrigger()
+	local now = CurTime()
+	if changelevelTick ~= now then
+		changelevelTick = now
+		changelevelFound = IsValid(ents.FindByClass( "trigger_changelevel" )[1])
+	end
+	return changelevelFound
+end
+
 function CurrentRound()
-	if IsValid(ents.FindByClass( "trigger_changelevel" )[1]) then
+	if HasChangelevelTrigger() then
 		zb.nextround = "coop"
 		zb.CROUND = zb.CROUND or "coop"
 		return zb.modes["coop"]
@@ -39,7 +50,7 @@ function CurrentRound()
 end
 
 function NextRound(round)
-	if IsValid(ents.FindByClass( "trigger_changelevel" )[1]) then
+	if HasChangelevelTrigger() then
 		zb.nextround = "coop"
 	else
 		zb.nextround = round
@@ -112,7 +123,7 @@ function zb:ShouldRoundEnd()
 	local time = zb.ROUND_TIME
 	local shouldroundend = CurrentRound():ShouldRoundEnd()
 	if shouldroundend ~= false then
-		local boringround = (zb.ROUND_START + time) < CurTime()
+		local boringround = ((zb.ROUND_START or CurTime()) + time) < CurTime()
 
 		if boringround and CurrentRound().BoringRoundFunction then
 			PrintMessage(HUD_PRINTTALK, "Stopping round because it was TOO boring.")
@@ -251,7 +262,7 @@ hook.Add("InitPostEntity", "loadbigmap", function()
 	if filik then
 		local tbl = util.JSONToTable(filik)
 
-		if tbl[game.GetMap()] then
+		if istable(tbl) and tbl[game.GetMap()] then
 			ZBATTLE_BIGMAP = tbl[game.GetMap()]
 		end
 	end
@@ -260,13 +271,14 @@ end)
 COMMANDS.bigmap = {
 	function(ply, args)
 		if not ply:IsAdmin() then ply:ChatPrint("You don't have access") return end
+		if not tonumber(args[1]) then return end
 		ZBATTLE_BIGMAP = tonumber(args[1])
 		ply:ChatPrint("Distance for big map: " .. ZBATTLE_BIGMAP)
 		zb.RerollChances()
 
 		file.CreateDir("zbattle")
 
-		local tbl = util.JSONToTable(file.Read("zbattle/mapsizes.json", "DATA") or util.TableToJSON({[game.GetMap()] = ZBATTLE_BIGMAP}))
+		local tbl = util.JSONToTable(file.Read("zbattle/mapsizes.json", "DATA") or util.TableToJSON({[game.GetMap()] = ZBATTLE_BIGMAP})) or {}
 
 		tbl[game.GetMap()] = ZBATTLE_BIGMAP
 
@@ -379,6 +391,8 @@ function zb.WeightedChanceMode(modes_chances)
 		newchancestbl[name] = newchance
 		weight = weight + newchance * 100
 	end
+
+	if weight < 1 then return "hmcd" end
 
 	local random = math.random(weight)
 
