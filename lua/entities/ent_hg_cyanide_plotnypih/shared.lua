@@ -1,6 +1,6 @@
 ENT.Type = "anim"
 ENT.Base = "base_gmodentity"
-ENT.PrintName = "Chlorine Canister"
+ENT.PrintName = (hg and hg.L and hg.L("entities.chlorine")) or "Chlorine Canister"
 ENT.Category = "ZCity Other"
 ENT.Spawnable = true
 ENT.AdminOnly = true

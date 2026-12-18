@@ -2,7 +2,7 @@
 if SERVER then AddCSLuaFile() end
 ENT.Type = "anim"
 ENT.Base = "base_anim"
-ENT.PrintName = "Loot"
+ENT.PrintName = (hg and hg.L and hg.L("entities.loot")) or "Loot"
 ENT.IsLoot = true
 if SERVER then
 	ENT.ImpactSound = "Drywall.ImpactHard"

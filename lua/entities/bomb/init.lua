@@ -65,16 +65,16 @@ net.Receive("bomb_enter",function(len, ply)
 			local isSandbox = engine.ActiveGamemode() == "sandbox"
 			if isSandbox or BombInSite(ent:GetPos(), 1) or BombInSite(ent:GetPos(), 2) then
 				ent.code = txt
-				ply:ChatPrint("The bomb's code is: "..ent.code)
+				ply:ChatPrintL("entities.bomb_code", ent.code)
 				ent:ActivateBomb()
 			else
-				ply:ChatPrint("The bomb must be planted on site")
+				ply:ChatPrintL("entities.bomb_site")
 			end
 		else
 			if ent.code == txt then
 				ent:DisableBomb()
 				ent:SetNetVar("knowncode", "******")
-				ply:ChatPrint("The bomb has been disarmed.")
+				ply:ChatPrintL("entities.bomb_disarmed")
 			else
 				local bombtxt = ent.code
 				local knownnumbers = ent:GetNetVar("knowncode","******")
@@ -165,7 +165,7 @@ function ENT:Use(activator)
 	end
 	if self.active then
 		if activator:Team() == 0 then
-			activator:ChatPrint("The bomb's code is: "..self.code)
+			activator:ChatPrintL("entities.bomb_code", self.code)
 			return
 		end
 	end

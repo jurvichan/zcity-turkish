@@ -25,7 +25,7 @@ DEFINE_BASECLASS("ent_zcity_armor_base")
 local ENT = {}
 ENT.Type = "anim"
 ENT.Base = "ent_zcity_armor_base"
-ENT.PrintName = "SWAT Balistic Helmet"
+ENT.PrintName = (hg and hg.L and hg.L("entities.armor_helmet6")) or "SWAT Balistic Helmet"
 ENT.Category = "ZCity TestArmor"
 ENT.Spawnable = true
 ENT.Model = "models/monolithservers2/kerry/swat_hat.mdl"

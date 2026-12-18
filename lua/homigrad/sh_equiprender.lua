@@ -421,7 +421,7 @@ if CLIENT then
 	
 		if not organism.otrub and table.Count(tbl) > 0 then
 			hg.radialOptions = hg.radialOptions or {}
-			local newEntry = {equipmentMenu, "Drop Equipment"}
+			local newEntry = {equipmentMenu, hg.L("entities.drop_equipment")}
 			hg.radialOptions[#hg.radialOptions + 1] = newEntry
 		end
 	end)
@@ -531,8 +531,9 @@ if CLIENT then
 		lbl:Dock(BOTTOM)
 		lbl:DockMargin(10,0,0,10)
 
+		local dropHint = hg.L("entities.drop_equipment_hint")
 		lbl.Paint = function(self, w, h)
-			draw.SimpleText("LMB - Drop equipment", "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			draw.SimpleText(dropHint, "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 
 		local scroll = vgui.Create("DScrollPanel",frame)
@@ -567,7 +568,11 @@ if CLIENT then
 				//if hg.armor[v][k].nodrop then continue end
 				local but = vgui.Create("DButton")
 				local item = isnumber(k) and v or k
-				but:SetText( hg.armorNames[v] or string.NiceName(string.sub(item, 4)) )
+				local name = hg.armorNames[v]
+				if item == "hg_flashlight" then name = hg.L("entities.flashlight") end
+				if item == "hg_sling" then name = hg.L("entities.sling") end
+				if item == "hg_brassknuckles" then name = hg.L("entities.brass_knuckles") end
+				but:SetText(name or string.NiceName(item))
 				but:SetFont("ZCity_Tiny")
 				but:Dock( TOP )
 				but:DockMargin( 0, 0, 0, 5 )
@@ -611,7 +616,7 @@ if CLIENT then
 		if ply:Alive() and not organism.otrub then
 			local tbl = {function(mouseClick)
 				RunConsoleCommand("hg_enable_nvg")
-			end, ply:GetNWBool("NVG_Enabled", false) and "Disable NVG" or "Enable NVG"}
+			end, ply:GetNWBool("NVG_Enabled", false) and hg.L("entities.nvg_off") or hg.L("entities.nvg_on")}
 			hg.radialOptions[#hg.radialOptions + 1] = tbl
 		end
 	end)

@@ -1,5 +1,5 @@
 TOOL.Category = "ZBattle"
-TOOL.Name = "Point Editor"
+TOOL.Name = (hg and hg.L and hg.L("entities.point_editor")) or "Point Editor"
 
 TOOL.ClientConVar["point"] = ""
 
@@ -7,7 +7,7 @@ function TOOL:LeftClick(trace, attach)
 	local ply = self:GetOwner()
 	if not IsValid(ply) then return false end
 	if not ply:IsAdmin() then
-		ply:ChatPrint("You are a furry")
+		if SERVER then ply:ChatPrintL("entities.point_denied") end
 		return false
 	end
 
@@ -36,7 +36,7 @@ function TOOL:RightClick(trace)
 	local ply = self:GetOwner()
 	if not IsValid(ply) then return false end
 	if not ply:IsAdmin() then
-		ply:ChatPrint("You are a furry")
+		if SERVER then ply:ChatPrintL("entities.point_denied") end
 		return false
 	end
 
@@ -113,13 +113,13 @@ end
 
 function TOOL.BuildCPanel(CPanel)
 	CPanel:AddControl("Header", {
-		Description = "LMB to add point,\nRMB to remove nearest point" -- ура удобный инструмент я в шоке!!
+		Description = hg.L("entities.point_header") -- ура удобный инструмент я в шоке!!
 	})
 
 	local dlist = vgui.Create("DListView")
 	dlist:Dock(TOP)
 	dlist:SetTall(ScreenScale(100))
-	dlist:AddColumn("Point Name")
+	dlist:AddColumn(hg.L("entities.point_name"))
 
 	for k, _ in SortedPairs(zb.Points) do
 		dlist:AddLine(k)

@@ -291,7 +291,7 @@ elseif CLIENT then
 					function()
 						RunConsoleCommand("hg_takearrow")
 					end,
-					"Take "..(ent and ent.PrintName or "arrow").." from yourself"
+					hg.L("entities.take_arrow", ent and ent.PrintName or hg.L("entities.arrow"))
 				}
 				hg.radialOptions[#hg.radialOptions + 1] = tbl
 			end

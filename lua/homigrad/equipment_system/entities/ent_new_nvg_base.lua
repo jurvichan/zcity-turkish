@@ -25,7 +25,7 @@ DEFINE_BASECLASS("ent_zcity_armor_base")
 local ENT = {}
 ENT.Type = "anim"
 ENT.Base = "ent_zcity_armor_base"
-ENT.PrintName = "NVG GPNVG 18"
+ENT.PrintName = (hg and hg.L and hg.L("entities.armor_nightvision1")) or "NVG GPNVG 18"
 ENT.Category = "ZCity TestArmor"
 ENT.Spawnable = true
 ENT.Model = "models/arctic_nvgs/nvg_gpnvg.mdl"

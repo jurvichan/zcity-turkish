@@ -25,7 +25,7 @@ DEFINE_BASECLASS("ent_zcity_armor_base")
 local ENT = {}
 ENT.Type = "anim"
 ENT.Base = "ent_zcity_armor_base"
-ENT.PrintName = "HighCom Striker ACHHC IIIA helmet"
+ENT.PrintName = (hg and hg.L and hg.L("entities.armor_helmet5")) or "HighCom Striker ACHHC IIIA helmet"
 ENT.Category = "ZCity TestArmor"
 ENT.Spawnable = true
 ENT.Model = "models/eft_props/gear/helmets/helmet_achhc_b.mdl"

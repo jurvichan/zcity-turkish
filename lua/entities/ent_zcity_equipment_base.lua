@@ -358,13 +358,13 @@ end
                                 RunConsoleCommand("hg_drop_new_equipment", i)
                                 return 0
                             end,
-                            [2] = "Drop:" .. " " .. Equip.PrintName,
+                            [2] = hg.L("entities.drop_item", Equip.PrintName),
                         }
                     end
                 end
                 hg.CreateRadialMenu(commands)
                 return -1
-            end, "Drop\nEquipment"}
+            end, hg.L("entities.drop_equipment_radial")}
             hg.radialOptions[#hg.radialOptions + 1] = tbl
         end
     end)
