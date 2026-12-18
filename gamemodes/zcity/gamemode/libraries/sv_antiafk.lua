@@ -16,13 +16,21 @@ hook.Add("PlayerInitialSpawn", "ZB_AnitAfk", function(ply)
 end)
 
 
+local cvDev
+
 timer.Create("ZB_AntiAfkThink",10,0,function()
-    if GetConVar("zb_dev"):GetBool() then return end
+    cvDev = cvDev or GetConVar("zb_dev")
+    if cvDev and cvDev:GetBool() then return end
 
     for k,ply in player.Iterator() do
         if not IsValid(ply) or ply:IsBot() then continue end -- The silly, little, furry boy salat couldn't think to let the bots pass (BECAUSE MAYBE THEY GO INTO SPECTATORS AND BECAUSE OF THIS, WHEN I PLAY, I HAVE TO SPAWN ANOTHER ONE) -- Fuck you
-        
-        if ply:Alive() and not ply.organism.otrub then --дека по русски пиши ZZZZZZZZZZ
+
+        -- the organism / counters may not exist yet (late joiner, lua refresh); an error here would abort the loop for everyone
+        ply.afkTime = ply.afkTime or 0
+        ply.afkTime2 = ply.afkTime2 or 0
+        local otrub = ply.organism and ply.organism.otrub
+
+        if ply:Alive() and not otrub then --дека по русски пиши ZZZZZZZZZZ
           ply.afkTime = ply.afkTime + 10
         end
 
@@ -30,7 +38,7 @@ timer.Create("ZB_AntiAfkThink",10,0,function()
           ply.afkTime2 = ply.afkTime2 + 10
         end
 
-        if ply.organism.otrub then ply.afkTime = 0 end
+        if otrub then ply.afkTime = 0 end
         
         if ply.afkTime > AfkToSpectTime and ply:Team() ~= TEAM_SPECTATOR and ply:Alive() then
             if ply:Alive() then ply:Kill() end 
