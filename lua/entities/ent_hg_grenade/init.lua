@@ -385,23 +385,8 @@ function ENT:Explode()
 			self.ShrapnelDone = true
 		end)
 
-		coroutine.resume(co)
-
-		local index = self:EntIndex()
-
-		timer.Create("GrenadeCheck_" .. index, 0, 0, function()
-			if !IsValid(self) then
-				timer.Remove("GrenadeCheck_" .. index)
-			end
-
-			coroutine.resume(co)
-
-			if self.ShrapnelDone then
-				SafeRemoveEntity(self)
-				timer.Remove("GrenadeCheck_" .. index)
-			end
-		end)
-		if self.ExplodeAdd then
+		hg.RunShrapnel(self, co)
+		if IsValid(self) and self.ExplodeAdd then
 			self:ExplodeAdd()
 		end
 	end)
