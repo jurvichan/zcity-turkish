@@ -291,7 +291,7 @@ function MODE:RenderScreenspaceEffects()
 
 		local fade = math.min(time_diff / MODE.FadeScreenTime, 1)
 
-		surface.SetDrawColor(0, 0, 0, 255 * fade)
+		surface.SetDrawzb.ModeUI.LocationColor(fade)
 		surface.DrawRect(-1, -1, ScrW() + 1, ScrH() + 1 )
 	end
 end
@@ -310,7 +310,7 @@ function MODE:HUDPaint()
 	
 	fade = Lerp(FrameTime()*1, fade, math.Clamp(StartTime + 5 - CurTime(),-2,2))
 
-	draw.SimpleText(hg.L("modes-a.hm_title", hg.L(MODE.TypeNames[MODE.Type] or "modes-a.unknown_type")), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0,162,255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	draw.SimpleText(hg.L("modes-a.hm_title", hg.L(MODE.TypeNames[MODE.Type] or "modes-a.unknown_type")), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, zb.ModeUI.TitleColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
 	local objectives = MODE.TypeObjectives[MODE.Type]
 	local role = lply.isTraitor and objectives.traitor or lply.isGunner and objectives.gunner or objectives.innocent
@@ -405,14 +405,14 @@ function MODE:HUDPaint()
 
 	local ColorObj = role.color2 or objectives.innocent.color2 or color_white_faded
 	ColorObj.a = 255 * fade
-	draw.SimpleText( hg.L(Objective), "ZB_HomicideMedium", sw * 0.5, sh * 0.9, ColorObj, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	zb.ModeUI.DrawObjective(hg.L(Objective), ColorObj)
 
 	if hg.PluvTown.Active then
 		surface.SetMaterial(hg.PluvTown.PluvMadness)
 		surface.SetDrawColor(255, 255, 255, math.random(175, 255) * fade / 2)
 		surface.DrawTexturedRect(sw * 0.25, sh * 0.44 - ScreenScale(15), sw / 2, ScreenScale(30))
 
-		draw.SimpleText(hg.L("modes-a.pluvtown"), "ZB_ScrappersLarge", sw / 2, sh * 0.44 - ScreenScale(2), Color(0, 0, 0, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(hg.L("modes-a.pluvtown"), "ZB_ScrappersLarge", sw / 2, sh * 0.44 - ScreenScale(2), zb.ModeUI.LocationColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 end
 
@@ -529,8 +529,7 @@ CreateEndMenu = function(traitor)
 
 	local closebutton = vgui.Create("DButton", hmcdEndMenu)
 	closebutton:SetPos(5, 5)
-	closebutton:SetSize(ScrW() / 20, ScrH() / 30)
-	closebutton:SetText("")
+	zb.ModeUI.SetupClose(closebutton)
 
 	closebutton.DoClick = function()
 		if IsValid(hmcdEndMenu) then
@@ -539,23 +538,14 @@ CreateEndMenu = function(traitor)
 		end
 	end
 
-	closebutton.Paint = function(self,w,h)
-		surface.SetDrawColor(122, 122, 122, 255)
-		surface.DrawOutlinedRect(0, 0, w, h, 2.5)
-		surface.SetFont("ZB_InterfaceMedium")
-		surface.SetTextColor(col.r, col.g, col.b, col.a)
-		local closeText = hg.L("modes-a.close")
-		local lengthX, lengthY = surface.GetTextSize(closeText)
-		surface.SetTextPos(lengthX - lengthX / 1.1, 4)
-		surface.DrawText(closeText)
-	end
 
 	hmcdEndMenu.PaintOver = function(self,w,h)
 		surface.SetFont( "ZB_InterfaceMediumLarge" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
 		local heading = hg.L("modes-a.traitor_reveal", traitorName, traitorNick)
+		heading = zb.ModeUI.Fit(heading, "ZB_InterfaceMediumLarge", w - 2 * (closebutton:GetWide() + 12))
 		local lengthX, lengthY = surface.GetTextSize(heading)
-		surface.SetTextPos(w / 2 - lengthX / 2, 20)
+		surface.SetTextPos((w - lengthX) / 2, ScreenScale(7))
 		surface.DrawText(heading)
 	end
 
@@ -567,7 +557,7 @@ CreateEndMenu = function(traitor)
 	for i, info in ipairs(players) do
 		local but = vgui.Create("DButton",DScrollPanel)
 
-		but:SetSize(100,50)
+		but:SetTall(math.max(32, ScreenScale(17)))
 		but:Dock(TOP)
 		but:DockMargin( 8, 6, 8, -1 )
 		but:SetText("")
@@ -581,31 +571,8 @@ CreateEndMenu = function(traitor)
 			surface.SetDrawColor(col2.r, col2.g, col2.b, col2.a)
 			surface.DrawRect(0, h / 2, w, h / 2)
 
-			local col = info.col
-			surface.SetFont("ZB_InterfaceMediumLarge")
-			local lengthX, lengthY = surface.GetTextSize(name)
-
-			surface.SetTextColor(0, 0, 0, 255)
-			surface.SetTextPos(w / 2 + 1, h / 2 - lengthY / 2 + 1)
-			surface.DrawText(name)
-
-			surface.SetTextColor(col.r, col.g, col.b, col.a)
-			surface.SetTextPos(w / 2, h / 2 - lengthY / 2)
-			surface.DrawText(name)
-
-
-			local col = colSpect2
-			surface.SetFont("ZB_InterfaceMediumLarge")
-			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize(info.name)
-			surface.SetTextPos(15, h / 2 - lengthY / 2)
-			surface.DrawText(info.name .. ((!info.alive and hg.L("modes-a.died")) or (info.incapacitated and hg.L("modes-a.down")) or ""))
-
-			surface.SetFont("ZB_InterfaceMediumLarge")
-			surface.SetTextColor(col.r, col.g, col.b, col.a)
-			local lengthX, lengthY = surface.GetTextSize(info.frags)
-			surface.SetTextPos(w - lengthX -15,h/2 - lengthY/2)
-			surface.DrawText(info.frags)
+			local status = not info.alive and hg.L("modes-a.died") or (info.incapacitated and hg.L("modes-a.down") or "")
+			zb.ModeUI.DrawResult(self, w, h, info.name, status, name, info.col, info.frags)
 		end
 
 		function but:DoClick()

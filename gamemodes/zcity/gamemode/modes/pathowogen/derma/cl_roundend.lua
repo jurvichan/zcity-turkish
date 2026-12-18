@@ -120,17 +120,6 @@ local winColor = {
 	[3] = traitor
 }
 
-local function FitName(name, maxWidth)
-	name = utf8.force(name or "")
-	surface.SetFont("ZB_UWUEnd2")
-	if surface.GetTextSize(name) <= maxWidth then return name end
-	local n = utf8.len(name)
-	repeat
-		n = n - 1
-	until n <= 0 or surface.GetTextSize(utf8.sub(name, 1, n) .. "...") <= maxWidth
-	return utf8.sub(name, 1, n) .. "..."
-end
-
 function PANEL:RefreshResult()
 	self.result = hg.L(winText[self.winner])
 	surface.SetFont("ZB_UWUEnd4")
@@ -144,7 +133,7 @@ function PANEL:SetData(winner, data)
 	for _, v in SortedPairsByMemberValue(data, "role", false) do
 		self.data[#self.data + 1] = {
 			role = v.role, now = v.now,
-			beforeName = FitName(v.name, width), afterName = FitName(v.now.name, width)
+			beforeName = zb.ModeUI.Fit(v.name or "", "ZB_UWUEnd2", width), afterName = zb.ModeUI.Fit(v.now.name or "", "ZB_UWUEnd2", width)
 		}
 	end
 	self.winColor = winColor[winner] or color_white

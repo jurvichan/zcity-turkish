@@ -125,4 +125,7 @@ hg.Lang.Add("en", {
     ["ui-modes.cri_warning"] = "IMPORTANT!!! Do not leave the building under any circumstances, otherwise your skull will be shattered by a .338 caliber round. You have been warned.",
     ["ui-modes.cri_entry_help"] = "2. PLAYING AS THE %sENTRY TEAM%s\n\nWhile you are in spectators you have the opportunity to analyze the situation with your team and prepare in advance. You have the advantage of good equipment and powerful weapons. Your key to victory is teamwork: hold the formation together to clear every corner of the building. Don't forget about your six o'clock - the operator at the back of the stack should watch the team's rear to avoid ambushes.\n\nIf there are 20 players, a sixth operator will join your team - the sniper. His task is to watch the windows of the building and report all the activity he observes to you.",
     ["ui-modes.cri_more"] = "More content may be added later.",
+    ["ui-modes.gwars_groove"] = "Kill all groove mazafakas",
+    ["ui-modes.gwars_bloodz"] = "Kill all bloodz mazafakas",
+    ["ui-modes.gwars_swat"] = "%s time left before SWAT arrives!",
 })

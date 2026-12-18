@@ -125,4 +125,7 @@ hg.Lang.Add("tr", {
     ["ui-modes.cri_warning"] = "ÖNEMLİ!!! Ne olursa olsun binadan çıkma. Yoksa .338 kalibrelik bir mermi kafanı paramparça eder. Uyarmadı deme.",
     ["ui-modes.cri_entry_help"] = "2. %sMÜDAHALE EKİBİNDE%s OYNAMAK\n\nİzleyiciyken ekibinle durumu değerlendirip önceden hazırlık yapabilirsin. İyi ekipman ve güçlü silahlar senin avantajın. Zaferin anahtarı ekip çalışması. Düzeni bozmadan binanın her köşesini temizleyin. Arkanızı kollamayı unutmayın. Pusuya düşmemek için en arkadaki operatör ekibin gerisini gözetmeli.\n\n20 oyuncu varsa ekibinize altıncı bir operatör, keskin nişancı katılır. Görevi binanın pencerelerini gözetlemek ve gördüğü her hareketi size bildirmektir.",
     ["ui-modes.cri_more"] = "İleride yeni içerikler eklenebilir.",
+    ["ui-modes.gwars_groove"] = "Groove çetesindeki tüm pislikleri öldür.",
+    ["ui-modes.gwars_bloodz"] = "Bloodz çetesindeki tüm pislikleri öldür.",
+    ["ui-modes.gwars_swat"] = "SWAT ekibinin varışına %s kaldı!",
 })

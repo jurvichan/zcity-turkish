@@ -109,19 +109,9 @@ function zb.LayoutPathowogenDialogue(panel, message)
 	panel.currenttext = utf8.sub(panel.textread, 1, panel.textpos)
 	panel.text:SetText(panel.currenttext)
 
-	surface.SetFont("ZB_PathowogenDialogue")
-	local _, lineHeight = surface.GetTextSize("Ğy")
 	local width = panel:GetWide() * 0.7 - ScreenScale(3)
-	local lines, line = 1, ""
-	for word in panel.textread:gmatch("%S+") do
-		local nextLine = line == "" and word or line .. " " .. word
-		if surface.GetTextSize(nextLine) > width then
-			lines, line = lines + 1, word
-		else
-			line = nextLine
-		end
-	end
-	panel:SetTall(math.max(ScrH() * 0.12, ScreenScale(12) + lineHeight * lines))
+	local _, height = zb.ModeUI.Wrap(panel.textread, "ZB_PathowogenDialogue", width)
+	panel:SetTall(math.max(ScrH() * 0.12, ScreenScale(12) + height))
 	if IsValid(zb.FurBriefing) and panel:GetParent() == zb.FurBriefing and not panel.bClosing then
 		panel:Center()
 	end

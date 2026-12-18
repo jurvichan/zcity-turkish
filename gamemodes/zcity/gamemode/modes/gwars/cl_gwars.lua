@@ -44,13 +44,13 @@ end)
 
 local teams = {
 	[0] = {
-		objective = "Kill all groove mazafakas",
+		objective = "ui-modes.gwars_groove",
 		name = "a Bloodz Member",
 		color1 = Color(180, 0, 0),
 		color2 = Color(180, 0, 0)
 	},
 	[1] = {
-		objective = "Kill all bloodz mazafakas",
+		objective = "ui-modes.gwars_bloodz",
 		name = "a Groove Member",
 		color1 = Color(0, 180, 0),
 		color2 = Color(0, 180, 0)
@@ -60,7 +60,7 @@ local lerpsnd = 0.3
 function MODE:RenderScreenspaceEffects()
 	if zb.ROUND_START + 7.5 < CurTime() then return end
 	local fade = math.Clamp(zb.ROUND_START + 7.5 - CurTime(), 0, 1)
-	surface.SetDrawColor(0, 0, 0, 255 * fade)
+	surface.SetDrawzb.ModeUI.LocationColor(fade)
 	surface.DrawRect(-1, -1, ScrW() + 1, ScrH() + 1)
 end
 
@@ -79,17 +79,8 @@ function MODE:HUDPaint()
 	local timeBeforeSWAT = (zb.ROUND_START - CurTime() + 120)
 	if timeBeforeSWAT > 0 and zb.ROUND_START + 10.5 < CurTime() then
 		local time = string.FormattedTime(timeBeforeSWAT, "%02i:%02i:%02i")
-		local text = "00:00:00"
-		surface.SetFont("timer_Font2")
-		surface.SetDrawColor(255, 255, 255, 255)
-		local w, h = surface.GetTextSize(text)
-		local w2, h2 = surface.GetTextSize(ML("modes-b.gwars_swat_w", "11:11:11 time left before SWAT arrives!"))
-		surface.SetTextPos(sw * 0.5 - w2 / 2, sh * 0.05)
-		surface.DrawText(time)
-		surface.SetTextPos(sw * 0.5 - w2 / 2 + w, sh * 0.05)
-		surface.DrawText(ML("modes-b.gwars_swat", "time left before SWAT arrives!"))
-		//draw.SimpleText(" left before SWAT arrives!", "timer_Font2", sw * 0.432, sh * 0.05, Color(255, 255, 255, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-		//draw.SimpleText(time, "timer_Font2", sw * 0.36, sh * 0.05, Color(255, 255, 255, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+		local text = hg.L("ui-modes.gwars_swat", time)
+		draw.SimpleText(text, "timer_Font2", sw * 0.5, sh * 0.05, color_white, TEXT_ALIGN_CENTER)
 	end
 
 	if zb.ROUND_START + 8 < CurTime() then
@@ -139,22 +130,22 @@ function MODE:HUDPaint()
 	zb.RemoveFade()
 	local fade = math.Clamp(zb.ROUND_START + 8 - CurTime(), 0, 1)
 	local team_ = lply:Team()
-	draw.SimpleText(ML("modes-b.gwars_title", "ZBattle | Gang Wars"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0, 162, 255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	draw.SimpleText(ML("modes-b.gwars_title", "ZBattle | Gang Wars"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, zb.ModeUI.TitleColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	local Rolename = ML("modes-b.gwars_role_" .. team_, teams[team_].name)
 	local ColorRole = teams[team_].color1
 	ColorRole.a = 255 * fade
 	draw.SimpleText(ML("modes-b.gwars_you_are", "You are %s", Rolename), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-	local Objective = teams[team_].objective
+	local Objective = hg.L(teams[team_].objective)
 	local ColorObj = teams[team_].color2
 	ColorObj.a = 255 * fade
-	draw.SimpleText(Objective, "ZB_HomicideMedium", sw * 0.5, sh * 0.9, ColorObj, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	zb.ModeUI.DrawObjective(Objective, ColorObj)
 
 	if hg.PluvTown.Active then
 		surface.SetMaterial(hg.PluvTown.PluvMadness)
 		surface.SetDrawColor(255, 255, 255, math.random(175, 255) * fade / 2)
 		surface.DrawTexturedRect(sw * 0.25, sh * 0.44 - ScreenScale(15), sw / 2, ScreenScale(30))
 
-		draw.SimpleText(ML("modes-b.gwars_pluvtown", "SOMEWHERE IN PLUVTOWN"), "ZB_ScrappersLarge", sw / 2, sh * 0.44 - ScreenScale(2), Color(0, 0, 0, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(ML("modes-b.gwars_pluvtown", "SOMEWHERE IN PLUVTOWN"), "ZB_ScrappersLarge", sw / 2, sh * 0.44 - ScreenScale(2), zb.ModeUI.LocationColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 end
 
@@ -202,8 +193,7 @@ CreateEndMenu = function()
 	hmcdEndMenu:ShowCloseButton(false)
 	local closebutton = vgui.Create("DButton", hmcdEndMenu)
 	closebutton:SetPos(5, 5)
-	closebutton:SetSize(ScrW() / 20, ScrH() / 30)
-	closebutton:SetText("")
+	zb.ModeUI.SetupClose(closebutton)
 	closebutton.DoClick = function()
 		if IsValid(hmcdEndMenu) then
 			hmcdEndMenu:Close()
@@ -211,15 +201,6 @@ CreateEndMenu = function()
 		end
 	end
 
-	closebutton.Paint = function(self, w, h)
-		surface.SetDrawColor(122, 122, 122, 255)
-		surface.DrawOutlinedRect(0, 0, w, h, 2.5)
-		surface.SetFont("ZB_InterfaceMedium")
-		surface.SetTextColor(col.r, col.g, col.b, col.a)
-		local lengthX, lengthY = surface.GetTextSize(ML("modes-b.end_close", "Close"))
-		surface.SetTextPos(lengthX - lengthX / 1.1, 4)
-		surface.DrawText(ML("modes-b.end_close", "Close"))
-	end
 
 	hmcdEndMenu.Paint = function(self, w, h)
 		BlurBackground(self)
@@ -245,37 +226,19 @@ CreateEndMenu = function()
 	for i, ply in player.Iterator() do
 		if ply:Team() == TEAM_SPECTATOR then continue end
 		local but = vgui.Create("DButton", DScrollPanel)
-		but:SetSize(100, 50)
+		but:SetTall(math.max(32, ScreenScale(17)))
 		but:Dock(TOP)
 		but:DockMargin(8, 6, 8, -1)
 		but:SetText("")
 		but.Paint = function(self, w, h)
+			if not IsValid(ply) then return end
 			local col1 = (ply:Alive() and colRed) or colGray
 			local col2 = (ply:Alive() and colRedUp) or colSpect1
 			surface.SetDrawColor(col1.r, col1.g, col1.b, col1.a)
 			surface.DrawRect(0, 0, w, h)
 			surface.SetDrawColor(col2.r, col2.g, col2.b, col2.a)
 			surface.DrawRect(0, h / 2, w, h / 2)
-			local col = ply:GetPlayerColor():ToColor()
-			surface.SetFont("ZB_InterfaceMediumLarge")
-			local lengthX, lengthY = surface.GetTextSize(ply:GetPlayerName() or ML("modes-b.end_quited", "He quited..."))
-			surface.SetTextColor(0, 0, 0, 255)
-			surface.SetTextPos(w / 2 + 1, h / 2 - lengthY / 2 + 1)
-			surface.DrawText(ply:GetPlayerName() or ML("modes-b.end_quited", "He quited..."))
-			surface.SetTextColor(col.r, col.g, col.b, col.a)
-			surface.SetTextPos(w / 2, h / 2 - lengthY / 2)
-			surface.DrawText(ply:GetPlayerName() or ML("modes-b.end_quited", "He quited..."))
-			local col = colSpect2
-			surface.SetFont("ZB_InterfaceMediumLarge")
-			surface.SetTextColor(col.r, col.g, col.b, col.a)
-			local lengthX, lengthY = surface.GetTextSize(ply:GetPlayerName() or ML("modes-b.end_quited", "He quited..."))
-			surface.SetTextPos(15, h / 2 - lengthY / 2)
-			surface.DrawText((ply:Name() .. (not ply:Alive() and ML("modes-b.end_died", " - died") or "")) or ML("modes-b.end_quited", "He quited..."))
-			surface.SetFont("ZB_InterfaceMediumLarge")
-			surface.SetTextColor(col.r, col.g, col.b, col.a)
-			local lengthX, lengthY = surface.GetTextSize(ply:Frags() or ML("modes-b.end_quited", "He quited..."))
-			surface.SetTextPos(w - lengthX - 15, h / 2 - lengthY / 2)
-			surface.DrawText(ply:Frags() or ML("modes-b.end_quited", "He quited..."))
+			zb.ModeUI.DrawPlayerResult(self, w, h, ply)
 		end
 
 		function but:DoClick()
