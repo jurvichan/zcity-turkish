@@ -505,6 +505,8 @@ function zb.GetModesInfo()
 				table.insert(modesInfo, {
 					key = name2,
 					name = (mode.PrintName or mode.name or name).."/"..name2,
+					nameKey = "gm-core.mode_"..name,
+					nameSuffix = "/"..name2,
 					description = mode.Description or "",
 					forBigMaps = mode.ForBigMaps or false,
 					canlaunch = (mode:CanLaunch() and 1 or 0)
@@ -514,6 +516,7 @@ function zb.GetModesInfo()
 			table.insert(modesInfo, {
 				key = name,
 				name = mode.PrintName or mode.name or name,
+				nameKey = "gm-core.mode_"..name,
 				description = mode.Description or "",
 				forBigMaps = mode.ForBigMaps or false,
 				canlaunch = (mode:CanLaunch() and 1 or 0)
