@@ -57,7 +57,9 @@ hook.Add("Org Think", "Headcrab",function(owner, org, timeValue)
 		local ent = hg.GetCurrentCharacter(owner) or owner
 		local mul = ((org.headcrabon + 60) - CurTime()) / 60
 		if mul > 0 then
-			ent:GetPhysicsObjectNum(math.random(ent:GetPhysicsObjectCount()) - 1):ApplyForceCenter(VectorRand(-750 * mul,750 * mul))
+			local count = ent:GetPhysicsObjectCount()
+			local phys = count > 0 and ent:GetPhysicsObjectNum(math.random(count) - 1)
+			if IsValid(phys) then phys:ApplyForceCenter(VectorRand(-750 * mul,750 * mul)) end
 		end
 	end
 

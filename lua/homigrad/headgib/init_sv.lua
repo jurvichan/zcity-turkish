@@ -7,9 +7,10 @@ local function removeBone(rag, bone, phys_bone, nohuys)
 	if !nohuys then rag:ManipulateBoneScale(bone, vecZero) end
 	--rag:ManipulateBonePosition(bone,vecInf) -- Thanks Rama (only works on certain graphics cards!)
 
-	if rag.gibRemove[phys_bone] then return end
+	if not phys_bone or phys_bone < 0 or rag.gibRemove[phys_bone] then return end
 
 	local phys_obj = rag:GetPhysicsObjectNum(phys_bone)
+	if not IsValid(phys_obj) then return end
 	phys_obj:EnableCollisions(false)
 	phys_obj:SetMass(0.1)
 	--rag:RemoveInternalConstraint(phys_bone)
@@ -87,6 +88,7 @@ function SpawnMeatGore(mainent, pos, count, force, scale)
 	force = force or Vector(0,0,0)
 	for i = 1, (count or math.random(8, 10)) do
 		local ent = ents_Create("prop_physics")
+		if not IsValid(ent) then return end
 		ent:SetModel(meatModels[math.random(#meatModels)])
 		ent:SetSubMaterial(0, mat)
 		ent:SetPos(pos)
@@ -131,7 +133,7 @@ for _, snd in ipairs(sounds) do
 	util.PrecacheSound(snd)
 end
 function Gib_Input(rag, bone, force)
-	if not IsValid(rag) then return end
+	if not IsValid(rag) or not bone then return end
 	
 	local gibRemove = rag.gibRemove
 
@@ -140,9 +142,11 @@ function Gib_Input(rag, bone, force)
 		gibRemove = rag.gibRemove
 
 		gib_ragdols[rag] = true
+		rag:CallOnRemove("clear_gib_ragdoll", function(removed) gib_ragdols[removed] = nil end)
 	end
 
 	local phys_bone = rag:TranslateBoneToPhysBone(bone)
+	if not phys_bone or phys_bone < 0 then return end
 	local phys_obj = rag:GetPhysicsObjectNum(phys_bone)
 	
 	if (not gibRemove[phys_bone]) and (bone == rag:LookupBone("ValveBiped.Bip01_Head1")) then
@@ -155,30 +159,28 @@ function Gib_Input(rag, bone, force)
 		Gib_RemoveBone(rag, bone, phys_bone)
 		
 		--rag:ManipulateBoneScale(rag:LookupBone("ValveBiped.Bip01_Neck1"),vecZero)
-		rag:ManipulateBonePosition(rag:LookupBone("ValveBiped.Bip01_Neck1"),Vector(-1,0,0))
+		local neck = rag:LookupBone("ValveBiped.Bip01_Neck1")
+		if neck then rag:ManipulateBonePosition(neck, Vector(-1,0,0)) end
 
-		local ent = ents_Create("prop_dynamic")
-		ent:SetModel(headboom_mdl)
 		local att = rag:GetAttachment(3)
-		local pos, ang = LocalToWorld(ThatPlyIsFemale(rag) and headpos_female or headpos_male, headang, att.Pos, att.Ang)
-		ent:SetPos(pos)
-		ent:SetAngles(ang)
-		--ent:AddEffects(EF_FOLLOWBONE)
-		ent:SetParent(rag, 3)--rag:LookupBone("ValveBiped.Bip01_Head1"))
-		ent:Spawn()
-
-		SpawnMeatGore(ent, pos, nil, force) --модельки поменять и будет эпик
+		local ent = att and ents_Create("prop_dynamic")
+		if IsValid(ent) then
+			ent:SetModel(headboom_mdl)
+			local pos, ang = LocalToWorld(ThatPlyIsFemale(rag) and headpos_female or headpos_male, headang, att.Pos, att.Ang)
+			ent:SetPos(pos)
+			ent:SetAngles(ang)
+			ent:SetParent(rag, 3)
+			ent:Spawn()
+			SpawnMeatGore(ent, pos, nil, force)
+		end
 
 		local armors = rag:GetNetVar("Armor",{})
-
-		if armors["head"] and !hg.armor["head"][armors["head"]].nodrop then
-			local ent = hg.DropArmorForce(rag, armors["head"])
-			ent:SetPos(phys_obj:GetPos())
-		end
-		
-		if armors["face"] and !hg.armor["face"][armors["face"]].nodrop then
-			local ent = hg.DropArmorForce(rag, armors["face"])
-			ent:SetPos(phys_obj:GetPos())
+		for _, slot in ipairs({"head", "face"}) do
+			local armor = armors[slot] and hg.armor[slot][armors[slot]]
+			if armor and not armor.nodrop and rag.armors then
+				local dropped = hg.DropArmorForce(rag, armors[slot])
+				if IsValid(dropped) and IsValid(phys_obj) then dropped:SetPos(phys_obj:GetPos()) end
+			end
 		end
 
 		rag.noHead = true
@@ -189,7 +191,8 @@ function Gib_Input(rag, bone, force)
 		net.WriteVector(force or vector_origin)
 		net.Broadcast()
 
-		hg.fountains[rag] = {bone = rag:LookupBone("ValveBiped.Bip01_Neck1"), lpos = ThatPlyIsFemale(rag) and Vector(4,0,0) or Vector(5,0,0),lang = Angle(0,0,0)}
+		if not neck then return end
+		hg.fountains[rag] = {bone = neck, lpos = ThatPlyIsFemale(rag) and Vector(4,0,0) or Vector(5,0,0),lang = Angle(0,0,0)}
 
 		rag:CallOnRemove("removefountain", function()
 			hg.fountains[rag] = nil
