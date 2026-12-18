@@ -602,19 +602,23 @@ net.Receive("defense_commander_purchase", function(len, ply)
     end
     
     local items = net.ReadTable()
-    if not items or #items > 20 then return end 
+    if not istable(items) or #items > 20 then return end 
     local totalCost = 0
     local itemEntities = {}
     local specialItems = {}
+    local refundableCost = 0
     
     
     for _, item in pairs(items) do
-        if not item or not item.entity then continue end
+        if not istable(item) or not isstring(item.entity) then continue end
         
         local foundItem = FindItemByEntity(item.entity)
         
         if foundItem then
-            local quantity = math.min(item.quantity or 1, 10) 
+            -- never trust the client quantity: negative/NaN/huge values would mint or duplicate points
+            local quantity = math.floor(tonumber(item.quantity) or 1)
+            if quantity ~= quantity or quantity < 1 then continue end
+            quantity = math.min(quantity, 10)
             local itemCost = foundItem.price * quantity
             totalCost = totalCost + itemCost
             
@@ -624,6 +628,7 @@ net.Receive("defense_commander_purchase", function(len, ply)
                     quantity = quantity
                 })
             else
+                refundableCost = refundableCost + itemCost
                 for i = 1, quantity do
                     table.insert(itemEntities, item.entity)
                 end
@@ -672,16 +677,7 @@ net.Receive("defense_commander_purchase", function(len, ply)
             local success = CreateFallingAirdrop(itemEntities, ply)
             
             if not success and IsValid(ply) then
-                local refundAmount = 0
-                
-                for _, item in pairs(items) do
-                    if not item.special then
-                        local foundItem = FindItemByEntity(item.entity)
-                        if foundItem then
-                            refundAmount = refundAmount + (foundItem.price * (item.quantity or 1))
-                        end
-                    end
-                end
+                local refundAmount = refundableCost
                 
                 if refundAmount > 0 and IsValid(ply) then
                     local newPoints = ply:GetNWInt("CommanderPoints", 0) + refundAmount
