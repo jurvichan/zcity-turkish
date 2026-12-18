@@ -71,7 +71,8 @@ hook.Add("PlayerPostThink", "HMCD_Professions_Abilities", function(ply)
 end)
 
 concommand.Add("hg_create_pipebomb", function(ply)
-	if ply:Alive() and not ply.organism.otrub and ply.Profession == "engineer" then
+	if not IsValid(ply) or not ply:IsPlayer() or not ply:Alive() then return end
+	if ply.organism and not ply.organism.otrub and ply.Profession == "engineer" then
 		local have_ammo
 		local have_nails
 
@@ -84,7 +85,8 @@ concommand.Add("hg_create_pipebomb", function(ply)
 			end
 
 			local tbl = hg.ammotypeshuy[name]
-			if tbl.BulletSettings and tbl.BulletSettings.Mass * amt > 50 then
+			local mass = tbl and tbl.BulletSettings and tbl.BulletSettings.Mass
+			if isnumber(mass) and mass * amt > 50 then
 				have_ammo = {name, amt}
 			end
 		end

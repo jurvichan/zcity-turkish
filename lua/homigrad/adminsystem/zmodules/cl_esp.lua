@@ -68,6 +68,23 @@ local weaponClasses = {
 	["gmod_camera"] = "Camera",
 }
 
+-- category label -> phrase key (SMG, RPG and LMG read the same in every language)
+local categoryKeys = {
+	["None"] = "admin.esp_none",
+	["Pistol"] = "admin.esp_pistol",
+	["Revolver"] = "admin.esp_revolver",
+	["Rifle"] = "admin.esp_rifle",
+	["Sniper"] = "admin.esp_sniper",
+	["Shotgun"] = "admin.esp_shotgun",
+	["Crossbow"] = "admin.esp_crossbow",
+	["Grenade"] = "admin.esp_grenade",
+	["Melee"] = "admin.esp_melee",
+	["Heavy"] = "admin.esp_heavy",
+	["Tool"] = "admin.esp_tool",
+	["Camera"] = "admin.esp_camera",
+	["Unknown"] = "admin.esp_unknown",
+}
+
 local function GetWeaponClass(wep)
 	if !IsValid(wep) then return "None" end
 	
@@ -249,10 +266,12 @@ function ESP:SetupHooks()
 			draw.SimpleTextOutlined(target:Nick(), "TargetIDSmall", sx, sy - 10, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, 1, color_black)
 			
 			local bottomY = y and (y + h + 5) or (sy + 50)
-			draw.SimpleTextOutlined(dist .. " m.", "TargetIDSmall", sx, bottomY, col_gray, TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP, 1, color_black)
+			draw.SimpleTextOutlined(hg.L("admin.esp_distance", dist), "TargetIDSmall", sx, bottomY, col_gray, TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP, 1, color_black)
 			
 			local wep = target:GetActiveWeapon()
 			local weaponClass = GetWeaponClass(wep)
+			local labelKey = categoryKeys[weaponClass]
+			if labelKey then weaponClass = hg.L(labelKey) end
 			draw.SimpleTextOutlined(weaponClass, "TargetIDSmall", sx, bottomY + 14, col_weapon, TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP, 1, color_black)
 		end
 	end)

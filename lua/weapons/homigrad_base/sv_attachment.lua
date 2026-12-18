@@ -114,14 +114,16 @@ function hg.AddAttachment(ply,wep,att)
 	end)
 end
 
+-- Returns true when the attachment was actually applied, so callers (shops) can avoid charging for a rejected one
 function hg.AddAttachmentForce(ply,wep,att)
-	if not IsValid(wep) or not wep.attachments or att == "" then return end
+	if not IsValid(wep) or not wep.attachments or att == "" then return false end
 	
 	if att and istable(att) then
+		local applied = false
 		for i,atta in pairs(att) do
-			hg.AddAttachmentForce(ply,wep,atta)
+			if hg.AddAttachmentForce(ply,wep,atta) then applied = true end
 		end
-		return
+		return applied
 	end
 
 	local placement = nil
@@ -130,34 +132,35 @@ function hg.AddAttachmentForce(ply,wep,att)
 		placement = tbl[att] and tbl[att][1] or placement
 	end
 
+	if not placement or not wep.attachments[placement] then return false end
+
 	if not wep.attachments[placement].noblock then
 		local restrictAtt = hg.attachments[placement][att].restrictatt
 		
 		for i,att in pairs(wep.attachments) do
-			if not att or not istable(att) or table.IsEmpty(att) or att[1] == "empty" then continue end
+			if not att or not istable(att) or table.IsEmpty(att) then continue end
+			if att[1] == "empty" then continue end
 		end
 	end
 
-	if not placement then return end
-
 	--if not wep.availableAttachments[placement] then return end
 	local i
-	if wep.availableAttachments[placement] then
+	if wep.availableAttachments and wep.availableAttachments[placement] then
 		for n, atta in pairs(wep.availableAttachments[placement]) do
 			i = istable(atta) and atta[1] == att and n or i
 		end
 	end
 	
 	--if not i then ply:ChatPrint("You cant place this attachment on this weapon.") return end
-	local mountType = wep.availableAttachments[placement] and wep.availableAttachments[placement]["mountType"]
+	local mountType = wep.availableAttachments and wep.availableAttachments[placement] and wep.availableAttachments[placement]["mountType"]
 	local mountType2 = hg.attachments[placement][att] and hg.attachments[placement][att].mountType
-	if not wep.availableAttachments[placement] then return end
+	if not wep.availableAttachments or not wep.availableAttachments[placement] then return false end
 	
-	if not wep.availableAttachments[placement][i] and not (mountType or mountType2) then return end
+	if not wep.availableAttachments[placement][i] and not (mountType or mountType2) then return false end
 	local mounts = istable(mountType) and table.HasValue(mountType, hg.attachments[placement][att].mountType) or mountType == mountType2
 	
 	if not mounts then
-		return
+		return false
 	end
 
 	wep.attachments[placement] = i and wep.availableAttachments[placement][i] or {att, {}}
@@ -166,6 +169,7 @@ function hg.AddAttachmentForce(ply,wep,att)
 			wep:SyncAtts()
 		end
 	end)
+	return true
 end
 
 net.Receive("ZB_AttachRemove", function(len, ply)

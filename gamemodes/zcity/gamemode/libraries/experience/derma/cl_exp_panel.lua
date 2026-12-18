@@ -19,15 +19,21 @@ local function RenderMedalBox(w,h)
     end
 end
 
+local function PrepareLabel(label)
+    label:SetContentAlignment(8)
+    label:SetFont("ZB_InterfaceMedium")
+    label:SetColor(color_white)
+    label:SetWrap(true)
+    label:SetAutoStretchVertical(true)
+    label:DockMargin(0, ScreenScale(2), 0, ScreenScale(2))
+end
+
 function PANEL:Init()
     self.Player = nil
 
     self.PlyLabel = vgui.Create( "DLabel", self )
     self.PlyLabel:Dock( TOP )
-    self.PlyLabel:SetContentAlignment(8)
-    self.PlyLabel:SetSize(0,50)
-    self.PlyLabel:SetFont( "ZB_InterfaceMedium" )
-    self.PlyLabel:SetColor(color_white)
+    PrepareLabel(self.PlyLabel)
 
     self.MedalPanel = vgui.Create( "DPanel", self )
     self.MedalPanel:Dock( FILL )
@@ -51,33 +57,37 @@ function PANEL:Init()
 
     self.ExpLabel = vgui.Create( "DLabel", self )
     self.ExpLabel:Dock( BOTTOM )
-    self.ExpLabel:SetContentAlignment(8)
-    self.ExpLabel:SetSize(0,50)
-    self.ExpLabel:SetFont( "ZB_InterfaceMedium" )
-    self.ExpLabel:SetColor(color_white)
+    PrepareLabel(self.ExpLabel)
+    zb.BindMenuLanguage(self, function(panel)
+        panel:RefreshLabels()
+    end)
 
 end
 
-function PANEL:SetPlayer( ply )
-    self.Player = ply
-    local Band, Medal = ply:GetAwards()
-    
-    self.MedalPanel.Band = Band
-    self.MedalPanel.Medal = Medal
-    self.PlyLabel:SetText( ply:Nick().."'s medal" )
-    self.ExpLabel:SetText( (ply.exp or 0).." XP ".. math.Round(ply.skill or 0,3) .. " Skill" )
-    local oldexp = 0
-    function self.ExpLabel:Think()
-        if ply.exp != oldexp then
-            local Band, Medal = ply:GetAwards()
+function PANEL:RefreshLabels()
+    local ply = self.Player
+    if not IsValid(ply) then return end
+    self.lastExp, self.lastSkill = ply.exp, ply.skill
+    local name = ply:Nick()
+    self.PlyLabel:SetText(self.accountView and name or hg.L("ui-menus.medal", name))
+    self.ExpLabel:SetText(hg.L("ui-menus.xp_skill", ply.exp or 0, math.Round(ply.skill or 0, 3)))
+end
 
-            self.Band = Band
-            self.Medal = Medal
-        end
-        self:SetText( (ply.exp or 0).." XP ".. math.Round(ply.skill or 0,3) .. " Skill" )
-        oldexp = ply.exp
+function PANEL:SetPlayer(ply)
+    self.Player = ply
+    self.MedalPanel.Band, self.MedalPanel.Medal = ply:GetAwards()
+    self:RefreshLabels()
+end
+
+function PANEL:Think()
+    local ply = self.Player
+    if not IsValid(ply) then return end
+    if self.lastExp ~= ply.exp then
+        self.MedalPanel.Band, self.MedalPanel.Medal = ply:GetAwards()
+    end
+    if self.lastExp ~= ply.exp or self.lastSkill ~= ply.skill then
+        self:RefreshLabels()
     end
 end
-
 
 vgui.Register( "ZB_ExpPanel", PANEL, "DPanel" )

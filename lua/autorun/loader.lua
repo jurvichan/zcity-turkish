@@ -6,7 +6,7 @@ hg.WorkshopBuild = false
 
 local hg_loadcontent = CreateConVar("hg_loadcontent", 1, {FCVAR_ARCHIVE, FCVAR_NOTIFY, FCVAR_REPLICATED}, "Toggle loading content to clients using 'resource.AddWorkshop' (need server restart to apply)")
 if SERVER and hg_loadcontent:GetBool() then
-	resource.AddWorkshop("3657897364") -- main content addon
+	resource.AddWorkshop("3657294321") -- main content addon (public Z-City Content; 3657897364 is not publicly downloadable)
 	resource.AddWorkshop("3257937532") -- distac content
 end
 -- if hg.GitHub_ReposOwner and hg.GitHub_ReposOwner != "" then

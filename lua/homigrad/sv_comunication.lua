@@ -5,6 +5,7 @@ local chat_dist_whisper = 100
 	util.AddNetworkString("ChatWhisper")
 	
 	net.Receive("ChatWhisper", function(len, ply)
+		if not IsValid(ply) then return end
 		ply.ChatWhisper = net.ReadBool()
 	end)
 --//
@@ -22,7 +23,11 @@ local function ChatLogic(output, input, isChat, teamonly, text)
 		chat_dist = chat_dist_whisper
 	end
 
-	if output:Alive() and input:Alive() and not output.organism.otrub and not input.organism.otrub and output.organism.o2[1] >= 15 and not output.organism.holdingbreath and input:TestPVS( output ) then
+	-- a player whose organism is not set up yet counts as conscious and breathing
+	local outOrg, inOrg = output.organism, input.organism
+	local outOk = not outOrg or (not outOrg.otrub and not outOrg.holdingbreath and (not outOrg.o2 or outOrg.o2[1] >= 15))
+	local inOk = not inOrg or not inOrg.otrub
+	if output:Alive() and input:Alive() and outOk and inOk and input:TestPVS( output ) then
 		if input:GetPos():Distance(output:GetPos()) < chat_dist and not teamonly then
 			return true, true
 		else
@@ -141,7 +146,7 @@ hook.Add("HG_PlayerSay", "furrifyPhraseOwO", function(ply, txt)
 end)
 
 hook.Add("HG_PlayerCanHearPlayersVoice","BrainDamage", function(listener, speaker)
-	if speaker.organism.brain > 0.05 then return false, false end
+	if speaker.organism and speaker.organism.brain and speaker.organism.brain > 0.05 then return false, false end
 end)
 
 local braindeadphrase_male = {

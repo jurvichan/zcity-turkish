@@ -397,7 +397,9 @@ if SERVER then
 	}
 
 	concommand.Add("hmcd_togglelaser", function(ply, cmd, args)
-		if not IsValid(ply) then return end
+		if not IsValid(ply) or not ply:Alive() then return end
+		if (ply.HGLaserNext or 0) > CurTime() then return end
+		ply.HGLaserNext = CurTime() + 0.2
 		local wep = ply:GetActiveWeapon()
 		if not IsValid(wep) or not wep.attachments then return end
 		if not wep:HasAttachment("underbarrel") then return end

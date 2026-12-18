@@ -53,7 +53,6 @@ net.Receive("open_guilt_menu", function()
 end)
 
 local colGray = Color(122,122,122,255)
-local BlurBackground = hg.BlurBackground
 
 local function harmdone(harm)
     if harm >= 9 then
@@ -117,24 +116,21 @@ OpenMenu = function(tbl)
     guiltMenu:MakePopup()
     guiltMenu:SetKeyboardInputEnabled(false)
 
+    local mg = ScreenScale(5)
     local button = vgui.Create("DButton", guiltMenu)
-    button:SetPos(sizeX - ScreenScale(25),ScreenScale(5))
-    button:SetSize(ScreenScale(20),ScreenScale(10))
-    button:SetText("")
+    button:SetFont("ZB_InterfaceMedium")
+    button:SetTextColor(color_white)
+    zb.BindMenuLanguage(button, function(self)
+        self:SetText(GL("gm-core.guilt_exit", "Exit"))
+        self:SizeToContentsX(mg)
+        self:SizeToContentsY(mg / 2)
+        self:SetPos(sizeX - self:GetWide() - 2 * mg, mg)
+    end)
 
     function button:Paint(w,h)
-        BlurBackground(self)
-
-        surface.SetDrawColor( 255, 0, 0, 128)
-        surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
-
-        local x, y = w / 2, h / 2
-        local txt = GL("gm-core.guilt_exit", "Exit")
-        surface.SetFont("HomigradFont")
-        surface.SetTextColor(255,255,255,255)
-        local w, h = surface.GetTextSize(txt)
-        surface.SetTextPos(x - w / 2, y - h / 2)
-        surface.DrawText(txt)
+        hg.DrawBlur(self)
+        surface.SetDrawColor(255, 0, 0, 128)
+        surface.DrawOutlinedRect(0, 0, w, h, 2.5)
     end
 
     function button:DoClick()
@@ -144,7 +140,7 @@ OpenMenu = function(tbl)
     end
 
 	function guiltMenu:Paint( w, h )
-		BlurBackground(self)
+		hg.DrawBlur(self)
 
 		surface.SetDrawColor( 255, 0, 0, 128)
         surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
@@ -156,30 +152,35 @@ OpenMenu = function(tbl)
         if harm <= 0.01 then continue end
 
         local but = vgui.Create("DButton", guiltMenu)
-		but:SetSize(sizeX / 2,ScreenScaleH(22))
-		but:Dock(TOP)
-        local mg = ScreenScale(5)
-		but:DockMargin(mg, first and ScreenScale(20) or mg / 2, mg, mg / 2)
+        but:Dock(TOP)
+        but:DockMargin(mg, first and (button:GetTall() + 2 * mg) or mg / 2, mg, mg / 2)
         first = false
-		but:SetText("")
-        but.ply = ply
-        but.name = ply:Name()
-        but.harm = harm
-        local txt = GL("gm-core.guilt_forgive", "Forgive %s? You will forgive him %s karma.", but.name, math.Round(but.harm,1))
-        local clr = 255
-        but.Paint = function(self,w,h)
-            BlurBackground(self)
-            clr = LerpFT(0.1, clr, self:IsHovered() and 0 or 255)
-            surface.SetDrawColor( 255, 0, 0, 128)
-            surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
+        but:SetText("")
+        local name = ply:Name()
+        local karma = math.Round(harm, 1)
+        local label = vgui.Create("DLabel", but)
+        label:Dock(TOP)
+        label:DockMargin(mg, mg / 2, mg, mg / 2)
+        label:SetMouseInputEnabled(false)
+        label:SetFont("ZB_InterfaceMedium")
+        label:SetWrap(true)
+        label:SetAutoStretchVertical(true)
+        function label:OnSizeChanged(w, h)
+            but:SetTall(math.max(ScreenScaleH(22), h + mg))
+        end
+        zb.BindMenuLanguage(label, function(self)
+            self:SetText(GL("gm-core.guilt_forgive", "Forgive %s? You will forgive him %s karma.", name, karma))
+        end)
 
-            local x, y = 0, h / 2
-            surface.SetFont("HomigradFont")
-            surface.SetTextColor(clr,255,clr,255)
-            local w, h = surface.GetTextSize(txt)
-            surface.SetTextPos(x + ScreenScale(5), y - h / 2)
-            surface.DrawText(txt)
-		end
+        local tint = Color(255, 255, 255)
+        but.Paint = function(self,w,h)
+            hg.DrawBlur(self)
+            tint.r = LerpFT(0.1, tint.r, self:IsHovered() and 0 or 255)
+            tint.b = tint.r
+            label:SetTextColor(tint)
+            surface.SetDrawColor(255, 0, 0, 128)
+            surface.DrawOutlinedRect(0, 0, w, h, 2.5)
+        end
 
 		function but:DoClick()
             net.Start("forgive_player")

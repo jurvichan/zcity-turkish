@@ -6,15 +6,15 @@ local function check(self, ent, ply)
     if ( ent:IsRagdoll() ) and pEnt and pEnt:IsPlayer() and pEnt:Alive() then return true end
 end
 properties.Add( "notify", {
-	MenuLabel = "Notify", -- Name to display on the context menu
+	MenuLabel = hg.L("admin.prop_notify"), LabelKey = "admin.prop_notify", -- Name to display on the context menu
 	Order = 1, -- The order to display this property relative to other properties
 	MenuIcon = "icon16/note_add.png", -- The icon to display next to the property
 
 	Filter = check,
 	Action = function( self, ent ) -- The action to perform upon using the property ( Clientside )
         Derma_StringRequest(
-            "Notify ".. ent:GetPlayerName(), 
-            "Write a message",
+            hg.L("admin.prop_notify_title", ent:GetPlayerName()), 
+            hg.L("admin.prop_notify_desc"),
             "",
             function(text) 
                 self:MsgStart()
@@ -39,15 +39,15 @@ properties.Add( "notify", {
 } )
 
 properties.Add( "givegun", {
-	MenuLabel = "Give", -- Name to display on the context menu
+	MenuLabel = hg.L("admin.prop_give"), LabelKey = "admin.prop_give", -- Name to display on the context menu
 	Order = 2, -- The order to display this property relative to other properties
 	MenuIcon = "icon16/gun.png", -- The icon to display next to the property
 
 	Filter = check,
 	Action = function( self, ent ) -- The action to perform upon using the property ( Clientside )
         Derma_StringRequest(
-            "Give ".. ent:GetPlayerName(), 
-            "Write a entity class name",
+            hg.L("admin.prop_give_title", ent:GetPlayerName()), 
+            hg.L("admin.prop_give_desc"),
             "",
             function(text) 
                 self:MsgStart()
@@ -73,22 +73,22 @@ properties.Add( "givegun", {
 } )
 
 properties.Add( "strip", {
-	MenuLabel = "Strip", -- Name to display on the context menu
+	MenuLabel = hg.L("admin.prop_strip"), LabelKey = "admin.prop_strip", -- Name to display on the context menu
 	Order = 3, -- The order to display this property relative to other properties
 	MenuIcon = "icon16/basket_delete.png", -- The icon to display next to the property
 
 	Filter = check,
 	Action = function( self, ent ) -- The action to perform upon using the property ( Clientside )
         Derma_Query(
-            "The player will be stripped down to only their fists.",
-            "Are you sure?",
-            "Yes",
+            hg.L("admin.prop_strip_confirm"),
+            hg.L("admin.confirm_title"),
+            hg.L("admin.yes"),
             function()
                 self:MsgStart()
                     net.WriteEntity( ent )
                 self:MsgEnd()
             end,
-        	"No"
+        	hg.L("admin.no")
         )
 
 	end,
@@ -105,22 +105,22 @@ properties.Add( "strip", {
 } )
 
 properties.Add( "fullstrip", {
-	MenuLabel = "Full Strip", -- Name to display on the context menu
+	MenuLabel = hg.L("admin.prop_fullstrip"), LabelKey = "admin.prop_fullstrip", -- Name to display on the context menu
 	Order = 4, -- The order to display this property relative to other properties
 	MenuIcon = "icon16/lorry_delete.png", -- The icon to display next to the property
 
 	Filter = check,
 	Action = function( self, ent ) -- The action to perform upon using the property ( Clientside )
         Derma_Query(
-            "All weapons, including fists, will be stripped.",
-            "Are you sure?",
-            "Yes",
+            hg.L("admin.prop_fullstrip_confirm"),
+            hg.L("admin.confirm_title"),
+            hg.L("admin.yes"),
             function()
                 self:MsgStart()
                     net.WriteEntity( ent )
                 self:MsgEnd()
             end,
-        	"No"
+        	hg.L("admin.no")
         )
 
 	end,
@@ -137,22 +137,22 @@ properties.Add( "fullstrip", {
 } )
 
 properties.Add( "reset_org", {
-	MenuLabel = "Reset organism", -- Name to display on the context menu
+	MenuLabel = hg.L("admin.prop_reset_org"), LabelKey = "admin.prop_reset_org", -- Name to display on the context menu
 	Order = 5, -- The order to display this property relative to other properties
 	MenuIcon = "icon16/heart_add.png", -- The icon to display next to the property
 
 	Filter = check,
 	Action = function( self, ent ) -- The action to perform upon using the property ( Clientside )
         Derma_Query(
-            "Organism will be new like a respawn",
-            "Are you sure?",
-            "Yes",
+            hg.L("admin.prop_reset_org_confirm"),
+            hg.L("admin.confirm_title"),
+            hg.L("admin.yes"),
             function()
                 self:MsgStart()
                     net.WriteEntity( ent )
                 self:MsgEnd()
             end,
-        	"No"
+        	hg.L("admin.no")
         )
 
 	end,
@@ -169,7 +169,7 @@ properties.Add( "reset_org", {
 } )
 
 properties.Add( "freeze", {
-	MenuLabel = "Freeze", -- Name to display on the context menu
+	MenuLabel = hg.L("admin.prop_freeze"), LabelKey = "admin.prop_freeze", -- Name to display on the context menu
 	Order = 6, -- The order to display this property relative to other properties
 	MenuIcon = "icon16/control_pause_blue.png", -- The icon to display next to the property
 
@@ -177,7 +177,7 @@ properties.Add( "freeze", {
         if not ply:ZCTools_GetAccess() then return false end 
 	    if ( !IsValid( ent ) ) then return false end
         local pEnt = hg.RagdollOwner( ent ) or ent
-        self.MenuLabel = pEnt:IsPlayer() and pEnt:IsFrozen() and "Unfreeze" or "Freeze"
+        self.MenuLabel = hg.L(pEnt:IsPlayer() and pEnt:IsFrozen() and "admin.prop_unfreeze" or "admin.prop_freeze")
         self.MenuIcon = pEnt:IsPlayer() and pEnt:IsFrozen() and "icon16/control_pause.png" or "icon16/control_pause_blue.png"
 	    if ( ent:IsPlayer() ) then return true end
         if ( ent:IsRagdoll() ) and pEnt and pEnt:IsPlayer() and pEnt:Alive() then return true end
@@ -200,7 +200,7 @@ properties.Add( "freeze", {
 } )
 
 properties.Add( "snatch", {
-	MenuLabel = "Snatch", -- Name to display on the context menu
+	MenuLabel = hg.L("admin.prop_snatch"), LabelKey = "admin.prop_snatch", -- Name to display on the context menu
 	Order = 7, -- The order to display this property relative to other properties
 	MenuIcon = "icon16/cross.png", -- The icon to display next to the property
 
@@ -211,15 +211,15 @@ properties.Add( "snatch", {
     end,
 	Action = function( self, ent ) -- The action to perform upon using the property ( Clientside )
         Derma_Query(
-            "If no players are around, he will simply disappear.",
-            "Are you sure?",
-            "Yes",
+            hg.L("admin.prop_snatch_confirm"),
+            hg.L("admin.confirm_title"),
+            hg.L("admin.yes"),
             function()
                 self:MsgStart()
                     net.WriteEntity( ent )
                 self:MsgEnd()
             end,
-        	"No"
+        	hg.L("admin.no")
         )
 
 	end,
@@ -238,7 +238,7 @@ properties.Add( "snatch", {
 } )
 
 properties.Add( "ragdollize", {
-	MenuLabel = "Stun/Get up", -- Name to display on the context menu
+	MenuLabel = hg.L("admin.prop_ragdollize"), LabelKey = "admin.prop_ragdollize", -- Name to display on the context menu
 	Order = 8, -- The order to display this property relative to other properties
 	MenuIcon = "icon16/anchor.png", -- The icon to display next to the property
 
@@ -265,7 +265,7 @@ properties.Add( "ragdollize", {
 } )
 
 properties.Add( "vomit", {
-	MenuLabel = "Make vomit", -- Name to display on the context menu
+	MenuLabel = hg.L("admin.prop_vomit"), LabelKey = "admin.prop_vomit", -- Name to display on the context menu
 	Order = 9, -- The order to display this property relative to other properties
 	MenuIcon = "pluv/pluv51.png", -- The icon to display next to the property
 
@@ -287,7 +287,7 @@ properties.Add( "vomit", {
 } )
 
 properties.Add( "lobotomize", {
-	MenuLabel = "Lobotomize", -- Name to display on the context menu
+	MenuLabel = hg.L("admin.prop_lobotomize"), LabelKey = "admin.prop_lobotomize", -- Name to display on the context menu
 	Order = 10, -- The order to display this property relative to other properties
 	MenuIcon = "pluv/pluv51.png", -- The icon to display next to the property
 
@@ -304,17 +304,17 @@ properties.Add( "lobotomize", {
         ent = hg.RagdollOwner(ent) or ent
         
         ent.organism.brain = ent.organism.brain + 0.05
-        ply:ChatPrint("Lobotomized brain to "..math.Round(ent.organism.brain * 100).."%")
+        ply:ChatPrintL("admin.lobotomized", math.Round(ent.organism.brain * 100))
         print(tostring(ply:Nick() or ply) .." has lobotomized ".. tostring(ent:Nick() or ent))
 
         if ent.organism.brain >= 0.25 and ent.organism.brain < 0.3 then
-            ply:ChatPrint("Consciousness loss on the next lobotomization!")
+            ply:ChatPrintL("admin.lobotomy_warning")
         end
     end 
 } )
 
 properties.Add("killsilent", {
-	MenuLabel = "Kill (Silent)",
+	MenuLabel = hg.L("admin.prop_killsilent"), LabelKey = "admin.prop_killsilent",
 	Order = 11,
 	MenuIcon = "icon16/cross.png",
 
@@ -335,7 +335,7 @@ properties.Add("killsilent", {
 })
 
 properties.Add("removeply", {
-	MenuLabel = "Remove",
+	MenuLabel = hg.L("admin.prop_remove"), LabelKey = "admin.prop_remove",
 	Order = 12,
 	MenuIcon = "icon16/cross.png",
 
@@ -357,7 +357,7 @@ properties.Add("removeply", {
 })
 
 properties.Add( "setplayerclass", {
-	MenuLabel = "Set player class", -- Name to display on the context menu
+	MenuLabel = hg.L("admin.prop_setclass"), LabelKey = "admin.prop_setclass", -- Name to display on the context menu
 	Order = 15, -- The order to display this property relative to other properties
 	MenuIcon = "vgui/entities/npc_nukude_proto_h", -- The icon to display next to the property
 
@@ -399,7 +399,7 @@ properties.Add( "setplayerclass", {
 } )
 
 properties.Add( "break_limb", {
-	MenuLabel = "Break Limb",
+	MenuLabel = hg.L("admin.prop_breaklimb"), LabelKey = "admin.prop_breaklimb",
 	Order = 13,
 	MenuIcon = "pluv/pluv51.png",
 
@@ -409,49 +409,49 @@ properties.Add( "break_limb", {
 
 		local submenu = option:AddSubMenu()
 
-		local neck = submenu:AddOption("Neck")
+		local neck = submenu:AddOption(hg.L("admin.limb_neck"))
 		neck:SetRadio(true)
 		neck:SetChecked(ent.organism.larm > 0)
 		neck:SetIsCheckable(true)
 		neck.OnChecked = function(s, checked) self:BreakLimb(ent, 0) end
 
-		local larm = submenu:AddOption("Left Arm")
+		local larm = submenu:AddOption(hg.L("admin.limb_larm"))
 		larm:SetRadio(true)
 		larm:SetChecked(ent.organism.larm > 0)
 		larm:SetIsCheckable(true)
 		larm.OnChecked = function(s, checked) self:BreakLimb(ent, 1) end
 
-		local rarm = submenu:AddOption("Right Arm")
+		local rarm = submenu:AddOption(hg.L("admin.limb_rarm"))
 		rarm:SetRadio(true)
 		rarm:SetChecked(ent.organism.rarm > 0)
 		rarm:SetIsCheckable(true)
 		rarm.OnChecked = function(s, checked) self:BreakLimb(ent, 2) end
 
-		local lleg = submenu:AddOption("Left Leg")
+		local lleg = submenu:AddOption(hg.L("admin.limb_lleg"))
 		lleg:SetRadio(true)
 		lleg:SetChecked(ent.organism.lleg > 0)
 		lleg:SetIsCheckable(true)
 		lleg.OnChecked = function(s, checked) self:BreakLimb(ent, 3) end
 
-		local rleg = submenu:AddOption("Right Leg")
+		local rleg = submenu:AddOption(hg.L("admin.limb_rleg"))
 		rleg:SetRadio(true)
 		rleg:SetChecked(ent.organism.rleg > 0)
 		rleg:SetIsCheckable(true)
 		rleg.OnChecked = function(s, checked) self:BreakLimb(ent, 4) end
 
-		local spine1 = submenu:AddOption("Spine 1")
+		local spine1 = submenu:AddOption(hg.L("admin.limb_spine1"))
 		spine1:SetRadio(true)
 		spine1:SetChecked(ent.organism.rleg > 0)
 		spine1:SetIsCheckable(true)
 		spine1.OnChecked = function(s, checked) self:BreakLimb(ent, 5) end
 
-		local spine2 = submenu:AddOption("Spine 2")
+		local spine2 = submenu:AddOption(hg.L("admin.limb_spine2"))
 		spine2:SetRadio(true)
 		spine2:SetChecked(ent.organism.rleg > 0)
 		spine2:SetIsCheckable(true)
 		spine2.OnChecked = function(s, checked) self:BreakLimb(ent, 6) end
 
-		local spine3 = submenu:AddOption("Spine 3")
+		local spine3 = submenu:AddOption(hg.L("admin.limb_spine3"))
 		spine3:SetRadio(true)
 		spine3:SetChecked(ent.organism.rleg > 0)
 		spine3:SetIsCheckable(true)
@@ -494,7 +494,7 @@ properties.Add( "break_limb", {
 } )
 
 properties.Add( "amputate_limb", {
-	MenuLabel = "Amputate Limb",
+	MenuLabel = hg.L("admin.prop_amputate"), LabelKey = "admin.prop_amputate",
 	Order = 14,
 	MenuIcon = "effects/arc9_eft/evil.png",
 
@@ -504,31 +504,31 @@ properties.Add( "amputate_limb", {
 
 		local submenu = option:AddSubMenu()
 
-		local head = submenu:AddOption("Head")
+		local head = submenu:AddOption(hg.L("admin.limb_head"))
 		head:SetRadio(true)
 		head:SetChecked(ent.organism.larm > 0)
 		head:SetIsCheckable(true)
 		head.OnChecked = function(s, checked) self:AmputateLimb(ent, 0) end
 
-		local larm = submenu:AddOption("Left Arm")
+		local larm = submenu:AddOption(hg.L("admin.limb_larm"))
 		larm:SetRadio(true)
 		larm:SetChecked(ent.organism.larm > 0)
 		larm:SetIsCheckable(true)
 		larm.OnChecked = function(s, checked) self:AmputateLimb(ent, 1) end
 
-		local rarm = submenu:AddOption("Right Arm")
+		local rarm = submenu:AddOption(hg.L("admin.limb_rarm"))
 		rarm:SetRadio(true)
 		rarm:SetChecked(ent.organism.rarm > 0)
 		rarm:SetIsCheckable(true)
 		rarm.OnChecked = function(s, checked) self:AmputateLimb(ent, 2) end
 
-		local lleg = submenu:AddOption("Left Leg")
+		local lleg = submenu:AddOption(hg.L("admin.limb_lleg"))
 		lleg:SetRadio(true)
 		lleg:SetChecked(ent.organism.lleg > 0)
 		lleg:SetIsCheckable(true)
 		lleg.OnChecked = function(s, checked) self:AmputateLimb(ent, 3) end
 
-		local rleg = submenu:AddOption("Right Leg")
+		local rleg = submenu:AddOption(hg.L("admin.limb_rleg"))
 		rleg:SetRadio(true)
 		rleg:SetChecked(ent.organism.rleg > 0)
 		rleg:SetIsCheckable(true)
@@ -574,7 +574,7 @@ local function doorCheck(self, ent, ply)
 end
 
 properties.Add( "door_toggle", {
-    MenuLabel = "Toggle Door",
+    MenuLabel = hg.L("admin.prop_door_toggle"), LabelKey = "admin.prop_door_toggle",
     Order = 7,
     MenuIcon = "icon16/door.png",
     Filter = doorCheck,
@@ -591,7 +591,7 @@ properties.Add( "door_toggle", {
 })
 
 properties.Add( "door_lock", {
-    MenuLabel = "Lock Door",
+    MenuLabel = hg.L("admin.prop_door_lock"), LabelKey = "admin.prop_door_lock",
     Order = 8,
     MenuIcon = "icon16/lock.png",
     Filter = doorCheck,
@@ -608,7 +608,7 @@ properties.Add( "door_lock", {
 })
 
 properties.Add( "door_unlock", {
-    MenuLabel = "Unlock Door",
+    MenuLabel = hg.L("admin.prop_door_unlock"), LabelKey = "admin.prop_door_unlock",
     Order = 9,
     MenuIcon = "icon16/lock_open.png",
     Filter = doorCheck,
@@ -694,7 +694,7 @@ end
 hg.RespawnIntoBody = Respawn
 
 properties.Add( "respawn_ply_in_rag", {
-	MenuLabel = "Respawn Player", -- Name to display on the context menu
+	MenuLabel = hg.L("admin.prop_respawn"), LabelKey = "admin.prop_respawn", -- Name to display on the context menu
 	Order = 1, -- The order to display this property relative to other properties
 	MenuIcon = "icon16/heart.png", -- The icon to display next to the property
 
@@ -722,12 +722,13 @@ properties.Add( "respawn_ply_in_rag", {
 		if ( !self:Filter( ent, ply ) ) then return end
         --ent = hg.RagdollOwner( ent ) or ent
         
+		if not IsValid(sPly) or not sPly:IsPlayer() then return end
 		Respawn(sPly,ent)
 	end 
 } )
 
 properties.Add( "respawn_lply_in_rag", {
-	MenuLabel = "Spawn Self", -- Name to display on the context menu
+	MenuLabel = hg.L("admin.prop_spawn_self"), LabelKey = "admin.prop_spawn_self", -- Name to display on the context menu
 	Order = 2, -- The order to display this property relative to other properties
 	MenuIcon = "icon16/heart.png", -- The icon to display next to the property
 
@@ -740,16 +741,16 @@ properties.Add( "respawn_lply_in_rag", {
 	Action = function( self, ent ) -- The action to perform upon using the property ( Clientside )
 
         Derma_Query(
-            "You will take over this body, and respawn as this character.",
-            "Are you sure?",
-            "Yes",
+            hg.L("admin.prop_spawn_self_confirm"),
+            hg.L("admin.confirm_title"),
+            hg.L("admin.yes"),
             function()
                 self:MsgStart()
                     net.WriteEntity( ent )
                     net.WriteEntity( LocalPlayer() )
                 self:MsgEnd()
             end,
-        	"No"
+        	hg.L("admin.no")
         )    
 	end,
 	Receive = function( self, length, ply ) -- The action to perform upon using the property ( Serverside )
@@ -759,12 +760,13 @@ properties.Add( "respawn_lply_in_rag", {
 		if ( !self:Filter( ent, ply ) ) then return end
         --ent = hg.RagdollOwner( ent ) or ent
         
+		if not IsValid(sPly) or not sPly:IsPlayer() then return end
 		Respawn(sPly,ent)
 	end 
 } )
 
 properties.Add( "respawn_ragply_in_rag", {
-	MenuLabel = "Spawn RagOwner", -- Name to display on the context menu
+	MenuLabel = hg.L("admin.prop_spawn_owner"), LabelKey = "admin.prop_spawn_owner", -- Name to display on the context menu
 	Order = 3, -- The order to display this property relative to other properties
 	MenuIcon = "icon16/heart.png", -- The icon to display next to the property
 
@@ -777,15 +779,15 @@ properties.Add( "respawn_ragply_in_rag", {
 	Action = function( self, ent ) -- The action to perform upon using the property ( Clientside )
 
         Derma_Query(
-            "The Player of this ragdoll will be respawned into his body",
-            "Are you sure?",
-            "Yes",
+            hg.L("admin.prop_spawn_owner_confirm"),
+            hg.L("admin.confirm_title"),
+            hg.L("admin.yes"),
             function()
                 self:MsgStart()
                     net.WriteEntity( ent )
                 self:MsgEnd()
             end,
-        	"No"
+        	hg.L("admin.no")
         )    
 	end,
 	Receive = function( self, length, ply ) -- The action to perform upon using the property ( Serverside )
@@ -796,9 +798,19 @@ properties.Add( "respawn_ragply_in_rag", {
         if not sPly then return end
         --ent = hg.RagdollOwner( ent ) or ent
         
+		if not IsValid(sPly) or not sPly:IsPlayer() then return end
 		Respawn(sPly,ent)
 	end 
 } )
 
 
 --hg.Fake(owner, body)
+
+-- labels are set when the file loads; refresh them when the player switches language
+if CLIENT then
+	hook.Add("HG_LanguageChanged", "HG_AdminTools_PropertyLabels", function()
+		for _, prop in pairs(properties.List) do
+			if prop.LabelKey then prop.MenuLabel = hg.L(prop.LabelKey) end
+		end
+	end)
+end
