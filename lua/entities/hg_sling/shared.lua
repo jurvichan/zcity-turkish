@@ -1,6 +1,6 @@
 ENT.Type = "anim"
 ENT.Base = "base_gmodentity"
-ENT.PrintName = "Weapon Sling"
+ENT.PrintName = (hg and hg.L and hg.L("entities.sling")) or "Weapon Sling"
 ENT.Spawnable = true
 ENT.Category = "ZCity Other"
 ENT.Model = "models/tourniquet/tourniquet.mdl"

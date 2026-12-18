@@ -233,6 +233,11 @@ CreateMenu = function(bomb)
 	end
 
 	bombMenu.Think = function()
+		if not IsValid(bomb) or not LocalPlayer():Alive() then
+			bombMenu:Remove()
+			bombMenu = nil
+			return
+		end
 		local view = render.GetViewSetup()
 		local dir = util.AimVector(view.angles,view.fov,gui.MouseX(),gui.MouseY(),ScrW(),ScrH())
 		dir = dir:Angle()
@@ -289,6 +294,7 @@ CreateMenu = function(bomb)
 		txt = ""
 	end
 
+	local clearText = hg.L("entities.bomb_clear")
 	clearbut.Paint = function(self,w,h)
 		surface.SetDrawColor( 0, 0, 0, 122)
         surface.DrawRect( 0, 0, w, h, 2.5 )
@@ -296,9 +302,9 @@ CreateMenu = function(bomb)
         surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
 		surface.SetFont( "ZCity_Fixed_Medium" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local lengthX, lengthY = surface.GetTextSize("Clear")
+		local lengthX, lengthY = surface.GetTextSize(clearText)
 		surface.SetTextPos( w / 2 - lengthX / 2, h / 2 - lengthY / 2)
-		surface.DrawText("Clear")
+		surface.DrawText(clearText)
 	end
 
 	local enterbut = vgui.Create("DButton",bombMenu)
@@ -317,7 +323,7 @@ CreateMenu = function(bomb)
 			bombMenu = nil
 		end
 		if #txt < 6 then
-			chat.AddText("The code must be of 6 numbers.")
+			chat.AddText(hg.L("entities.bomb_length"))
 			return 
 		end
 		surface.PlaySound("weapons/tfa_ins2_sr25_eft/m14_empty.wav")
@@ -326,6 +332,7 @@ CreateMenu = function(bomb)
 		net.SendToServer()
 	end
 
+	local enterText = hg.L("entities.bomb_enter")
 	enterbut.Paint = function(self,w,h)
 		surface.SetDrawColor( 0, 0, 0, 122)
         surface.DrawRect( 0, 0, w, h, 2.5 )
@@ -333,9 +340,9 @@ CreateMenu = function(bomb)
         surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
 		surface.SetFont( "ZCity_Fixed_Medium" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local lengthX, lengthY = surface.GetTextSize("Enter")
+		local lengthX, lengthY = surface.GetTextSize(enterText)
 		surface.SetTextPos( w / 2 - lengthX / 2, h / 2 - lengthY / 2)
-		surface.DrawText("Enter")
+		surface.DrawText(enterText)
 	end
 
 	return bombMenu

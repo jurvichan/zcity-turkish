@@ -1,6 +1,6 @@
 ENT.Type = "anim"
 ENT.Base = "base_gmodentity"
-ENT.PrintName = "Throwable base"
+ENT.PrintName = (hg and hg.L and hg.L("entities.throwable")) or "Throwable base"
 ENT.Spawnable = false
 ENT.WorldModel = "models/jaanus/shuriken_small.mdl"
 ENT.MaxSpeed = 1500

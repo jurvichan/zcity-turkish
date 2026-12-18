@@ -25,23 +25,30 @@ function hg.CanEquipArmorPiece(ply, equipment)
 	return not isRestricted
 end
 
+local dropCommands = {
+    hg_flashlight = "hg_dropflashlight",
+    hg_sling = "hg_dropsling",
+    hg_brassknuckles = "hg_dropkastet",
+}
+
 net.Receive("hg_drop_equipment", function(len, ply)
+    if not IsValid(ply) or not ply:IsPlayer() or not ply:Alive() then return end
+    if len < 16 or len > 65 * 8 or len % 8 ~= 0 then return end
+    if (ply.nextEquipmentDrop or 0) > CurTime() then return end
+    ply.nextEquipmentDrop = CurTime() + 0.1
+
     local equipment = net.ReadString()
-
-    if equipment == "hg_flashlight" then
-        ply:ConCommand("hg_dropflashlight")
+    if (#equipment + 1) * 8 ~= len or not equipment:match("^[%w_]+$") then return end
+    local command = dropCommands[equipment]
+    if command then
+        local inventory = ply:GetNetVar("Inventory")
+        if not inventory or not inventory.Weapons or not inventory.Weapons[equipment] then return end
+        if equipment ~= "hg_brassknuckles" and (not ply.organism or not ply.organism.canmove) then return end
+        ply:ConCommand(command)
+        return
     end
 
-    if equipment == "hg_sling" then
-        ply:ConCommand("hg_dropsling")
-    end
-
-    if equipment == "hg_brassknuckles" then
-        ply:ConCommand("hg_dropkastet")
-    end
-
-    if not ply.organism.canmove then return end
-
+    if not ply.organism or not ply.organism.canmove then return end
     hg.DropArmor(ply, equipment)
 end)
 
@@ -128,7 +135,7 @@ function hg.AddArmor(ply, equipment, ent)
 end
 
 function hg.DropArmorForce(ent, equipment)
-    if not table.HasValue(ent.armors, equipment) then return false end
+    if not IsValid(ent) or not istable(ent.armors) or not table.HasValue(ent.armors, equipment) then return false end
     local placement
     for plc, tbl in pairs(hg.armor) do
         placement = tbl[equipment] and tbl[equipment][1] or placement
@@ -141,7 +148,9 @@ function hg.DropArmorForce(ent, equipment)
     
     if hg.armor[placement][equipment] then
         local equipmentEnt = ents.Create("ent_armor_" .. equipment)
+        if not IsValid(equipmentEnt) then return false end
         equipmentEnt:Spawn()
+        if not IsValid(equipmentEnt) then return false end
         equipmentEnt:SetPos(ent:GetPos())
         equipmentEnt:SetAngles(ent:GetAngles())
 		equipmentEnt:ReciveData(ent,equipment)
@@ -168,21 +177,20 @@ function hg.DropArmorForce(ent, equipment)
 end
 
 function hg.DropArmor(ply, equipment)
-    if not table.HasValue(ply.armors, equipment) then return false end
+    if not IsValid(ply) or not istable(ply.armors) or not table.HasValue(ply.armors, equipment) then return false end
     
     local placement
     for plc, tbl in pairs(hg.armor) do
         placement = tbl[equipment] and tbl[equipment][1] or placement
     end
     
-    if hg.armor[placement][equipment].nodrop then return false end
-
-    if not placement then
+    if not placement or not hg.armor[placement] or not hg.armor[placement][equipment] then
         print("sh_equipment.lua: no such equipment as: " .. equipment)
         return false
     end
 
-    if IsValid(ply) and ply.DropCD and ply.DropCD > CurTime() then return false end
+    if hg.armor[placement][equipment].nodrop then return false end
+    if ply.DropCD and ply.DropCD > CurTime() then return false end
 
     if hg.armor[placement][equipment] then
         ply:DoAnimationEvent((placement == "head" or placement == "ears" or placement == "face") and ACT_GMOD_GESTURE_MELEE_SHOVE_1HAND or ACT_GMOD_GESTURE_MELEE_SHOVE_2HAND)
@@ -191,7 +199,9 @@ function hg.DropArmor(ply, equipment)
         --timer.Simple(0.3,function()
         if not IsValid(ply) then return end
         local equipmentEnt = ents.Create("ent_armor_" .. equipment)
+        if not IsValid(equipmentEnt) then return false end
         equipmentEnt:Spawn()
+        if not IsValid(equipmentEnt) then return false end
         equipmentEnt:SetPos(ply:EyePos())
         equipmentEnt:SetAngles(ply:EyeAngles())
 		equipmentEnt:ReciveData(ply,equipment)

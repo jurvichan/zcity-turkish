@@ -1,12 +1,13 @@
 TOOL.Category = "ZBattle"
-TOOL.Name = "Point Editor"
+TOOL.Name = (hg and hg.L and hg.L("entities.point_editor")) or "Point Editor"
 
 TOOL.ClientConVar["point"] = ""
 
 function TOOL:LeftClick(trace, attach)
 	local ply = self:GetOwner()
+	if not IsValid(ply) then return false end
 	if not ply:IsAdmin() then
-		ply:ChatPrint("You are a furry")
+		if SERVER then ply:ChatPrintL("entities.point_denied") end
 		return false
 	end
 
@@ -14,7 +15,7 @@ function TOOL:LeftClick(trace, attach)
 		local pos = trace.HitPos
 
 		local name = ply:GetInfo(self:GetMode() .. "_point")
-		if not name then return end
+		if not zb.Points[name] then return false end
 
 		local ang = ply:EyeAngles()
 		ang.x = 0
@@ -33,17 +34,18 @@ end
 
 function TOOL:RightClick(trace)
 	local ply = self:GetOwner()
+	if not IsValid(ply) then return false end
 	if not ply:IsAdmin() then
-		ply:ChatPrint("You are a furry")
+		if SERVER then ply:ChatPrintL("entities.point_denied") end
 		return false
 	end
 
 	if SERVER then
 		timer.Simple(0.1, function()
-			if ply:KeyDown(IN_ATTACK2) then return end
+			if not IsValid(ply) or not ply:IsAdmin() or ply:KeyDown(IN_ATTACK2) then return end
 
 			local pos = trace.HitPos
-			local closest_distance = 500
+			local closest_distance = 500 * 500
 			local closest_winner_point
 			local closest_winner_key
 
@@ -51,10 +53,11 @@ function TOOL:RightClick(trace)
 				if not v.Points then continue end
 
 				for k2, v2 in ipairs(v.Points) do
-					if v2.pos:Distance(pos) <= closest_distance then
+					local distance = v2.pos:DistToSqr(pos)
+					if distance <= closest_distance then
 						closest_winner_point = k
 						closest_winner_key = k2
-						closest_distance = v2.pos:Distance(pos)
+						closest_distance = distance
 					end
 				end
 			end
@@ -73,6 +76,12 @@ function TOOL:Think()
 	self.IsHolding = self.IsHolding or false
 
 	local ply = self:GetOwner()
+	if not IsValid(ply) or not ply:IsAdmin() then
+		self.LastHold = nil
+		self.IsHolding = false
+		self.Trace1 = nil
+		return
+	end
 
 	if ply:KeyDown(IN_ATTACK2) then
 		if not self.LastHold then self.LastHold = CurTime() end
@@ -81,13 +90,13 @@ function TOOL:Think()
 	else
 		if SERVER and self.IsHolding then
 			local trace2 = util.QuickTrace(ply:EyePos(), ply:EyeAngles():Forward() * 1000, ply)
-			local distance = self.Trace1.HitPos:Distance(trace2.HitPos)
+			local distance = self.Trace1.HitPos:DistToSqr(trace2.HitPos)
 
 			for k, v in pairs(zb.Points) do
 				if not v.Points then continue end
 
 				for i = #v.Points, 1, -1 do
-					if self.Trace1.HitPos:Distance(v.Points[i].pos) <= distance then zb.RemoveMapPoint(k, i, true) end
+					if self.Trace1.HitPos:DistToSqr(v.Points[i].pos) <= distance then zb.RemoveMapPoint(k, i, true) end
 				end
 			end
 
@@ -104,13 +113,13 @@ end
 
 function TOOL.BuildCPanel(CPanel)
 	CPanel:AddControl("Header", {
-		Description = "LMB to add point,\nRMB to remove nearest point" -- ура удобный инструмент я в шоке!!
+		Description = hg.L("entities.point_header") -- ура удобный инструмент я в шоке!!
 	})
 
 	local dlist = vgui.Create("DListView")
 	dlist:Dock(TOP)
 	dlist:SetTall(ScreenScale(100))
-	dlist:AddColumn("Point Name")
+	dlist:AddColumn(hg.L("entities.point_name"))
 
 	for k, _ in SortedPairs(zb.Points) do
 		dlist:AddLine(k)
@@ -122,12 +131,14 @@ function TOOL.BuildCPanel(CPanel)
 end
 
 function TOOL:Allowed()
-	return self:GetOwner():IsAdmin()
+	local ply = self:GetOwner()
+	return IsValid(ply) and ply:IsAdmin()
 end
 
 function TOOL:Deploy()
 	if SERVER then
 		local ply = self:GetOwner()
+		if not IsValid(ply) or not ply:IsAdmin() then return end
 
 		ply:EmitSound("zbattle/pointinator.mp3")
 
@@ -149,6 +160,7 @@ function TOOL:DrawHUD()
 	angeye:RotateAroundAxis(angeye:Right(), 90)
 
 	for id, points in pairs(zb.ClPoints) do
+		if not zb.Points[id] then continue end
 		for id2, point in pairs(points) do
 			if not point then continue end
 
@@ -210,7 +222,7 @@ function TOOL:DrawToolScreen(width, height)
 	draw.SimpleText("#PLUVERS", "ZB_ScrappersMedium", width / 2, height / 2, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
 	local ply = self:GetOwner()
-	if ply:GetInfo("point_editor_point") == "" or !point_editor then return end
+	if not IsValid(ply) or not point_editor or not zb.Points[point_editor:GetString()] then return end
 
 	draw.SimpleText(point_editor:GetString(), "ZB_ScrappersSmall", width / 2, height * 0.7, zb.Points[point_editor:GetString()].Color or color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 end

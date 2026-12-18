@@ -2,7 +2,7 @@ if SERVER then AddCSLuaFile() end
 ENT.Base = "projectile_nonexplosive_base"
 ENT.Author = "Sadsalat"
 ENT.Category = "ZCity Other"
-ENT.PrintName = "Crossbow Projectile"
+ENT.PrintName = (hg and hg.L and hg.L("entities.crossbow_projectile")) or "Crossbow Projectile"
 ENT.Spawnable = false
 ENT.AdminOnly = true
 ENT.Model = "models/crossbow_bolt.mdl"

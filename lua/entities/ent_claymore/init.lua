@@ -86,6 +86,7 @@ function ENT:ActivateExplosive()
 			bullet.Dir = dir
 			bullet.Penetration = math.Clamp(num / i, 5, 10) * 10
 			if not IsValid(self) then return end
+			bullet.Attacker = IsValid(self.owner) and self.owner or game.GetWorld()
 			self:FireLuaBullets(bullet,true)
 
 			LastShrapnel = SysTime() - LastShrapnel
@@ -98,22 +99,8 @@ function ENT:ActivateExplosive()
 		self.ShrapnelDone = true
 	end)
 
-	coroutine.resume(co)
-
-	local index = self:EntIndex()
-
-	timer.Create("GrenadeCheck_" .. index, 0, 0, function()
-		if !IsValid(self) then
-			timer.Remove("GrenadeCheck_" .. index)
-		end
-
-		coroutine.resume(co)
-
-		if self.ShrapnelDone then
-			util.ScreenShake(selfPos, 20, 20, 1, self.ConcussionDis)
-			SafeRemoveEntity(self)
-			timer.Remove("GrenadeCheck_" .. index)
-		end
+	hg.RunShrapnel(self, co, function()
+		util.ScreenShake(selfPos, 20, 20, 1, self.ConcussionDis)
 	end)
 
 	net.Start("projectileFarSound")

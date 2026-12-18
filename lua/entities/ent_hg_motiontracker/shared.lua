@@ -1,6 +1,6 @@
 ENT.Type = "anim"
 ENT.Base = "base_gmodentity"
-ENT.PrintName = "Motion Detector"
+ENT.PrintName = (hg and hg.L and hg.L("entities.motion_detector")) or "Motion Detector"
 ENT.Spawnable = false
 ENT.WorldModel = "models/mmod/weapons/w_slam.mdl"
 

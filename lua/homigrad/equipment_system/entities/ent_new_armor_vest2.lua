@@ -25,7 +25,7 @@ DEFINE_BASECLASS("ent_zcity_armor_base")
 local ENT = {}
 ENT.Type = "anim"
 ENT.Base = "ent_zcity_armor_base"
-ENT.PrintName = "Police anti-riot vest"
+ENT.PrintName = (hg and hg.L and hg.L("entities.armor_new_vest2")) or "Police anti-riot vest"
 ENT.Category = "ZCity TestArmor"
 ENT.Spawnable = true
 ENT.Model = "models/eu_homicide/armor_prop.mdl"

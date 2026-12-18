@@ -2,7 +2,7 @@ AddCSLuaFile()
 
 ENT.Type = "anim"
 ENT.Base = "base_gmodentity"
-ENT.PrintName = "Spoon"
+ENT.PrintName = (hg and hg.L and hg.L("entities.spoon")) or "Spoon"
 ENT.Spawnable = false
 ENT.Model = ""
 

@@ -25,7 +25,7 @@ DEFINE_BASECLASS("ent_zcity_armor_base")
 local ENT = {}
 ENT.Type = "anim"
 ENT.Base = "ent_zcity_armor_base"
-ENT.PrintName = "NVG GPNVG 18"
+ENT.PrintName = (hg and hg.L and hg.L("entities.armor_nightvision1")) or "NVG GPNVG 18"
 ENT.Category = "ZCity TestArmor"
 ENT.Spawnable = true
 ENT.Model = "models/arctic_nvgs/nvg_gpnvg.mdl"
@@ -62,16 +62,22 @@ local hookadded = false
 local bluring = 0
 function ENT:Think()
     local BlurAfterNVG = self:GetBlurAfterNVG()
-    if CLIENT and BlurAfterNVG > 0 then
+    if CLIENT and not hookadded and BlurAfterNVG > 0.01 then
         hookadded = true
         hook.Add("Post Pre Post Processing","renderblurNvg",function()
+            if not IsValid(self) or not IsValid(lply) then
+                hook.Remove("Post Pre Post Processing","renderblurNvg")
+                hookadded = false
+                return
+            end
+            local blur = self:GetBlurAfterNVG()
             local color = color_black
             color.a = bluring*55
             if !lply:IsLocal() then
                 draw.RoundedBox(0,-1,-1,ScrW()+2, ScrH()+2,color)
             end
-            bluring = LerpFT( 0.1, bluring, BlurAfterNVG)
-            if BlurAfterNVG <= 0.01 or IsValid(lply.EZNVGlamp) then
+            bluring = LerpFT( 0.1, bluring, blur)
+            if blur <= 0.01 or IsValid(lply.EZNVGlamp) then
                 hook.Remove("Post Pre Post Processing","renderblurNvg")
                 hookadded = false
             end
@@ -91,8 +97,9 @@ function ENT:Enable(ply)
 
     hg.RunZManipAnim( ply, "visordown", self:GetEnabled(), self:GetEnabled() and 1.5 or 1.5 )
 	timer.Simple(0.4,function()
-		if not IsValid(ply) then return end
+		if not IsValid(self) or not IsValid(ply) or not ply:Alive() or self:GetParent() ~= ply then return end
         timer.Simple(0.2,function()
+            if not IsValid(self) or not IsValid(ply) or not ply:Alive() or self:GetParent() ~= ply then return end
             self:SetEnabled(not self:GetEnabled(false))
         end)
         self:SetBlurAfterNVG(8)
