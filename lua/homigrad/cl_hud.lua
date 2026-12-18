@@ -96,6 +96,7 @@ surface.CreateFont("HomigradFont", {
 
 surface.CreateFont("ScoreboardPlayer", {
 	font = font(),
+	extended = true,
 	size = ScreenScale(7),
 	weight = 1100,
 	outline = false
@@ -112,6 +113,7 @@ surface.CreateFont("HomigradFontBig", {
 
 surface.CreateFont("HomigradFontMedium", {
 	font = font(),
+	extended = true,
 	size = ScreenScale(8),
 	weight = 1100,
 	outline = false,
@@ -119,6 +121,7 @@ surface.CreateFont("HomigradFontMedium", {
 
 surface.CreateFont("HomigradFontLarge", {
 	font = font(),
+	extended = true,
 	size = ScreenScale(15),
 	weight = 1100,
 	outline = false
@@ -126,6 +129,7 @@ surface.CreateFont("HomigradFontLarge", {
 
 surface.CreateFont("HomigradFontGigantoNormous", {
 	font = font(),
+	extended = true,
 	size = ScreenScale(25),
 	weight = 1100,
 	outline = false,
@@ -134,6 +138,7 @@ surface.CreateFont("HomigradFontGigantoNormous", {
 
 surface.CreateFont("HomigradFontSmall", {
 	font = font(),
+	extended = true,
 	size = 17,
 	weight = 1100,
 	outline = false
@@ -141,6 +146,7 @@ surface.CreateFont("HomigradFontSmall", {
 
 surface.CreateFont("HomigradFontVSmall", {
 	font = font(),
+	extended = true,
 	size = 12,
 	weight = 400,
 	outline = false
@@ -588,7 +594,7 @@ end)
 local font_size = 50
 surface.CreateFont("HG_font", {
 	font = "Arial",
-	extended = false,
+	extended = true,
 	size = font_size,
 	weight = 500,
 	outline = true

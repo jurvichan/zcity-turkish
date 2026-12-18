@@ -16,6 +16,20 @@ local function SendPhrase(ply, phrase, clr, berserk, garble)
     net.Send(ply)
 end
 
+-- Garbles a plain message one whole UTF-8 character at a time, keeping "?" and "." intact.
+-- Walking bytes (msg[i]) would misread multi-byte Turkish letters and mutate the wrong characters.
+local function GarbleMessage(msg)
+    local chars = {}
+    for _, code in utf8.codes(utf8.force(msg)) do
+        if code != 63 and code != 46 and math.random(3) == 1 then
+            chars[#chars + 1] = math.random(1,2) > 1 and "m" or "b"
+        else
+            chars[#chars + 1] = utf8.char(code)
+        end
+    end
+    return table.concat(chars)
+end
+
 --local hg_old_notificate = ConVarExists("hg_old_notificate") and GetConVar("hg_old_notificate") or CreateConVar("hg_old_notificate",0,FCVAR_SERVER_CAN_EXECUTE,"enable old notifications (chatprints)",0,1)
 local hev_color = Color(255,125,0)
 local function CreateNotification(ply, msg, delay, msgKey, showTime, func, clr)
@@ -45,11 +59,7 @@ local function CreateNotification(ply, msg, delay, msgKey, showTime, func, clr)
 
     local garble = ply.organism and ply.organism.brain > 0.1 or false
     if garble and not phrase then
-        for i = 1, utf8.len(msg) do
-            if math.random(3) == 1 and msg[i] != "?" and msg[i] != "." then
-                msg = hg.replace_by_index(msg, i, (math.random(1,2) > 1 and "m" or "b") )
-            end
-        end
+        msg = GarbleMessage(msg)
     end
     
     showTime = showTime or 0
@@ -119,11 +129,7 @@ local function CreateNotificationBerserk(ply, msg, delay, msgKey, showTime, func
 
     local garble = ply.organism and ply.organism.brain > 0.1 or false
     if garble and not phrase then
-        for i = 1, utf8.len(msg) do
-            if math.random(3) == 1 and msg[i] != "?" and msg[i] != "." then
-                msg = hg.replace_by_index(msg, i, (math.random(1,2) > 1 and "m" or "b") )
-            end
-        end
+        msg = GarbleMessage(msg)
     end
     
     showTime = showTime or 0

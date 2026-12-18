@@ -101,6 +101,7 @@ local splasheh = {
 --print(string.upper('I wish you good health, Jason Statham'))
 surface.CreateFont("ZC_MM_Title", {
     font = "Bahnschrift",
+    extended = true,
     size = ScreenScale(40),
     weight = 800,
     antialias = true

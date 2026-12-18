@@ -1,6 +1,11 @@
-local function ML(k, fb, ...)
+local function ML(ply, k, fb, ...)
     if hg and hg.L then
-        local r = hg.L(k, ...)
+        local r
+        if hg.Lang and hg.Lang.LFor and hg.Lang.Get then
+            r = hg.Lang.LFor(hg.Lang.Get(ply), k, ...)
+        else
+            r = hg.L(k, ...)
+        end
         if r and r ~= k then return r end
     end
     if select("#", ...) > 0 then return string.format(fb, ...) end
@@ -131,7 +136,7 @@ local function CreateFallingAirdrop(items, requester)
             end
         else
             if IsValid(requester) then
-                requester:ChatPrint(ML("modes-b.defense_no_delivery_place", "Unable to find a suitable place for delivery. Try again later."))
+                requester:ChatPrint(ML(requester, "modes-b.defense_no_delivery_place", "Unable to find a suitable place for delivery. Try again later."))
             end
             return false
         end
@@ -211,9 +216,9 @@ local function CreateFallingAirdrop(items, requester)
             for _, player in player.Iterator() do
                 if player:Alive() and player:Team() ~= TEAM_SPECTATOR then
                     if IsValid(requester) then
-                        player:ChatPrint(ML("modes-b.defense_drop_arrived_cmd", "Commander %s's supply drop has arrived!", requester:Nick()))
+                        player:ChatPrint(ML(player, "modes-b.defense_drop_arrived_cmd", "Commander %s's supply drop has arrived!", requester:Nick()))
                     else
-                        player:ChatPrint(ML("modes-b.defense_drop_arrived", "A supply drop has arrived!"))
+                        player:ChatPrint(ML(player, "modes-b.defense_drop_arrived", "A supply drop has arrived!"))
                     end
                 end
             end
@@ -260,7 +265,7 @@ local function SpawnSupportTeam(requester)
     
     if #spawnPoints < 2 then
         if IsValid(requester) then
-            requester:ChatPrint(ML("modes-b.defense_no_space_team", "Not enough space to deploy support team!"))
+            requester:ChatPrint(ML(requester, "modes-b.defense_no_space_team", "Not enough space to deploy support team!"))
         end
         return false
     end
@@ -332,12 +337,12 @@ local function SpawnSupportTeam(requester)
     end
     
     if successfulSpawns > 0 then
-        requester:ChatPrint(ML("modes-b.defense_team_deployed", "Support team deployed with %s soldiers", successfulSpawns))
+        requester:ChatPrint(ML(requester, "modes-b.defense_team_deployed", "Support team deployed with %s soldiers", successfulSpawns))
         
 
         for _, player in player.Iterator() do
             if player:Alive() and player:Team() != TEAM_SPECTATOR and player != requester then
-                player:ChatPrint(ML("modes-b.defense_team_called", "Commander %s has called in a support team!", requester:Nick()))
+                player:ChatPrint(ML(player, "modes-b.defense_team_called", "Commander %s has called in a support team!", requester:Nick()))
             end
         end
         
@@ -366,7 +371,7 @@ local function RespawnDeadPlayers(requester)
     
     if #deadPlayers == 0 then
         if IsValid(requester) then
-            requester:ChatPrint(ML("modes-b.defense_no_dead", "No dead players to respawn!"))
+            requester:ChatPrint(ML(requester, "modes-b.defense_no_dead", "No dead players to respawn!"))
         end
         return false
     end
@@ -385,7 +390,7 @@ local function RespawnDeadPlayers(requester)
     local spawnPoints = MODE.GetUsualPlayerSpawnPoints and MODE:GetUsualPlayerSpawnPoints() or {}
     if not spawnPoints or #spawnPoints == 0 then
         if IsValid(requester) then
-            requester:ChatPrint(ML("modes-b.defense_no_spawn_points", "No spawn points available!"))
+            requester:ChatPrint(ML(requester, "modes-b.defense_no_spawn_points", "No spawn points available!"))
         end
         return false
     end
@@ -503,7 +508,7 @@ local function RespawnDeadPlayers(requester)
     if respawnedCount > 0 then
 
         for _, player in player.Iterator() do
-            player:ChatPrint(ML("modes-b.defense_reinforcements_called", "Commander %s has called in reinforcements! %s players respawned!", requester:Nick(), respawnedCount))
+            player:ChatPrint(ML(player, "modes-b.defense_reinforcements_called", "Commander %s has called in reinforcements! %s players respawned!", requester:Nick(), respawnedCount))
         end
         
 
@@ -550,12 +555,12 @@ net.Receive("RequestSupport", function(len, ply)
     if not MODE or MODE.name ~= "defense" then return end
 
     if CurTime() - lastSupportRequest < supportCooldown then
-        ply:ChatPrint(ML("modes-b.defense_wait_a_bit", "Wait a bit."))
+        ply:ChatPrint(ML(ply, "modes-b.defense_wait_a_bit", "Wait a bit."))
         return
     end
 
     if ply.organism and ply.organism.otrub then
-        ply:ChatPrint(ML("modes-b.defense_wtf", "wtf"))
+        ply:ChatPrint(ML(ply, "modes-b.defense_wtf", "wtf"))
         return
     end
 
@@ -567,7 +572,7 @@ net.Receive("RequestSupport", function(len, ply)
     lastSupportRequest = CurTime()
 
     
-    ply:ChatPrint(ML("modes-b.defense_order_on_way", "Your order #%s is on its way!", orderId))
+    ply:ChatPrint(ML(ply, "modes-b.defense_order_on_way", "Your order #%s is on its way!", orderId))
 
     local delay = math.random(20, 40)
     local timerName = "airdrop_timer_" .. orderId
@@ -585,7 +590,7 @@ net.Receive("RequestSupport", function(len, ply)
             local success = CreateFallingAirdrop(items, ply)
             
             if not success and IsValid(ply) then
-                ply:ChatPrint(ML("modes-b.defense_drop_failed", "Failed to find a suitable drop location."))
+                ply:ChatPrint(ML(ply, "modes-b.defense_drop_failed", "Failed to find a suitable drop location."))
             end
         end)
     end
@@ -601,7 +606,7 @@ net.Receive("defense_commander_purchase", function(len, ply)
     
     if ply.organism and ply.organism.otrub then
         net.Start("defense_commander_notification")
-        net.WriteString(ML("modes-b.defense_order_bad_condition", "You cannot place orders in your current condition!"))
+        net.WriteString(ML(ply, "modes-b.defense_order_bad_condition", "You cannot place orders in your current condition!"))
         net.WriteInt(0, 16)
         net.Send(ply)
         return
@@ -655,7 +660,7 @@ net.Receive("defense_commander_purchase", function(len, ply)
     
     if totalCost > currentPoints then
         net.Start("defense_commander_notification")
-        net.WriteString(ML("modes-b.defense_order_no_points", "Not enough supply points for this order!"))
+        net.WriteString(ML(ply, "modes-b.defense_order_no_points", "Not enough supply points for this order!"))
         net.WriteInt(0, 16)
         net.Send(ply)
         return
@@ -665,7 +670,7 @@ net.Receive("defense_commander_purchase", function(len, ply)
     ply:SetNWInt("CommanderPoints", currentPoints - totalCost)
     
     net.Start("defense_commander_notification")
-    net.WriteString(ML("modes-b.defense_order_ok", "Order placed successfully! Supply drop inbound."))
+    net.WriteString(ML(ply, "modes-b.defense_order_ok", "Order placed successfully! Supply drop inbound."))
     net.WriteInt(-totalCost, 16)
     net.Send(ply)
     
@@ -699,7 +704,7 @@ net.Receive("defense_commander_purchase", function(len, ply)
                     ply:SetNWInt("CommanderPoints", newPoints)
                     
                     net.Start("defense_commander_notification")
-                    net.WriteString(ML("modes-b.defense_order_refund", "No suitable drop location found. Points for non-special items refunded."))
+                    net.WriteString(ML(ply, "modes-b.defense_order_refund", "No suitable drop location found. Points for non-special items refunded."))
                     net.WriteInt(refundAmount, 16)
                     net.Send(ply)
                 end
@@ -709,7 +714,7 @@ net.Receive("defense_commander_purchase", function(len, ply)
     
     if not specialsSuccess and IsValid(ply) then
         net.Start("defense_commander_notification")
-        net.WriteString(ML("modes-b.defense_order_partial_refund", "Some special items could not be processed. Partial refund issued."))
+        net.WriteString(ML(ply, "modes-b.defense_order_partial_refund", "Some special items could not be processed. Partial refund issued."))
         net.WriteInt(totalCost / 4, 16) 
         net.Send(ply)
         
