@@ -1,0 +1,15 @@
+hg.Lang.Add("en", {
+	["ui-menus.queue_add"] = "+ Queue",
+	["ui-menus.queue_changed"] = " has modified the game mode queue",
+	["ui-menus.mute"] = "Mute",
+	["ui-menus.account"] = "Account",
+	["ui-menus.copy_steam_id"] = "Copy SteamID",
+	["ui-menus.server"] = "ZCity | Developer Server | #01",
+	["ui-menus.version"] = "ZC Version: %s",
+	["ui-menus.tick"] = "SV Tick: %s",
+	["ui-menus.medal"] = "%s's medal",
+	["ui-menus.xp_skill"] = "%s XP %s Skill",
+	["ui-menus.snake"] = "Snake Game",
+	["ui-menus.game_over"] = "Game Over! Press R to restart",
+	["ui-menus.score"] = "Score: %s",
+})

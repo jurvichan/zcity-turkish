@@ -136,6 +136,11 @@ function hg.AdminTools:Point( str, vec )
 end
 
 concommand.Add("hg_timer",function( ply, _, args )
-    if not ply:IsAdmin() then return end
-    hg.AdminTools:Timer( args[2], args[1] )
+    if IsValid(ply) and not ply:IsAdmin() then return end
+    -- args[1] is the duration in seconds: a non-number used to error in CurTime() + time
+    local time = tonumber(args[1])
+    if not time or time ~= time then return end
+    time = math.Clamp(time, 0, 86400)
+    local text = string.sub(tostring(args[2] or ""), 1, 128)
+    hg.AdminTools:Timer( text, time )
 end)

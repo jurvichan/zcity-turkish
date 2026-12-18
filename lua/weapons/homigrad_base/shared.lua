@@ -525,13 +525,6 @@ local primary
 local weapons_Get = weapons.Get
 if SERVER then util.AddNetworkString("hgwep shoot") end
 
-local CantDoIt = {
-	"But... There's so much to live for!",
-	"I... I can't do it...",
-	"There must be another way. This is not it!",
-	"I... Cannot bring myself to do this.",
-	"What am i even doing? I can't do this."
-}
 --qol lmao
 function SWEP:CanPrimaryAttack()
 	local owner = self:GetOwner()
@@ -539,8 +532,8 @@ function SWEP:CanPrimaryAttack()
 
 	if owner.PlayerClassName and owner.PlayerClassName == "furry" and owner.suiciding then
 		if SERVER then
-			local cantIdx = math.random(#CantDoIt)
-			owner:Notify(LT("weapons.cantdoit" .. cantIdx, CantDoIt[cantIdx]), 20, "cantdoit", 0)
+			local cantIdx = math.random(5)
+			owner:Notify(hg.LPhrase("weapons.cantdoit" .. cantIdx), 20, "cantdoit", 0)
 		end
 		return false
 	end
@@ -702,7 +695,9 @@ if SERVER then
 	end)
 else
 	net.Receive("resettinnitus", function(len, ply)
-		local ply = net.ReadPlayer() or ply
+		net.ReadPlayer() -- still read so the message format is unchanged, but always reset the local player
+		ply = LocalPlayer()
+		if not IsValid(ply) then return end
 		ply.TinnitusFactor = 0
 	end)
 
@@ -930,7 +925,6 @@ local function DrawBullet(matIcon, x, y, size, cColor)
 end
 
 if CLIENT then
-	local scrW, scrH = ScrW(), ScrH()
 	local lastShoot = 0
 	local StopShowBullet = false
 	local WhiteColor = Color(200,200,200,255)
@@ -946,6 +940,7 @@ if CLIENT then
 	local ammoLongCheck = 0
 	SWEP.DrawAmmoMetods = {
 		["Default"] = function(self,texture)
+			local scrW, scrH = ScrW(), ScrH()
 			local clipsize = self:GetMaxClip1() + (self.OpenBolt and 0 or 1)
 			local clip = self:Clip1()
 			local owner = self:GetOwner()
@@ -976,12 +971,16 @@ if CLIENT then
 				coloruse.g = 0
 				coloruse.b = 0
 				coloruse.a = 210*math.max(ammoLongCheck-4,0)
-				draw.SimpleText(text,"AmmoFont",scrW*0.8 + 2, scrH*HudHPos + scrH*0.05 + 2,coloruse,TEXT_ALIGN_LEFT,TEXT_ALIGN_CENTER)
+				surface.SetFont("AmmoFont")
+				local textWidth, textHeight = surface.GetTextSize(text)
+				local textX = math.min(posX2, scrW * 0.98 - textWidth)
+				local textY = scrH * HudHPos + math.max(scrH * 0.05, textHeight)
+				draw.SimpleText(text,"AmmoFont",textX + 2, textY + 2,coloruse,TEXT_ALIGN_LEFT,TEXT_ALIGN_CENTER)
 				coloruse.r = 255
 				coloruse.g = 255
 				coloruse.b = 255
 				coloruse.a = 210*math.max(ammoLongCheck-4,0)
-				draw.SimpleText(text,"AmmoFont",scrW*0.8, scrH*HudHPos + scrH*0.05,coloruse,TEXT_ALIGN_LEFT,TEXT_ALIGN_CENTER)
+				draw.SimpleText(text,"AmmoFont",textX, textY,coloruse,TEXT_ALIGN_LEFT,TEXT_ALIGN_CENTER)
 			end
 
 			lerpAmmoCheck = LerpFT((ammoCheck > CurTime()) and 0.2 or 0.1, lerpAmmoCheck, ammoCheck > CurTime() and 1 or 0)
@@ -991,7 +990,7 @@ if CLIENT then
 			--draw.RoundedBox(0,scrW*0.75-(scrH*0.12/2),scrH*0.72,scrH*0.12,scrH*0.18,ColorAlpha(color_black,50))
 			color_bg.a = (250*lastShoot) * lerpAmmoCheck
 			WhiteColor.a = (150*lastShoot) * lerpAmmoCheck
-			local PosLerp = Lerp(math.ease.OutExpo(lerpAmmoCheck),150,0)
+			local PosLerp = Lerp(math.ease.OutExpo(lerpAmmoCheck),ScreenScale(50),0)
 			--print(PosLerp)
 			if clip > 0 then
 				DrawBullet(texture,posX - (scrH*0.16)+(scrH*0.08)*(1+lastShoot) + 2 + PosLerp,scrH*(HudHPos) + 2,scrH*0.08, color_bg)
@@ -1010,7 +1009,7 @@ if CLIENT then
 			for i = 2, clip do
 				if i > 6 and lastShootFor > 0.5 or i > 7 then continue end
 				i = i - 1
-				local PosAdjust = math.max(PosLerp - i*15,0)
+				local PosAdjust = math.max(PosLerp - i*ScreenScale(5),0)
 				--print(PosAdjust)
 				if i < 2 then
 					DrawBullet(texture,posX + 2 + PosAdjust,scrH*((HudHPos) + i*(0.026*lastShoot))+2,scrH*0.08, color_bg)

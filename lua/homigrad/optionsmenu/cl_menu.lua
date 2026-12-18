@@ -5,14 +5,19 @@ modes.slider = function(optiondata, panel)
     -- optiondata = {convar = "convarname",desc = "descreption", min = 123, max = 123}
     local DermaNumSlider = vgui.Create( "DNumSlider", panel )
     DermaNumSlider:Dock( TOP )
-    DermaNumSlider:DockMargin(10,5,5,2.5)	
-    DermaNumSlider:SetSize(50,45)	
-    DermaNumSlider:SetText( optiondata.convar .. "\n" .. hg.L(optiondata.desc) )	
+    DermaNumSlider:DockMargin(10,5,5,2.5)
+    DermaNumSlider:SetText( optiondata.convar .. "\n" .. hg.L(optiondata.desc) )
+    DermaNumSlider.Label:SetWrap(true)
+    local layout = DermaNumSlider.PerformLayout
+    function DermaNumSlider:PerformLayout(w, h)
+        layout(self, w, h)
+        local _, height = self.Label:GetContentSize()
+        self:SetTall(math.max(32, height + 4))
+    end
     DermaNumSlider:SetMin( optiondata.min )				 	
     DermaNumSlider:SetMax( optiondata.max )				
     DermaNumSlider:SetDecimals( optiondata.decimals or 0 )				
     DermaNumSlider:SetConVar( optiondata.convar )	
-    DermaNumSlider:SizeToContents()
 end
 modes.switcher = function(optiondata, panel)
     -- optiondata = {convar = "convarname",desc = "descreption"}
@@ -22,7 +27,15 @@ modes.switcher = function(optiondata, panel)
 	DermaCheckbox:SetText( optiondata.convar .. "\n" .. hg.L(optiondata.desc) )
 	DermaCheckbox:SetConVar( optiondata.convar )
 	DermaCheckbox:SetValue( GetConVar(optiondata.convar):GetBool() )
-	DermaCheckbox:SizeToContents()		
+    DermaCheckbox.Label:SetWrap(true)
+    function DermaCheckbox:PerformLayout(w, h)
+        local offset = self.Button:GetWide() + 9
+        self.Label:SetWide(math.max(1, w - offset))
+        self.Label:SizeToContentsY()
+        self:SetTall(math.max(self.Button:GetTall(), self.Label:GetTall()))
+        self.Label:SetPos(offset, 0)
+        self.Button:CenterVertical()
+    end
 end
 modes.binder = function(optiondata, panel)
     -- optiondata = {convar = "convarname",desc = "descreption"}
@@ -88,7 +101,8 @@ local function AddLanguageOption(panel)
 end
 
 local function CreateOptionsMenu(posX, posY)
-    local sizeX,sizeY = ScrW() / 3.2 ,ScrH() / 2.2
+    local sizeX = math.min(ScrW() * 0.95, math.max(420, ScrW() / 3.2))
+    local sizeY = math.min(ScrH() * 0.95, math.max(260, ScrH() / 2.2))
 	posX,posY = posX or ScrW() / 2 - sizeX / 2, posY or ScrH() / 2 - sizeY / 2
 
     local MainFrame = vgui.Create("ZFrame") -- The name of the panel we don't have to parent it.
@@ -105,8 +119,10 @@ local function CreateOptionsMenu(posX, posY)
     //end
 
     local DScrollPanel = vgui.Create("DScrollPanel", MainFrame)
-	DScrollPanel:SetPos(10, 50)
-	DScrollPanel:SetSize(sizeX - 20, sizeY - 60)
+    local inset = math.max(5, math.Round(ScreenScale(10 / 3)))
+    local top = math.max(30, math.Round(ScreenScaleH(50 / 3)))
+    DScrollPanel:SetPos(inset, top)
+    DScrollPanel:SetSize(sizeX - inset * 2, sizeY - top - inset)
 	--function DScrollPanel:Paint( w, h )
 	--	BlurBackground(self)
 --

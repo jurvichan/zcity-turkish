@@ -261,21 +261,23 @@ surface.CreateFont(
 	}
 )
 
+local goProBlue = Color(0, 173, 255)
+local goProDarkBlue = Color(0, 70, 103)
 hook.Add("HUDPaint", "HUDPaint_DrawABox", function() -- этот код старше вас, не судите строго
-	local lply = LocalPlayer()
-	if lply:Alive() and hg_gopro:GetBool() then
-		local specPly = lply
-		if not specPly:IsValid() then return end
+	if not hg_gopro:GetBool() then return end
+	local specPly = LocalPlayer()
+	if IsValid(specPly) and specPly:Alive() then
+		local w, h = ScrW(), ScrH()
 		local Text = "GoPro #" .. math.Round(util.SharedRandom(specPly:SteamID(),1000,9999,1),0)
-		draw.DrawText(Text, "BODYCAMFONT", ScrW() * 0.905 + 2, ScrH() * 0.035 + 2, Color(0, 0, 0), TEXT_ALIGN_CENTER)
-		draw.DrawText(Text, "BODYCAMFONT", ScrW() * 0.905, ScrH() * 0.035, Color(255, 255, 255), TEXT_ALIGN_CENTER)
-		draw.RoundedBox(0, ScrW() * 0.85, ScrH() * 0.085, 50, 28, Color(0, 173, 255))
-		draw.RoundedBox(0, ScrW() * 0.85 + 58, ScrH() * 0.085, 50, 28, Color(0, 173, 255))
-		draw.RoundedBox(0, ScrW() * 0.85 + 58 * 2, ScrH() * 0.085, 50, 28, Color(0, 70, 103))
-		draw.RoundedBox(0, ScrW() * 0.85 + 58 * 3, ScrH() * 0.085, 50, 28, color_white)
+		draw.DrawText(Text, "BODYCAMFONT", w * 0.905 + 2, h * 0.035 + 2, color_black, TEXT_ALIGN_CENTER)
+		draw.DrawText(Text, "BODYCAMFONT", w * 0.905, h * 0.035, color_white, TEXT_ALIGN_CENTER)
+		draw.RoundedBox(0, w * 0.85, h * 0.085, 50, 28, goProBlue)
+		draw.RoundedBox(0, w * 0.85 + 58, h * 0.085, 50, 28, goProBlue)
+		draw.RoundedBox(0, w * 0.85 + 58 * 2, h * 0.085, 50, 28, goProDarkBlue)
+		draw.RoundedBox(0, w * 0.85 + 58 * 3, h * 0.085, 50, 28, color_white)
 		Text = specPly:GetName()
-		draw.DrawText(Text, "BODYCAMFONT", ScrW() * 0.905 + 2, ScrH() * 0.11 + 2, Color(0, 0, 0), TEXT_ALIGN_CENTER)
-		draw.DrawText(Text, "BODYCAMFONT", ScrW() * 0.905, ScrH() * 0.11, Color(255, 255, 255), TEXT_ALIGN_CENTER)
+		draw.DrawText(Text, "BODYCAMFONT", w * 0.905 + 2, h * 0.11 + 2, color_black, TEXT_ALIGN_CENTER)
+		draw.DrawText(Text, "BODYCAMFONT", w * 0.905, h * 0.11, color_white, TEXT_ALIGN_CENTER)
 		DrawBloom(0.8, 1, 9, 9, 1, 1.2, 0.8, 0.8, 1.2)
 		DrawSharpen(0.2, 1.2)
 	end
@@ -283,19 +285,26 @@ end)
 
 local hg_allow_gopro = GetConVar("hg_allow_gopro")
 local hg_allow_gopro_pos = GetConVar("hg_allow_gopro_pos")
+local function goProAllowed()
+	hg_allow_gopro = hg_allow_gopro or GetConVar("hg_allow_gopro")
+	return hg_allow_gopro and hg_allow_gopro:GetBool()
+end
+
 function GoProCam(ply, vec, ang, fov, znear, zfar)
-	if !ply:Alive() then return end
-	if not hg_allow_gopro:GetBool() then return end
+	-- The fake camera passes the followed ragdoll instead of a player.
+	if not IsValid(ply) or (ply:IsPlayer() and !ply:Alive()) then return end
+	if not goProAllowed() then return end
 
 	--local hand = ply:GetAttachment(ply:LookupAttachment("anim_attachment_rh"))
 	local eye = ply:GetAttachment(ply:LookupAttachment("eyes"))
-	--local org = eye.Pos
+	if not eye then return end
 	local ang1 = eye.Ang + Angle(5, 2, 0)
 
 	local x = hg_gopro_x:GetFloat()
 	local y = hg_gopro_y:GetFloat()
 	local z = hg_gopro_z:GetFloat()
 	local org1 = eye.Pos + (eye.Ang:Up() * 6) + (eye.Ang:Forward() * -3) + (eye.Ang:Right() * 6.5)
+	hg_allow_gopro_pos = hg_allow_gopro_pos or GetConVar("hg_allow_gopro_pos")
 	if hg_allow_gopro_pos and hg_allow_gopro_pos:GetBool() then
 		org1 = org1 + Vector(x, y, z)
 	end
@@ -315,7 +324,7 @@ local hg_coolcamera = ConVarExists("hg_coolcamera") and GetConVar("hg_coolcamera
 
 CalcView = function(ply, origin, angles, fov, znear, zfar)
 	if g_VR and g_VR.active then return end
-	if GetViewEntity() ~= (ply or LocalPlayer()) then return end
+	if not IsValid(ply) or GetViewEntity() ~= ply then return end
 
 	local view = {
 		["origin"] = origin,
@@ -334,8 +343,6 @@ CalcView = function(ply, origin, angles, fov, znear, zfar)
 
 	fov = hg_fov:GetInt()
 	
-	if not IsValid(ply) then return end
-	//do return end
 
 	--print(ply, ply.FakeRagdoll, ply:GetNWEntity("FakeRagdoll"))
 	
@@ -393,7 +400,8 @@ CalcView = function(ply, origin, angles, fov, znear, zfar)
 	--ply:DrawModel()
 	--selfdraw = nil
 	//hg.DoTPIK(lply, lply)
-	local tr, hullcheck, headm = hg.eyeTrace(ply, 10, ply, att.Ang)
+	local tr = hg.eyeTrace(ply, 10, ply, att.Ang)
+	if not tr then return end
 	
 	--[[if hg_realismcam:GetBool() and ishgweapon(ply:GetActiveWeapon()) then
 		tr = hg.torsoTrace(ply)
@@ -540,7 +548,7 @@ CalcView = function(ply, origin, angles, fov, znear, zfar)
 		return view
 	end--]]
 	if hg_gopro:GetBool() then
-		if not hg_allow_gopro:GetBool() then
+		if not goProAllowed() then
 			RunConsoleCommand("hg_gopro", 0) -- i ain't gonna make over 9999 exceptions for hg_allow_gopro convar
 			return
 		end
@@ -741,7 +749,8 @@ local fLPly = LocalPlayer
 local IsValid = IsValid
 local function renderscene(pos, angle, fov)
 	lply = IsValid(lply) and lply or fLPly()
-	
+	if not IsValid(lply) then return end
+
 	pos = eyepos(lply)
 	angle = eyeangles(lply)
 	local view = CalcView(lply, pos, angle, fov)

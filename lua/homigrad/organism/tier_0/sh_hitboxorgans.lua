@@ -112,23 +112,26 @@ local hg_show_hitbox_dir = ConVarExists("hg_show_hitbox_dir") and GetConVar("hg_
 render_DrawWireframeBox = render.DrawWireframeBox
 hook.Add("PostDrawTranslucentRenderables", "homigrad-organism", function()
 	if not hg_show_hitbox:GetBool() then return end
-	if not LocalPlayer():IsAdmin() then return end
+	local viewer = LocalPlayer()
+	if not IsValid(viewer) or not viewer:IsAdmin() then return end
+	local length = hg_show_hitbox_dir:GetFloat()
+	local trace = length > 0 and hg.organism.Trace and hg.eyeTrace(viewer)
+	local start = trace and trace.HitPos
 	for i, ply in player.Iterator() do
 		if GetViewEntity() == ply then continue end
 		ply = hg.GetCurrentCharacter(ply)
 		local organs = hg.organism.GetHitBoxOrgans(ply:GetModel(), ply)
 		if not organs then return end
 		local boxs, pos, sphere = hg.organism.ShootMatrix(ply, organs)
-		if hg_show_hitbox_dir:GetFloat() > 0 and hg.organism.Trace then
-			local dir = Vector(hg_show_hitbox_dir:GetFloat(), 0, 0)
-			dir:Rotate(LocalPlayer():EyeAngles())
+		if start then
+			local dir = Vector(length, 0, 0)
+			dir:Rotate(viewer:EyeAngles())
 			local distance = math_ceil(dir:Length())
-			local start = hg.eyeTrace(lply).HitPos -- Vector(1005.879456,608.151123,-77.997421)
 			//pos, dir, size, maxpen, boxs, center, endDis, organs, ricochetable, funcInput, ...
 			local endPos, hitBoxs, inputHole, outputHole = hg.organism.Trace(start, dir, 1, 0, boxs, pos, sphere, organs, false, hg.organism.Trace_Bullet, organs)
 			--render.DrawWireframeBox(endPos, angZero, -box, box)
 			
-			render.DrawWireframeBox(start, LocalPlayer():EyeAngles(), -Vector(0,distance / 50,distance / 50),Vector(distance / 1,distance / 50,distance / 50))
+			render.DrawWireframeBox(start, viewer:EyeAngles(), -Vector(0,distance / 50,distance / 50),Vector(distance / 1,distance / 50,distance / 50))
 			for i = 1, #boxs do
 				local box = boxs[i]
 				local organ = box[6] and organs[box[6]][box[7]]

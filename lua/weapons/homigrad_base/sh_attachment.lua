@@ -397,7 +397,9 @@ if SERVER then
 	}
 
 	concommand.Add("hmcd_togglelaser", function(ply, cmd, args)
-		if not IsValid(ply) then return end
+		if not IsValid(ply) or not ply:Alive() then return end
+		if (ply.HGLaserNext or 0) > CurTime() then return end
+		ply.HGLaserNext = CurTime() + 0.2
 		local wep = ply:GetActiveWeapon()
 		if not IsValid(wep) or not wep.attachments then return end
 		if not wep:HasAttachment("underbarrel") then return end
@@ -748,6 +750,11 @@ if CLIENT then
 		end
 	end)
 
+	hook.Add("HG_LanguageChanged", "HGAttachmentLabels", function()
+		local frame = hg.attachmentsMenuPanel
+		if IsValid(frame) and frame.RefreshTbl then frame:RefreshTbl() end
+	end)
+
 	local mat = Material("homigrad/vgui/gradient_left.png")
 	local clr_blackalpha = Color(0, 0, 0, 100)
 
@@ -763,7 +770,7 @@ if CLIENT then
 		hg.attachmentsMenuPanel = frame
 		frame:SetTitle("")
 		frame:SetSize( ScrW() / 3, ScrH() / 2 )
-		frame:SetPos( ScrW() * 0.5 - frame:GetWide() * 0.5,ScrH() + 500 )
+		frame:SetPos((ScrW() - frame:GetWide()) / 2, ScrH() + frame:GetTall())
 		frame:MakePopup()
 		frame:SetKeyboardInputEnabled(false)
 
@@ -775,62 +782,51 @@ if CLIENT then
 		function frame:First()
 		end 
 
+		local gap = math.max(2, math.Round(ScreenScaleH(1.7)))
 		local lbl = vgui.Create("DLabel", frame)
-		lbl:SetText( "" )
 		lbl:SetFont("ZCity_Tiny")
-		lbl:SetSize(0, ScreenScaleH(15))
+		lbl:SetTextColor(color_white)
+		lbl:SetContentAlignment(5)
+		lbl:SetWrap(true)
+		lbl:SetAutoStretchVertical(true)
 		lbl:Dock(BOTTOM)
-		lbl:DockMargin(10,0,0,10)
+		lbl:DockMargin(gap * 2, gap, gap * 2, gap * 2)
 
-		lbl.Paint = function(self, w, h)
-			draw.SimpleText(LT("weapons.att_menu_hint", "LMB - Add attachment | RMB - remove attachment"), "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-		end
-
-		local scroll = vgui.Create("DScrollPanel",frame)
+		local scroll = vgui.Create("DScrollPanel", frame)
 		scroll:Dock(FILL)
 		frame.scroll = scroll
-	
+
 		local sbar = scroll:GetVBar()
 		sbar:SetHideButtons(true)
-
 		function sbar:Paint(w, h)
 			draw.RoundedBox(0, 0, 0, w, h, clr_blackalpha)
 		end
 
+		local grip = Color(20, 10, 10)
 		function sbar.btnGrip:Paint(w, h)
-			self.lerpcolor = Lerp(FrameTime() * 10, self.lerpcolor or 0.2,(self:IsHovered() and 1 or 0.2))
-			draw.RoundedBox(0, 0, 0, w, h, Color(100 * self.lerpcolor, 10, 10))
-		end
-
-		scroll.Think = function()
-			//tblcpy = refreshtbl()
+			grip.r = Lerp(FrameTime() * 10, grip.r, self:IsHovered() and 100 or 20)
+			draw.RoundedBox(0, 0, 0, w, h, grip)
 		end
 
 		function frame:RefreshTbl()
+			lbl:SetText(LT("weapons.att_menu_hint", "LMB - Add attachment | RMB - remove attachment"))
 			tblcpy = refreshtbl()
-
-			if IsValid(scroll) then
-				scroll:Remove()
-			end
-
-			scroll = vgui.Create("DScrollPanel", frame)
-			scroll:Dock(FILL)
-			frame.scroll = scroll
+			scroll:Clear()
 			
 			table.sort(tblcpy, function(a, b) return ((string.byte(a[1][1], 1, 1) + (a[2] and 9999 or 0)) > (string.byte(b[1][1], 1, 1) + (b[2] and 9999 or 0))) end)
 			for k, v in pairs(tblcpy) do
 				if !hg.attachmentslaunguage[v[1]] then continue end
 				local but = vgui.Create("DButton")
-				but:SetText( AttName(v[1])..(v[2] and LT("weapons.att_on_weapon", " - on the weapon") or "") )
-				but:SetFont("ZCity_Tiny")
-				but:Dock( TOP )
-				but:DockMargin( 0, 0, 0, 5 )
-				but:SetSize(0, ScreenScaleH(20))
+				but:SetText("")
+				but:Dock(TOP)
+				but:DockMargin(0, 0, 0, gap)
+				but:SetTall(ScreenScaleH(20))
 
 				local but2 = vgui.Create("DButton", but)
-				but2:SetText( LT("weapons.att_drop", "Drop") )
+				but2:SetText(LT("weapons.att_drop", "Drop"))
 				but2:SetFont("ZCity_SuperTiny")
-				but2:Dock( RIGHT )
+				but2:SizeToContentsX(gap * 4)
+				but2:Dock(RIGHT)
 
 				but2.Paint = function(self, w, h)
 					surface.SetDrawColor(50, 0, 0, 125)
@@ -851,18 +847,24 @@ if CLIENT then
 				local img = vgui.Create("DImage", but)
 				img:SetSize(ScreenScaleH(20), ScreenScaleH(20))
 				img:Dock(LEFT)
-				img:DockMargin( 5, 0, 0, 0 )
+				img:DockMargin(gap, 0, 0, 0)
 				if hg.attachmentsIcons[v[1]] then
-					img:SetImage( hg.attachmentsIcons[v[1]] )
+					img:SetImage(hg.attachmentsIcons[v[1]])
 				end
 
-				/*but.Think = function()
-					if !hg.attachmentslaunguage[tblcpy[k][1]] then return end
-	
-					img:SetImage( hg.attachmentsIcons[tblcpy[k][1]] )
-	
-					but:SetText( hg.attachmentslaunguage[tblcpy[k][1]]..(tblcpy[k][2] and " - on the weapon" or "") )
-				end*/
+				local name = vgui.Create("DLabel", but)
+				name:SetText(AttName(v[1]) .. (v[2] and LT("weapons.att_on_weapon", " - on the weapon") or ""))
+				name:SetFont("ZCity_Tiny")
+				name:SetContentAlignment(5)
+				name:SetTextColor(color_white)
+				name:SetMouseInputEnabled(false)
+				name:SetWrap(true)
+				name:DockMargin(gap, 0, gap, 0)
+				name:Dock(FILL)
+				function name:OnSizeChanged(w, h)
+					local _, height = self:GetContentSize()
+					but:SetTall(math.max(ScreenScaleH(20), height + gap * 2))
+				end
 	
 				but.DoClick = function()
 					if v[2] then return end

@@ -119,6 +119,7 @@ local VirtualItems = {
 
 --\\ Player hooks
     hook.Add("Player Spawn", "homigrad-inventory", function(ply)
+        ply.lootTarget = nil
         hg.CreateInv(ply)
         ply.armors = {}
         ply.armors_health = {}
@@ -287,6 +288,7 @@ local VirtualItems = {
     end)
 
     hook.Add("PostPlayerDeath", "homigrad-inventory", function(ply)
+        ply.lootTarget = nil
         hg.RenewInv(ply, true)
         hg.TransferItems(ply, ply:GetNWEntity("RagdollDeath"))
 
@@ -314,11 +316,18 @@ local VirtualItems = {
         local weapon = isEnt and item or ents.Create(class)
         if !IsValid(weapon) then return end
 
+        local dropPos
+        if isEnt then
+            local trace = hg.eyeTrace(ply, 60)
+            if !trace then return end
+            dropPos = trace.HitPos
+        end
+
         weapon.DontEquipInstantly = !weapon.NoHolster and weapon.weaponInvCategory != 1
 
         if isEnt then
             weapon:SetParent(NULL)
-            weapon:SetPos(hg.eyeTrace(ply, 60).HitPos)
+            weapon:SetPos(dropPos)
             weapon:SetAngles(ent:GetAngles())
             weapon:SetNoDraw(false)
             weapon:DrawShadow(true)
@@ -338,7 +347,7 @@ local VirtualItems = {
         if ent:IsPlayer() then
             if isEnt then
                 ent:DropWeapon(weapon)
-                weapon:SetPos(hg.eyeTrace(ply, 60).HitPos)
+                weapon:SetPos(dropPos)
             else
                 ent:StripWeapon(class)
             end
@@ -426,6 +435,7 @@ local VirtualItems = {
 
     util.AddNetworkString("ply_take_item")
     net.Receive("ply_take_item", function(len, ply)
+        if !IsValid(ply) or !ply:IsPlayer() or len > 4096 then return end
         if (ply.cooldown_takeitem or 0) > CurTime() then return end
         ply.cooldown_takeitem = CurTime() + 0.5
 
@@ -434,10 +444,15 @@ local VirtualItems = {
         local ent = net.ReadEntity()
 
         local Take = TakeItem[tab]
-        if !Take or !IsValid(ent) then return end
+        if !Take or !IsValid(ent) or ent != ply.lootTarget then return end
+        if !istable(ply.inventory) or !istable(ent.inventory) then return end
+        if key == "" or #key > 256 then return end
+        if (tab == "Ammo" or tab == "Attachments" or tab == "Equipment") and !key:match("^%d+$") then return end
         if !ply:Alive() or (ply.organism and ply.organism.otrub) then return end
         if ent:IsPlayer() and !IsValid(ent.FakeRagdoll) then return end
-        if ent:GetPos():Distance(ply:GetPos()) > 125 then return end
+        if ent:GetPos():DistToSqr(ply:GetPos()) > 125 ^ 2 then return end
+        local _, _, canloot = hook.Run("ZB_CanLootInventory", ply, ent)
+        if canloot == false then return end
 
         Take(ply, ent, key)
 
@@ -460,6 +475,7 @@ local VirtualItems = {
 
         if ent:IsPlayer() then hg.RenewInv(ent) end
         hg.RenewInv(self)
+        self.lootTarget = ent
         self.cooldown_takeitem = CurTime() + 0.5
 
         net.Start("should_open_inv")
@@ -499,7 +515,9 @@ local VirtualItems = {
         if !trace then return end
 
         local ent = trace.Entity
-        ent = IsValid(hg.RagdollOwner(ent)) and hg.RagdollOwner(ent) or ent
+        if !IsValid(ent) then return end
+        local owner = hg.RagdollOwner(ent)
+        if IsValid(owner) then ent = owner end
 
         local _, _, canloot = hook.Run("ZB_CanLootInventory", ply, ent)
         if canloot == false then

@@ -1,0 +1,15 @@
+hg.Lang.Add("tr", {
+	["ui-menus.queue_add"] = "+ Sıraya ekle",
+	["ui-menus.queue_changed"] = " oyun modu kuyruğunu değiştirdi.",
+	["ui-menus.mute"] = "Sustur",
+	["ui-menus.account"] = "Hesap",
+	["ui-menus.copy_steam_id"] = "SteamID’yi kopyala",
+	["ui-menus.server"] = "ZCity | Geliştirici Sunucusu | #01",
+	["ui-menus.version"] = "ZC Sürümü: %s",
+	["ui-menus.tick"] = "Sunucu hızı: %s",
+	["ui-menus.medal"] = "Madalya sahibi: %s",
+	["ui-menus.xp_skill"] = "%s XP · Beceri: %s",
+	["ui-menus.snake"] = "Yılan Oyunu",
+	["ui-menus.game_over"] = "Oyun bitti! Yeniden başlamak için R'ye bas",
+	["ui-menus.score"] = "Puan: %s",
+})

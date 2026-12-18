@@ -119,7 +119,7 @@ if SERVER then
 				if input:GetPos():DistToSqr(output:GetPos()) < 600000 and not output.organism.otrub and not input.organism.otrub then
 					return true
 				else
-                    input:ChatPrint("Walkie Talkie: " .. text)
+					input:ChatPrintL("ui-fonts.radio_message", text)
 
 					return false
 				end
@@ -201,6 +201,7 @@ if CLIENT then
 	surface.CreateFont("Walkie-Talkie_Fixed-Font", {
 		font = "Ari-W9500",
 		size = 64,
+		extended = true,
 		weight = 600,
 		outline = false
 	})
@@ -208,6 +209,7 @@ if CLIENT then
 	surface.CreateFont("Walkie-Talkie_Fixed-SmallFont", {
 		font = "Ari-W9500",
 		size = 50,
+		extended = true,
 		weight = 600,
 		outline = false
 	})
@@ -245,16 +247,26 @@ function SWEP:DrawWorldModel2()
 
 		newPos, newAng = LocalToWorld(self.ScreenPosOffset, self.ScreenAngleOffset, matrix:GetTranslation(), matrix:GetAngles())
 
-		cam.Start3D2D( newPos, newAng, 0.005 )
-			local Frequency = math.Round(self:GetHudFrequency(),1) .. " MHz"
-			--local IsOn = self:GetIsOn() and "On" or "Off"
-			local width, height = 264, 145
-			draw.RoundedBox(3, 0 - width / 2, 0 - height / 2, width, height, self:GetIsOn() and bg_clr or bg_off_clr)
-			if self:GetIsOn() then
-				draw.SimpleText(Frequency, "Walkie-Talkie_Fixed-Font", 0, -15, walkietalkie_clr, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-				draw.SimpleText(self:GetOwner():IsSpeaking() and "Broadcasting" or "Reciving", "Walkie-Talkie_Fixed-SmallFont", 0, 40, walkietalkie_clr, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-			end
+		local width, height = 264, 145
+		local on = self:GetIsOn()
+		cam.Start3D2D(newPos, newAng, 0.005)
+			draw.RoundedBox(3, -width / 2, -height / 2, width, height, on and bg_clr or bg_off_clr)
 		cam.End3D2D()
+
+		if on then
+			local frequency = math.Round(self:GetHudFrequency(), 1) .. " MHz"
+			local status = hg.L(self:GetOwner():IsSpeaking() and "ui-fonts.radio_tx" or "ui-fonts.radio_rx")
+			surface.SetFont("Walkie-Talkie_Fixed-Font")
+			local fw, fh = surface.GetTextSize(frequency)
+			surface.SetFont("Walkie-Talkie_Fixed-SmallFont")
+			local sw, sh = surface.GetTextSize(status)
+			-- Keep the physical LCD fixed and fit both lines inside its bezel.
+			local scale = math.min(1, (width - 8) / math.max(fw, sw, 1), (height - 8) / (fh + sh + 4))
+			cam.Start3D2D(newPos, newAng, 0.005 * scale)
+				draw.SimpleText(frequency, "Walkie-Talkie_Fixed-Font", 0, -sh / 2 - 2, walkietalkie_clr, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+				draw.SimpleText(status, "Walkie-Talkie_Fixed-SmallFont", 0, fh / 2 + 2, walkietalkie_clr, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			cam.End3D2D()
+		end
 
 	else
 		WorldModel:SetPos(self:GetPos())

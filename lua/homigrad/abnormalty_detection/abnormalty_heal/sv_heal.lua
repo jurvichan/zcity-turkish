@@ -32,7 +32,7 @@ local function FindPly(zone, caller)
 end
 
 local function Heal(owner, time, zone)
-	-- PLUGIN.ShowMessageToAll("Something happens now")
+	-- PLUGIN.ShowMessageToAll(hg.LPhrase("admin.abno_something_happens"))
 
 	PLUGIN.Heal.ToHeal[owner] = {
 		Owner = owner,
@@ -49,15 +49,15 @@ local function TryHeal(zone, ply)
 		
 		if(owner and !PLUGIN.Heal.ToHeal[owner])then
 			Heal(owner, 5)
-			PLUGIN.ShowMessageInSphere("Healing " .. owner:GetNWString("PlayerName") .. "...", zone.Pos, zone.Radius)
+			PLUGIN.ShowMessageInSphere(hg.LPhrase("admin.abno_healing", owner:GetNWString("PlayerName")), zone.Pos, zone.Radius)
 			PLUGIN.RemoveZoneOrPlyBlood(zone, ply, blood_consumption)
 			PLUGIN.AddConsequencesToZoneChanters(zone, -1)
 			PLUGIN.AddConsequences(ply, -20)
 		else
-			PLUGIN.ShowMessage(ply, "There are no players within the zone")
+			PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_no_players_zone"))
 		end
 	else
-		PLUGIN.ShowMessage(ply, "There is not enough blood in order to heal")
+		PLUGIN.ShowMessage(ply, hg.LPhrase("admin.abno_no_blood_heal"))
 	end
 end
 --//
@@ -125,10 +125,10 @@ hook.Add("Think", "Abnormalties_Heal", function()
 				owner:SetNetVar("wounds", owner.organism.wounds)
 				
 				if(zone)then
-					PLUGIN.ShowMessageInSphere("Healed " .. owner:GetNWString("PlayerName"), zone.Pos, zone.Radius)
+					PLUGIN.ShowMessageInSphere(hg.LPhrase("admin.abno_healed", owner:GetNWString("PlayerName")), zone.Pos, zone.Radius)
 				end
 			else
-				PLUGIN.ShowMessageToAll("Nothing happened")
+				PLUGIN.ShowMessageToAll(hg.LPhrase("admin.abno_nothing_happened"))
 			end
 			
 			PLUGIN.Heal.ToHeal[ply] = nil

@@ -31,26 +31,16 @@ hook.Add("HG_OnPlayerChat", "TextModificationBasedOnStuff", function(ply, text, 
 	local checkdist = bWhisper and 64 or 512
 	if dist > checkdist then
 		local cutdist = math.Clamp((dist - checkdist) / (checkdist), 0, 1)
-		local cutamt = math.Round(cutdist * #txt)
-		
-		local iter = utf8.codes(txt)
-		local len = 0
 		local chars = {}
-		local minus = utf8.codepoint("-", 1, 1)
-
-		for i, code in iter do
-			len = len + 1
-			chars[len] = code--utf8.char(code)
+		for _, code in utf8.codes(utf8.force(txt)) do
+			chars[#chars + 1] = utf8.char(code)
 		end
 
-		for i, code in RandomPairs(chars) do
-			if cutamt > 0 then
-				cutamt = cutamt - 1
-
-				code = minus
-			end
-
-			chars[i] = utf8.char(code)
+		local cutamt = math.Round(cutdist * #chars)
+		for i in RandomPairs(chars) do
+			if cutamt <= 0 then break end
+			chars[i] = "-"
+			cutamt = cutamt - 1
 		end
 
 		txt = table.concat(chars)
