@@ -610,9 +610,45 @@ local meat = Material("models/flesh")
 
 surface.CreateFont( "DefaultFixedDropShadowBig",{
 	font = "DefaultFixedDropShadow",
+	extended = true,
 	size = ScreenScale(12),
 })
 local colblacka = Color(22,22,22,255)
+local hitColor = Color(255,255,255,50)
+local traceColor = Color(0,0,0,100)
+local replayText, replayWidth, replayLines, replayX, replayHeight
+
+local function DrawReplayText()
+	local text = hg.L("organism.replay_hit", tostring(iter), tostring(#hg.hits), tostring(inf), tostring(attacker))
+	local skip = hg.L("organism.skip_replay")
+	local width = ScrW()
+	local font = "HomigradFontBig"
+	if text ~= replayText or width ~= replayWidth then
+		replayText, replayWidth = text, width
+		surface.SetFont(font)
+		local line = ""
+		replayLines = ""
+		-- Even a single player name can be wider than a line.
+		for _, code in utf8.codes(utf8.force(text)) do
+			local char = utf8.char(code)
+			if surface.GetTextSize(line .. char) > width * 0.94 then
+				local before, after = line:match("^(.*) (.-)$")
+				replayLines = replayLines .. (before or line) .. "\n"
+				line = after or ""
+			end
+			line = line .. char
+		end
+		replayLines = replayLines .. line
+		local w, h = surface.GetTextSize(replayLines)
+		local skipWidth = surface.GetTextSize(skip)
+		replayX = math.min(width * 2 / 3, width * 0.97 - math.max(w, skipWidth))
+		replayHeight = h
+	end
+	local y = ScrH() / 10
+	draw.DrawText(replayLines, font, replayX, y, color_white)
+	draw.SimpleText(skip, font, replayX, math.max(ScrH() / 7, y + replayHeight), color_white)
+end
+
 hook.Add("HUDPaint","homigrad-wound-debug",function()
 	if not lply:Alive() then
 		if timeHuy == 0 then timeHuy = CurTime() end
@@ -725,9 +761,8 @@ hook.Add("HUDPaint","homigrad-wound-debug",function()
 					local organ = box[6] and organs[box[6]][box[7]]
 					if not hitBoxs[i] then continue end
 					
-					local col = Color((organ and organ[6] or white):Unpack())
-					col.a = 50
-					render.DrawWireframeBox(box[1], box[2], box[3], box[4], col, false)
+					hitColor.r, hitColor.g, hitColor.b = (organ and organ[6] or white):Unpack()
+					render.DrawWireframeBox(box[1], box[2], box[3], box[4], hitColor, false)
 				end
 				
 				render.SetStencilEnable( false )
@@ -754,7 +789,7 @@ hook.Add("HUDPaint","homigrad-wound-debug",function()
 				render.DrawWireframeBox(nextfirstpoint, (nextsecondpoint - nextfirstpoint):Angle(), -Vector(0,size * 0.9,size * 0.9),Vector((nextsecondpoint - nextfirstpoint):Length(),size * 0.9,size * 0.9),colyellow)
 				
 				for i=1,#tbl-1 do
-					render.DrawWireframeBox(tbl[i], (tbl[i+1] - tbl[i]):Angle(), -Vector(0,size * 0.9,size * 0.9),Vector((tbl[i+1] - tbl[i]):Length(),size * 0.9,size * 0.9),Color(0,0,0,100))
+					render.DrawWireframeBox(tbl[i], (tbl[i+1] - tbl[i]):Angle(), -Vector(0,size * 0.9,size * 0.9),Vector((tbl[i+1] - tbl[i]):Length(),size * 0.9,size * 0.9),traceColor)
 				end
 
 				--bulletmodel:SetPos(point2 - (point2 - point1):GetNormalized() * 0.5)
@@ -765,11 +800,7 @@ hook.Add("HUDPaint","homigrad-wound-debug",function()
 				
 			cam.End3D()
 			
-			draw.SimpleText(hg.L("organism.skip_replay"), "HomigradFontBig", ScrW() / 3 * 2, ScrH() / 7, color_white)
-			draw.SimpleText(hg.L("organism.replay_hit", tostring(iter), tostring(#hg.hits), tostring(inf), tostring(attacker)), "HomigradFontBig", ScrW() / 3 * 2, ScrH() / 10, color_white)
-			
-			local countedorgans = {}
-			local organs2 = {}
+			DrawReplayText()
 	
 			--for i, text in pairs(hitorgans) do
 			--	if countedorgans[text] then continue end
