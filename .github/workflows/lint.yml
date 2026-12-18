@@ -1,0 +1,56 @@
+name: Lint
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  glualint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Install GLuaFixer 1.30.0
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --location --retry 3 -o glualint.zip \
+            https://github.com/FPtje/GLuaFixer/releases/download/1.30.0/glualint-1.30.0-x86_64-linux.zip
+          echo 'ddceb69c949a8a09d320b4f810e1baae1b46f0efa77aa31ca326a14dc4f6193a  glualint.zip' | sha256sum --check
+          unzip glualint.zip glualint
+          chmod +x glualint
+          ./glualint version
+
+      - name: Check changed GLua files
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        shell: bash
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            BASE=$(git merge-base "$BASE" HEAD)
+          elif [[ "$BASE" == 0000000000000000000000000000000000000000 ]]; then
+            BASE=$(git hash-object -t tree /dev/null)
+          fi
+          git diff --name-only -z --no-renames --diff-filter=AMT "$BASE" HEAD -- '*.lua' |
+            while IFS= read -r -d '' file; do
+              if [[ -f "$file" && ! -L "$file" ]]; then
+                printf './%s\0' "$file"
+              fi
+            done |
+            xargs -0 -r "$RUNNER_TEMP/glualint" --config glualint.json lint
+
+  phrases:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tools
+      - run: python3 tools/check_lang.py
