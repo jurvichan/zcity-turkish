@@ -327,6 +327,15 @@ local rtabFunc = function(self)
 
 end
 
+local function RequestPurchase(item)
+	if not item[2] then return end
+	net.Start("tdm_buyitem")
+	net.WriteString(item[1])
+	net.WriteString(item[2])
+	net.WriteString(item[3] or "")
+	net.SendToServer()
+end
+
 local function OpenBuyMenu()
 	if TDM_OpenedBuyMenu then
 		TDM_OpenedBuyMenu:Remove()
@@ -406,9 +415,7 @@ local function OpenBuyMenu()
 			BuyBtn.Item = {k,n}
 
 			function BuyBtn:DoClick()
-				net.Start("tdm_buyitem")
-					net.WriteTable(self.Item)
-				net.SendToServer()
+				RequestPurchase(self.Item)
 			end
 			
 			if weapon then
@@ -439,9 +446,7 @@ local function OpenBuyMenu()
 					amm.huy = {"Ammo", name}
 
 					function amm:DoClick()
-						net.Start("tdm_buyitem")
-							net.WriteTable(amm.huy)
-						net.SendToServer()
+						RequestPurchase(amm.huy)
 					end
 
 					amm.Paint = PaintPanel
@@ -466,9 +471,7 @@ local function OpenBuyMenu()
 					Attach.Attachment = {k,n,AttachN}
 
 					function Attach:DoClick()
-						net.Start("tdm_buyitem")
-							net.WriteTable(self.Attachment)
-						net.SendToServer()
+						RequestPurchase(self.Attachment)
 					end
 
 					Attach.Paint = PaintPanel2
