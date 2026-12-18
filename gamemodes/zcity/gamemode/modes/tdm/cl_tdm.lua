@@ -383,7 +383,7 @@ local shopLabels = {
 }
 
 local function OpenBuyMenu()
-	if TDM_OpenedBuyMenu then
+	if IsValid(TDM_OpenedBuyMenu) then
 		TDM_OpenedBuyMenu:Remove()
 		TDM_OpenedBuyMenu = nil
 	end
@@ -533,7 +533,6 @@ local function OpenBuyMenu()
 		--rTab:SetTextInset(50)
 	end
 
-	local StartTime = zb.ROUND_START or CurTime()
 	local lbl = vgui.Create("DLabel", Frame)
 	lbl:SetText(hg.L("modes-a.time_left", string.FormattedTime(StartTime + 40 - CurTime(), "%02i:%02i:%02i")))
 	lbl:DockMargin(10,0,10,10)
@@ -543,7 +542,10 @@ local function OpenBuyMenu()
 	lbl:SetSize(0,ScrH()*0.015)
 
 	function lbl:Think()
-		if not LocalPlayer():Alive() or StartTime + 40 < CurTime() then TDM_OpenedBuyMenu:Remove() end
+		if not LocalPlayer():Alive() or StartTime + 40 < CurTime() then
+			if IsValid(Frame) then Frame:Remove() end
+			return
+		end
 		self:SetText(hg.L("modes-a.time_left", string.FormattedTime(StartTime + 40 - CurTime(), "%02i:%02i:%02i")))
 	end
 
