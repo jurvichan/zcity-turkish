@@ -7,6 +7,7 @@ net.Receive("organism_send", function()
 	local moreinfopls = net.ReadBool()
 	local add = net.ReadBool()
 	local ply = org.owner
+	if not IsValid(ply) then return end
 	
 	if ply:IsNPC() then
 		hg.organism_ents[ply] = true
@@ -22,7 +23,6 @@ net.Receive("organism_send", function()
 	end
 
 	if ply.is_lookedat and not moreinfopls then return end
-	if !IsValid(ply) then return end
 	if spectatov_ne_trogaem and (ply == LocalPlayer():GetNWEntity("spect",nil)) and not LocalPlayer():Alive() then return end
 	
 	local old_org = table.Copy(ply.organism)

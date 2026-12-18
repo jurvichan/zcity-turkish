@@ -357,33 +357,25 @@ local old = false
 local tinnitusSoundFactor
 local hg_gopro = ConVarExists("hg_gopro") and GetConVar("hg_gopro") or CreateClientConVar("hg_gopro", "0", true, false, "Toggle GoPro-like first-person camera view", 0, 1)
 hook.Add("Post Post Pre Post Processing", "organism-effects", function()
-	local spect = IsValid(lply:GetNWEntity("spect")) and lply:GetNWEntity("spect")
-	local organism = lply:Alive() and lply.organism or (viewmode == 1 and IsValid(spect) and spect.organism) or {}
-	local new_organism = lply:Alive() and lply.new_organism or (viewmode == 1 and IsValid(spect) and spect.new_organism) or {}
+	if not IsValid(lply) then return end
+	local isAlive = lply:Alive()
+	local spect = not isAlive and lply:GetNWEntity("spect")
+	local target = isAlive and lply or (viewmode == 1 and IsValid(spect) and spect)
+	local organism = target and target.organism
+	if not organism then return end
 
-	//hg.DrawAffliction(0, 0, 100, 100, 1, "pale")
-
-	if organism.owner == LocalPlayer() then
-		if new_organism.otrub and !old then
+	if organism.owner == lply then
+		local new_organism = target.new_organism
+		if new_organism and new_organism.otrub and not old then
 			hook.Run("HG_OnOtrub", new_organism.owner)
 		end
-		
-		old = new_organism.otrub
+		old = new_organism and new_organism.otrub
 	end
 
-	--LerpVariables(FrameTime(),organism,new_organism)
-
-	if not organism then return end
-	local alive = lply:Alive() or (spect and spect:Alive())
-
-	local health = (lply:Alive() and lply:Health()) or 100
-
-	if not alive or follow then end
-
 	local org = organism
-	
 	if not org.brain then return end
-	
+	local alive = isAlive or (IsValid(spect) and spect:Alive())
+
 	local adrenaline = org.adrenaline or 0
 	local pulse = org.pulse or 70
 	local pain = org.pain or 0
@@ -392,9 +384,8 @@ hook.Add("Post Post Pre Post Processing", "organism-effects", function()
 	local bleed = org.bleed or 0
 	local o2 = org.o2 and org.o2[1] or 30
 	local brain = org.brain or 0
-	local otrub = lply:Alive() and org.otrub or false
+	local otrub = isAlive and org.otrub or false
 	local analgesia = organism.analgesia or 0
-	local health = health
 	local disorientation = org.disorientation or 0
 	local immobilization = org.immobilization or 0
 	local incapacitated = org.incapacitated or false
@@ -507,8 +498,6 @@ hook.Add("Post Post Pre Post Processing", "organism-effects", function()
 	end
 
 	--DrawMaterialOverlay( "homigrad/vgui/bloodblur.png", 0)
-	local view = render.GetViewSetup()
-	--RenderSuperDoF(view.origin,view.angles,0)
 	if analgesia > 1 then
 		DrawMaterialOverlay( "particle/warp4_warp_noz", -(analgesia - 0.5) * math.sin(CurTime()) * 5 / 150 )
 	end
