@@ -1,7 +1,7 @@
 if SERVER then AddCSLuaFile() end
 SWEP.Base = "weapon_tpik_base"
-SWEP.PrintName = "Painkillers"
-SWEP.Instructions = "Can be used to relieve pain (thanks Mr. Obvious). RMB to use on someone else."
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.painkillers_tpik.name")) or "Painkillers"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.painkillers_tpik.desc")) or "Can be used to relieve pain (thanks Mr. Obvious). RMB to use on someone else."
 SWEP.Category = "ZCity Anims items"
 SWEP.Spawnable = false
 SWEP.AdminOnly = false

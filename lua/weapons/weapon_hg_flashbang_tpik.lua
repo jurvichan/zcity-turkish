@@ -1,6 +1,6 @@
 ﻿if SERVER then AddCSLuaFile() end
 SWEP.Base = "weapon_hg_grenade_tpik"
-SWEP.PrintName = "Flashbang"
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.hg_flashbang_tpik.name")) or "Flashbang"
 SWEP.Instructions = 
 [[Flashbang is a non-lethal stun device, used by SWAT.
 

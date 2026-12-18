@@ -1,8 +1,8 @@
 if SERVER then AddCSLuaFile() end
 
-SWEP.PrintName = "Door Wedge"
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.hg_jam.name")) or "Door Wedge"
 SWEP.Category = "ZCity Other"
-SWEP.Instructions = "This is a heavy-duty commercial door wedge. It can be kicked into place to stop a door from moving.\n\nLeft click to jam a door.\nPress E to pick up wedge again."
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.hg_jam.desc")) or "This is a heavy-duty commercial door wedge. It can be kicked into place to stop a door from moving.\n\nLeft click to jam a door.\nPress E to pick up wedge again."
 SWEP.Spawnable = true
 SWEP.AdminOnly = false
 SWEP.Primary.ClipSize = -1

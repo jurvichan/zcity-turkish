@@ -1,7 +1,7 @@
 if SERVER then AddCSLuaFile() end
 SWEP.Base = "weapon_melee"
-SWEP.PrintName = "Taped Glass Shard"
-SWEP.Instructions = "A piece of a broken glass, taped with some bandage/tape to make it safer to use.\n\nLMB to attack.\nRMB to block."
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.hg_glassshard_taped.name")) or "Taped Glass Shard"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.hg_glassshard_taped.desc")) or "A piece of a broken glass, taped with some bandage/tape to make it safer to use.\n\nLMB to attack.\nRMB to block."
 SWEP.Category = "Weapons - Melee"
 SWEP.Spawnable = true
 SWEP.AdminOnly = false

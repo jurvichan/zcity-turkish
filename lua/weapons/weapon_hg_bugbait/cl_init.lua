@@ -1,6 +1,6 @@
 include("shared.lua")
 
-SWEP.PrintName = "'Bugbait' Pheropod"
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.hg_bugbait.name")) or "'Bugbait' Pheropod"
 SWEP.Instructions = 
 [[
 Pheropods are naturally found inside the bodies of Antlion Guards, allowing them to exert control over lesser Antlions. They can be extracted and used by an individual to command Antlions in a similar fashion.

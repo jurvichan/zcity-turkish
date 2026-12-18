@@ -2,8 +2,8 @@ if SERVER then
     AddCSLuaFile()
 end
 SWEP.Base = "weapon_melee"
-SWEP.PrintName = "Table leg"
-SWEP.Instructions = "Someone's savagely ripped out table leg, quite suitable as a cold weapon. Better than nothing i guess.\n\nLMB to attack.\nRMB to block."
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.table_leg.name")) or "Table leg"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.table_leg.desc")) or "Someone's savagely ripped out table leg, quite suitable as a cold weapon. Better than nothing i guess.\n\nLMB to attack.\nRMB to block."
 SWEP.Category = "Weapons - Melee"
 SWEP.Spawnable = true
 SWEP.AdminOnly = false

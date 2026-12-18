@@ -3,7 +3,7 @@ if SERVER then
 end
 
 if CLIENT then
-    SWEP.PrintName = "Match Box"
+    SWEP.PrintName = (hg and hg.L and hg.L("weapons.matches.name")) or "Match Box"
     SWEP.Slot = 3
     SWEP.SlotPos = 5
     SWEP.DrawAmmo = false
@@ -14,7 +14,7 @@ if CLIENT then
 end
 
 SWEP.Author = "John Walker"
-SWEP.Instructions = "This is a box made of cardboard with matches inside. It has a coarse striking surface on one edge for lighting the matches contained inside.\n\nHold LMB to ignite a match."
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.matches.desc")) or "This is a box made of cardboard with matches inside. It has a coarse striking surface on one edge for lighting the matches contained inside.\n\nHold LMB to ignite a match."
 SWEP.Category = "ZCity Other"
 
 SWEP.Spawnable = true

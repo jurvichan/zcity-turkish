@@ -1,7 +1,7 @@
 if SERVER then AddCSLuaFile() end
 SWEP.Base = "weapon_melee"
-SWEP.PrintName = "Ballistic Shield"
-SWEP.Instructions = "Anti-ballistic shield for police entry teams. Stops pistol caliber rounds while deployed, covers your back when holstered.\n\nLMB to shove.\nRMB to brace."
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.ballistic_shield.name")) or "Ballistic Shield"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.ballistic_shield.desc")) or "Anti-ballistic shield for police entry teams. Stops pistol caliber rounds while deployed, covers your back when holstered.\n\nLMB to shove.\nRMB to brace."
 SWEP.Category = "ZCity Other"
 SWEP.Spawnable = true
 SWEP.AdminOnly = false

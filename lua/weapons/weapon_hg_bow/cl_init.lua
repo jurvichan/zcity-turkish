@@ -1,7 +1,7 @@
 include("shared.lua")
 SWEP.Category = "Weapons - Other"
-SWEP.PrintName = "\"Deer Hunter\" Bow"
-SWEP.Instructions = "This is a modern aluminum-fiberglass compound bow with a draw force of 290 newtons, used (with broadhead arrows) to take medium-sized north-american game.\n\nRMB to aim.\nLMB while aiming to fire.\nLMB when not aiming to strike."
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.hg_bow.name")) or "\"Deer Hunter\" Bow"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.hg_bow.desc")) or "This is a modern aluminum-fiberglass compound bow with a draw force of 290 newtons, used (with broadhead arrows) to take medium-sized north-american game.\n\nRMB to aim.\nLMB while aiming to fire.\nLMB when not aiming to strike."
 SWEP.WorldModelReal = "models/z_city/nmrih/weapons/bow/v_bow_deerhunter.mdl"
 SWEP.WorldModelExchange = false
 SWEP.setlh = true

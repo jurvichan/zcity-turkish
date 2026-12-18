@@ -3,8 +3,8 @@ if(SERVER)then
 end
 
 SWEP.Base = "weapon_base"
-SWEP.PrintName = "Walkie-talkie"
-SWEP.Instructions = "Use the walkie-talkie to communicate with other people in the 4km radius. Must be on the same frequency."
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.walkie_talkie.name")) or "Walkie-talkie"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.walkie_talkie.desc")) or "Use the walkie-talkie to communicate with other people in the 4km radius. Must be on the same frequency."
 SWEP.Category = "ZCity Other"
 SWEP.Spawnable = true
 SWEP.AdminOnly = false
