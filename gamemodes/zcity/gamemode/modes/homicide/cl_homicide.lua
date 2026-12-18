@@ -109,6 +109,7 @@ local font = function() -- hg_coolvetica:GetBool() and "Coolvetica" or "Bahnschr
 end
 
 surface.CreateFont("ZB_HomicideSmall", {
+	extended = true,
 	font = font(),
 	size = ScreenScale(15),
 	weight = 400,
@@ -116,6 +117,7 @@ surface.CreateFont("ZB_HomicideSmall", {
 })
 
 surface.CreateFont("ZB_HomicideMedium", {
+	extended = true,
 	font = font(),
 	size = ScreenScale(15),
 	weight = 400,
@@ -123,6 +125,7 @@ surface.CreateFont("ZB_HomicideMedium", {
 })
 
 surface.CreateFont("ZB_HomicideMediumLarge", {
+	extended = true,
 	font = font(),
 	size = ScreenScale(25),
 	weight = 400,
@@ -130,6 +133,7 @@ surface.CreateFont("ZB_HomicideMediumLarge", {
 })
 
 surface.CreateFont("ZB_HomicideLarge", {
+	extended = true,
 	font = font(),
 	size = ScreenScale(30),
 	weight = 400,
@@ -137,6 +141,7 @@ surface.CreateFont("ZB_HomicideLarge", {
 })
 
 surface.CreateFont("ZB_HomicideHumongous", {
+	extended = true,
 	font = font(),
 	size = 255,
 	weight = 400,

@@ -21,6 +21,7 @@ local adminWaveMenu = nil
 
 
 surface.CreateFont("Defense_AdminTitle", {
+    extended = true,
     font = "Roboto",
     size = 24,
     weight = 700,
@@ -29,6 +30,7 @@ surface.CreateFont("Defense_AdminTitle", {
 })
 
 surface.CreateFont("Defense_AdminText", {
+    extended = true,
     font = "Roboto",
     size = 18,
     weight = 500,
@@ -36,6 +38,7 @@ surface.CreateFont("Defense_AdminText", {
 })
 
 surface.CreateFont("Defense_AdminInfo", {
+    extended = true,
     font = "Roboto",
     size = 16,
     weight = 400,

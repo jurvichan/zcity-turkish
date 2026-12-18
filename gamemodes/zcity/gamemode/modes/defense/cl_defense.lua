@@ -407,6 +407,7 @@ local totalVotes = 0
 
 local function CreateVoteFonts()
     surface.CreateFont("Defense_Title", {
+        extended = true,
         font = "Roboto",
         size = 32,
         weight = 700,
@@ -415,6 +416,7 @@ local function CreateVoteFonts()
     })
     
     surface.CreateFont("Defense_Subtitle", {
+        extended = true,
         font = "Roboto",
         size = 22,
         weight = 500,
@@ -422,6 +424,7 @@ local function CreateVoteFonts()
     })
     
     surface.CreateFont("Defense_Button", {
+        extended = true,
         font = "Roboto",
         size = 24,
         weight = 600,
@@ -429,6 +432,7 @@ local function CreateVoteFonts()
     })
     
     surface.CreateFont("Defense_Description", {
+        extended = true,
         font = "Roboto",
         size = 18,
         weight = 400,
@@ -436,6 +440,7 @@ local function CreateVoteFonts()
     })
     
     surface.CreateFont("Defense_SmallText", {
+        extended = true,
         font = "Roboto",
         size = 16,
         weight = 400,
@@ -443,6 +448,7 @@ local function CreateVoteFonts()
     })
     
     surface.CreateFont("Defense_Stats", {
+        extended = true,
         font = "Roboto",
         size = 16,
         weight = 500,
@@ -450,6 +456,7 @@ local function CreateVoteFonts()
     })
     
     surface.CreateFont("Defense_Timer", {
+        extended = true,
         font = "Roboto",
         size = 26,
         weight = 700,

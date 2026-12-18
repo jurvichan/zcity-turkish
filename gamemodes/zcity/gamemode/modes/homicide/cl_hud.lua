@@ -155,6 +155,7 @@ end)
 --// Я ебал это делать
 
 surface.CreateFont("TraitorPanelTitle", {
+	extended = true,
 	font = "coolvetica",
 	size = 22,
 	weight = 500,
@@ -162,6 +163,7 @@ surface.CreateFont("TraitorPanelTitle", {
 })
 
 surface.CreateFont("TraitorPanelText", {
+	extended = true,
 	font = "coolvetica",
 	size = 19,
 	weight = 500,
@@ -169,6 +171,7 @@ surface.CreateFont("TraitorPanelText", {
 })
 
 surface.CreateFont("TraitorPanelWords", {
+	extended = true,
 	font = "coolvetica",
 	size = 24,
 	weight = 700,

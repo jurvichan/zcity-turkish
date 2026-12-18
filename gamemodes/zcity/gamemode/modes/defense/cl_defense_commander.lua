@@ -158,6 +158,7 @@ end
 
 
 surface.CreateFont("CommanderTitle", {
+    extended = true,
     font = "Roboto",
     size = 24,
     weight = 700,
@@ -166,6 +167,7 @@ surface.CreateFont("CommanderTitle", {
 })
 
 surface.CreateFont("CommanderCategory", {
+    extended = true,
     font = "Roboto",
     size = 20,
     weight = 600,
@@ -173,6 +175,7 @@ surface.CreateFont("CommanderCategory", {
 })
 
 surface.CreateFont("CommanderText", {
+    extended = true,
     font = "Roboto",
     size = 18,
     weight = 500,
@@ -180,6 +183,7 @@ surface.CreateFont("CommanderText", {
 })
 
 surface.CreateFont("CommanderSmall", {
+    extended = true,
     font = "Roboto",
     size = 16,
     weight = 400,
@@ -188,6 +192,7 @@ surface.CreateFont("CommanderSmall", {
 
 
 surface.CreateFont("CommanderHintText", {
+    extended = true,
     font = "Roboto",
     size = 19,  
     weight = 600,
