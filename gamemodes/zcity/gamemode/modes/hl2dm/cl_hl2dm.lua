@@ -50,27 +50,20 @@ function MODE:HUDPaint()
 
     local fade = math.Clamp(zb.ROUND_START + 8 - CurTime(), 0, 1)
     local team_id = lply:Team()
-    local role = lply:GetNWString("PlayerRole")
     local team_data = teams[team_id]
+    if not team_data then return end
 
     draw.SimpleText("ZBattle | Half-Life 2 Deathmatch", "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0, 162, 255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
-	--; Любимое ООП шарика
-    local role_data = {
-        name = team_data.name,
-        color = team_data.color1,
-        objective = team_data.objective
-    }
-    
-    role_data.color.a = 255 * fade
+	team_data.color1.a = 255 * fade
 
-    draw.SimpleText("You are " .. role_data.name, "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, role_data.color, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    draw.SimpleText("You are " .. team_data.name, "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, team_data.color1, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
     local objective_color = team_data.color2
 
     objective_color.a = 255 * fade
 
-    draw.SimpleText(role_data.objective, "ZB_HomicideMedium", sw * 0.5, sh * 0.9, objective_color, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    draw.SimpleText(team_data.objective, "ZB_HomicideMedium", sw * 0.5, sh * 0.9, objective_color, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
 	if hg.PluvTown.Active then
 		surface.SetMaterial(hg.PluvTown.PluvMadness)
