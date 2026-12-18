@@ -17,11 +17,14 @@ function ENT:Initialize()
 		phys:Wake()
 	end
 
-	timer.Create("CrateSmokeEffect_" .. self:EntIndex(), 1, 0, function()
+	local smokeTimer = "CrateSmokeEffect_" .. self:EntIndex()
+	timer.Create(smokeTimer, 1, 0, function()
 		if IsValid(self) then
 			local effectData = EffectData()
 			effectData:SetOrigin(self:GetPos())
 			util.Effect("eff_smokweed", effectData)
+		else
+			timer.Remove(smokeTimer)
 		end
 	end)
 end
@@ -34,13 +37,18 @@ function ENT:OnTakeDamage(dmginfo)
 end
 
 function ENT:BreakCrate()
+	if self.broken then return end
+	self.broken = true
+	local pos = self:GetPos()
 	local contents = self:GetNWString("Contents")
 	local items = string.Explode(",", contents)
 	for _, item in ipairs(items) do
+		if item == "" then continue end
 		local ent = ents.Create(item)
 		if IsValid(ent) then
-			ent:SetPos(self:GetPos() + Vector(math.random(-20, 20), math.random(-20, 20), 10))
+			ent:SetPos(pos + Vector(math.random(-20, 20), math.random(-20, 20), 10))
 			ent:Spawn()
+			if not IsValid(self) then return end
 		end
 	end
 	self:Remove()
