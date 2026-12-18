@@ -295,14 +295,15 @@ function ENT:Use(ply)
             ply:ChatPrint("In progress")
             
             local dots = ""
-            timer.Create("RPGExtractDots_" .. self:EntIndex(), 1, 6, function()
-                if not IsValid(self) or not IsValid(ply) then 
-                    timer.Remove("RPGExtractDots_" .. self:EntIndex())
-                    return 
+            local timerName = "RPGExtractDots_" .. self:EntIndex()
+            timer.Create(timerName, 1, 6, function()
+                if not IsValid(self) or not self.Duded then
+                    timer.Remove(timerName)
+                    return
                 end
                 
-                if self:GetPos():Distance(ply:GetPos()) > 100 then
-                    timer.Remove("RPGExtractDots_" .. self:EntIndex())
+                if not IsValid(ply) or not ply:Alive() or self:GetPos():DistToSqr(ply:GetPos()) > 100 * 100 then
+                    timer.Remove(timerName)
                     --ply:ChatPrint("huy")
                     self.ExtractStarted = false
                     self.ExtractingPlayer = nil
@@ -313,7 +314,7 @@ function ENT:Use(ply)
                 ply:ChatPrint("In progress" .. dots)
                 
                 if dots == "......" then
-                    timer.Remove("RPGExtractDots_" .. self:EntIndex())
+                    timer.Remove(timerName)
                     
                     if math.random(1, 2) == 1 then
                         self.Duded = false
