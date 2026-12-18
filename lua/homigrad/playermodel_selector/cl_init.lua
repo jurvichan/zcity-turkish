@@ -243,11 +243,12 @@ function Menu()
 	local resetBtn = Btn(btnRow, "Restore Appearance", clr.red, clr.redhov)
 	resetBtn.DoClick = function()
 		surface.PlaySound(sndClick)
+		timer.Remove("ZC_PMS_AutoApply")
 		sel.custom = false
 		net.Start("ZC_PMS_Reset")
 		net.SendToServer()
 		timer.Simple(0.5, function()
-			if IsValid(frame) and IsValid(nickEntry) then
+			if IsValid(frame) and IsValid(nickEntry) and IsValid(lply) then
 				nickEntry:SetText(lply:GetNWString("PlayerName", ""))
 			end
 		end)
