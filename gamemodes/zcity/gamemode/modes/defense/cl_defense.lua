@@ -1,3 +1,12 @@
+local function ML(k, fb, ...)
+    if hg and hg.L then
+        local r = hg.L(k, ...)
+        if r and r ~= k then return r end
+    end
+    if select("#", ...) > 0 then return string.format(fb, ...) end
+    return fb
+end
+
 MODE.name = "defense"
 
 local MODE = MODE
@@ -42,7 +51,7 @@ function MODE:HUDPaint()
 		local time = string.FormattedTime(NextWave_Time - CurTime())
 		time.s = (time.s < 10 and "0" or "")..time.s
 		time.m = (time.m < 10 and "0" or "")..time.m
-		draw.SimpleText( "Next wave in ".. time.m ..":" .. time.s, "ZB_HomicideMedium", sw * 0.5, sh * (0.9 + timePos), Color(87,146,255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText( ML("modes-b.defense_next_wave", "Next wave in %s:%s", time.m, time.s), "ZB_HomicideMedium", sw * 0.5, sh * (0.9 + timePos), Color(87,146,255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 
     if zb.ROUND_START + 8.5 < CurTime() then return end
@@ -55,7 +64,7 @@ function MODE:HUDPaint()
     local playerRole = lply:GetNWString("PlayerRole", "Refugee") 
     local roleColor = teams[team_].color1
     roleColor.a = 255 * fade
-    draw.SimpleText("You are a " .. playerRole, "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, roleColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    draw.SimpleText(ML("modes-b.defense_you_are", "You are a %s", playerRole), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, roleColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
     local objective = teams[team_].objective
     local objectiveColor = teams[team_].color2
@@ -261,7 +270,7 @@ function createSupportMenu()
     local frame = vgui.Create("ZFrame")
     frame:SetSize(400, 200)
     frame:Center()
-    frame:SetTitle("What do you want to order?")
+    frame:SetTitle(ML("modes-b.defense_order_prompt", "What do you want to order?"))
     frame:SetVisible(true)
     frame:SetDraggable(true)
     frame:ShowCloseButton(true)
@@ -530,8 +539,8 @@ local function CreateVoteMenu()
         surface.DrawLine(50, h - 150, w - 50, h - 150)
         
 
-        draw.SimpleText("SELECT GAME MODE", "Defense_Title", w / 2, 28, Color(230, 230, 230), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-        draw.SimpleText("Vote for the current round mode", "Defense_Subtitle", w / 2, 55, Color(200, 200, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(ML("modes-b.defense_vote_title", "SELECT GAME MODE"), "Defense_Title", w / 2, 28, Color(230, 230, 230), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(ML("modes-b.defense_vote_subtitle", "Vote for the current round mode"), "Defense_Subtitle", w / 2, 55, Color(200, 200, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     
 
@@ -549,8 +558,8 @@ local function CreateVoteMenu()
         end
         
         draw.RoundedBox(6, 0, 0, w, h, Color(40, 40, 40, 180))
-        draw.SimpleText("TIME LEFT:", "Defense_Stats", w / 2, 12, Color(200, 200, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-        draw.SimpleText(timeLeft .. " SEC", "Defense_Timer", w / 2, 32, timeColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(ML("modes-b.defense_vote_time_left", "TIME LEFT:"), "Defense_Stats", w / 2, 12, Color(200, 200, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(ML("modes-b.defense_vote_sec", "%s SEC", timeLeft), "Defense_Timer", w / 2, 32, timeColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     
 
@@ -565,23 +574,23 @@ local function CreateVoteMenu()
         local zombiePercent = totalVotes > 0 and math.floor((voteResults[3] or 0) / totalVotes * 100) or 0
         
 
-        draw.SimpleText("Vote Statistics:", "Defense_Stats", 20, 20, Color(200, 200, 200), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-        draw.SimpleText("Total votes: " .. totalVotes, "Defense_Stats", w - 20, 20, Color(200, 200, 200), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(ML("modes-b.defense_vote_stats", "Vote Statistics:"), "Defense_Stats", 20, 20, Color(200, 200, 200), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(ML("modes-b.defense_vote_total", "Total votes: %s", totalVotes), "Defense_Stats", w - 20, 20, Color(200, 200, 200), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
         
 
         draw.RoundedBox(5, 170, 15, 140, 40, Color(50, 100, 200, 150))
-        draw.SimpleText("Standard: " .. standardPercent .. "%", "Defense_Stats", 240, 33, Color(255, 255, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-        draw.SimpleText("(" .. (voteResults[1] or 0) .. " votes)", "Defense_SmallText", 240, 48, Color(220, 220, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(ML("modes-b.defense_vote_standard", "Standard: %s%%", standardPercent), "Defense_Stats", 240, 33, Color(255, 255, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(ML("modes-b.defense_vote_count", "(%s votes)", (voteResults[1] or 0)), "Defense_SmallText", 240, 48, Color(220, 220, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         
 
         draw.RoundedBox(5, 370, 15, 140, 40, Color(200, 100, 50, 150))
-        draw.SimpleText("Extended: " .. extendedPercent .. "%", "Defense_Stats", 440, 33, Color(255, 255, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-        draw.SimpleText("(" .. (voteResults[2] or 0) .. " votes)", "Defense_SmallText", 440, 48, Color(220, 220, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(ML("modes-b.defense_vote_extended", "Extended: %s%%", extendedPercent), "Defense_Stats", 440, 33, Color(255, 255, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(ML("modes-b.defense_vote_count", "(%s votes)", (voteResults[2] or 0)), "Defense_SmallText", 440, 48, Color(220, 220, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         
 
         draw.RoundedBox(5, 570, 15, 140, 40, Color(50, 200, 50, 150))
-        draw.SimpleText("Zombie: " .. zombiePercent .. "%", "Defense_Stats", 640, 33, Color(255, 255, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-        draw.SimpleText("(" .. (voteResults[3] or 0) .. " votes)", "Defense_SmallText", 640, 48, Color(220, 220, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(ML("modes-b.defense_vote_zombie", "Zombie: %s%%", zombiePercent), "Defense_Stats", 640, 33, Color(255, 255, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(ML("modes-b.defense_vote_count", "(%s votes)", (voteResults[3] or 0)), "Defense_SmallText", 640, 48, Color(220, 220, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     
 
@@ -594,8 +603,8 @@ local function CreateVoteMenu()
     
     local modeDescriptions = {
         [1] = {
-            title = "Standard Mode",
-            shortDesc = "Classic 6 waves of combine attacks",
+            title = ML("modes-b.defense_mode_standard", "Standard Mode"),
+            shortDesc = ML("modes-b.defense_desc_standard", "Classic 6 waves of combine attacks"),
             longDesc = "Old Classic.",
             color = Color(50, 100, 200),
             features = {
@@ -606,8 +615,8 @@ local function CreateVoteMenu()
             }
         },
         [2] = {
-            title = "Extended Mode",
-            shortDesc = "12 waves with bosses and special enemies",
+            title = ML("modes-b.defense_mode_extended", "Extended Mode"),
+            shortDesc = ML("modes-b.defense_desc_extended", "12 waves with bosses and special enemies"),
             longDesc = "Challenge for veteran players! 12 waves of relentless bloodshed and brutality.",
             color = Color(200, 100, 50),
             features = {
@@ -618,8 +627,8 @@ local function CreateVoteMenu()
             }
         },
         [3] = {
-            title = "Zombie Mode",
-            shortDesc = "6 waves of zombie apocalypse",
+            title = ML("modes-b.defense_mode_zombie", "Zombie Mode"),
+            shortDesc = ML("modes-b.defense_desc_zombie", "6 waves of zombie apocalypse"),
             longDesc = "A unique mode replacing combines with various zombie types. ",
             color = Color(50, 200, 50),
             features = {
@@ -694,7 +703,7 @@ local function CreateVoteMenu()
             
             if isDisabled then
                 draw.RoundedBox(4, w - 180, 10, 170, 30, Color(40, 40, 40, 180))
-                draw.SimpleText("IN DEVELOPMENT", "Defense_Stats", w - 95, 25, Color(255, 70, 70), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                draw.SimpleText(ML("modes-b.defense_vote_in_dev", "IN DEVELOPMENT"), "Defense_Stats", w - 95, 25, Color(255, 70, 70), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
             else
                 draw.RoundedBox(4, w - 70, 10, 60, 30, Color(40, 40, 40, 180))
                 draw.SimpleText(percent .. "%", "Defense_Stats", w - 40, 25, Color(255, 255, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
@@ -706,7 +715,7 @@ local function CreateVoteMenu()
             
 
             if self.SelectedFrac > 0 and not isDisabled then
-                draw.SimpleText("SELECTED", "Defense_SmallText", w - 120, 50, Color(255, 255, 255, 255 * self.SelectedFrac), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                draw.SimpleText(ML("modes-b.defense_vote_selected", "SELECTED"), "Defense_SmallText", w - 120, 50, Color(255, 255, 255, 255 * self.SelectedFrac), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
             end
         end
         
@@ -761,7 +770,7 @@ local function CreateVoteMenu()
             
 
             if isDisabled then
-                draw.SimpleText("This mode is currently under development and will be available soon!", 
+                draw.SimpleText(ML("modes-b.defense_vote_dev_note", "This mode is currently under development and will be available soon!"), 
                                "Defense_SmallText", w/2, h-20, Color(255, 100, 100), TEXT_ALIGN_CENTER)
             end
         end
@@ -833,22 +842,22 @@ MODE.HUDPaint = function(self)
         local description = ""
         
         if currentSubMode == "STANDARD" then
-            modeName = "Standard Mode"
+            modeName = ML("modes-b.defense_mode_standard", "Standard Mode")
             modeColor = Color(50, 150, 255)
-            description = "Classic 6 waves of combine attacks"
+            description = ML("modes-b.defense_desc_standard", "Classic 6 waves of combine attacks")
         elseif currentSubMode == "EXTENDED" then
-            modeName = "Extended Mode"
+            modeName = ML("modes-b.defense_mode_extended", "Extended Mode")
             modeColor = Color(255, 150, 50)
-            description = "12 waves with bosses and special enemies"
+            description = ML("modes-b.defense_desc_extended", "12 waves with bosses and special enemies")
         elseif currentSubMode == "ZOMBIE" then
-            modeName = "Zombie Mode"
+            modeName = ML("modes-b.defense_mode_zombie", "Zombie Mode")
             modeColor = Color(50, 255, 50)
-            description = "6 waves of zombie apocalypse"
+            description = ML("modes-b.defense_desc_zombie", "6 waves of zombie apocalypse")
         end
         
         modeColor.a = alpha
         
-        local text = "Selected mode: " .. modeName
+        local text = ML("modes-b.defense_selected_mode", "Selected mode: %s", modeName)
         
         draw.SimpleText(text, "Defense_Title", ScrW() * 0.5, ScrH() * 0.3, modeColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         draw.SimpleText(description, "Defense_Subtitle", ScrW() * 0.5, ScrH() * 0.35, Color(255, 255, 255, alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
@@ -997,14 +1006,14 @@ local function DrawBossIncomingBanner()
     local textY = y + headerHeight / 2
     
 
-    draw.SimpleText("BOSS INCOMING", "ZB_HomicideMediumLarge", centerX + 2, textY + 2, shadowColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    draw.SimpleText(ML("modes-b.defense_boss_incoming", "BOSS INCOMING"), "ZB_HomicideMediumLarge", centerX + 2, textY + 2, shadowColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     
 
-    draw.SimpleText("BOSS INCOMING", "ZB_HomicideMediumLarge", centerX, textY, textColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    draw.SimpleText(ML("modes-b.defense_boss_incoming", "BOSS INCOMING"), "ZB_HomicideMediumLarge", centerX, textY, textColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     
 
     local infoY = y + headerHeight + (scaledHeight - headerHeight) / 2
-    draw.SimpleText("Prepare for a powerful enemy!", "ZB_HomicideMedium", centerX, infoY, textColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    draw.SimpleText(ML("modes-b.defense_boss_prepare", "Prepare for a powerful enemy!"), "ZB_HomicideMedium", centerX, infoY, textColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     
 
     local barHeight = scaledHeight * 0.04

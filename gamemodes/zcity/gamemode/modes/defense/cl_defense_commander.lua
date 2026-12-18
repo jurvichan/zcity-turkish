@@ -1,3 +1,12 @@
+local function ML(k, fb, ...)
+    if hg and hg.L then
+        local r = hg.L(k, ...)
+        if r and r ~= k then return r end
+    end
+    if select("#", ...) > 0 then return string.format(fb, ...) end
+    return fb
+end
+
 local COMMANDER_UI = {
     BACKGROUND_COLOR = Color(0, 0, 0, 180),
     PRIMARY_COLOR = Color(180, 40, 40), 
@@ -279,9 +288,9 @@ function CreateCommanderMenu()
         surface.SetDrawColor(COMMANDER_UI.PRIMARY_COLOR)
         surface.DrawOutlinedRect(0, 0, w, h, 2)
         
-        draw.SimpleText("COMMANDER SUPPLY REQUISITION", "CommanderTitle", w/2, 25, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(ML("modes-b.defense_cmd_title", "COMMANDER SUPPLY REQUISITION"), "CommanderTitle", w/2, 25, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
-        draw.SimpleText("Available Points: " .. points, "CommanderText", w - 120, 25, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(ML("modes-b.defense_cmd_points", "Available Points: %s", points), "CommanderText", w - 120, 25, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
     end
     
 
@@ -337,10 +346,10 @@ function CreateCommanderMenu()
         surface.SetDrawColor(COMMANDER_UI.PRIMARY_COLOR)
         surface.DrawOutlinedRect(0, 0, w, h, 1)
         
-        draw.SimpleText("YOUR ORDER", "CommanderCategory", 10, 10, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_LEFT)
+        draw.SimpleText(ML("modes-b.defense_cmd_your_order", "YOUR ORDER"), "CommanderCategory", 10, 10, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_LEFT)
         
         local totalCost = CalculateCartCost()
-        draw.SimpleText("Total Cost: " .. totalCost .. " points", "CommanderText", w - 10, 10, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_RIGHT)
+        draw.SimpleText(ML("modes-b.defense_cmd_total_cost", "Total Cost: %s points", totalCost), "CommanderText", w - 10, 10, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_RIGHT)
     end
     
 
@@ -391,7 +400,7 @@ function CreateCommanderMenu()
                 end
                 
                 draw.SimpleText(item.name, "CommanderSmall", w/2 + 10, 15, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-                draw.SimpleText(item.price .. " pts x " .. (item.quantity or 1), "CommanderSmall", w/2 + 10, 35, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                draw.SimpleText(ML("modes-b.defense_cmd_pts_x", "%s pts x %s", item.price, (item.quantity or 1)), "CommanderSmall", w/2 + 10, 35, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
             end
             
             local removeButton = vgui.Create("DButton", cartItem)
@@ -463,14 +472,14 @@ function CreateCommanderMenu()
         surface.SetDrawColor(COMMANDER_UI.TEXT_COLOR)
         surface.DrawOutlinedRect(0, 0, w, h, 1)
         
-        draw.SimpleText("PLACE ORDER", "CommanderText", w/2, h/2, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(ML("modes-b.defense_cmd_place_order", "PLACE ORDER"), "CommanderText", w/2, h/2, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     orderButton.DoClick = function()
         if #currentCart == 0 then return end
         
         local totalCost = CalculateCartCost()
         if totalCost > points then
-            chat.AddText(COMMANDER_UI.PRIMARY_COLOR, "Not enough supply points!")
+            chat.AddText(COMMANDER_UI.PRIMARY_COLOR, ML("modes-b.defense_cmd_not_enough", "Not enough supply points!"))
             surface.PlaySound("buttons/button10.wav")
             return
         end
@@ -526,7 +535,7 @@ function CreateCommanderMenu()
                 
 
                 draw.SimpleText(item.name, "CommanderText", 80, 20, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_LEFT)
-                draw.SimpleText(item.price .. " points", "CommanderText", w - 150, 20, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_RIGHT)
+                draw.SimpleText(ML("modes-b.defense_cmd_item_price", "%s points", item.price), "CommanderText", w - 150, 20, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_RIGHT)
                 
 
                 draw.SimpleText(item.desc, "CommanderSmall", 80, 45, COMMANDER_UI.TEXT_COLOR, TEXT_ALIGN_LEFT)
@@ -583,7 +592,7 @@ function CreateCommanderMenu()
             local addToCartBtn = vgui.Create("DButton", itemButton)
             addToCartBtn:SetSize(100, 25)
             addToCartBtn:SetPos(itemButton:GetWide() - 110, 15)
-            addToCartBtn:SetText("Add to Cart")
+            addToCartBtn:SetText(ML("modes-b.defense_cmd_add_cart", "Add to Cart"))
             addToCartBtn:SetTextColor(COMMANDER_UI.TEXT_COLOR)
             addToCartBtn:DockMargin(5, 5, 5, 5)
             addToCartBtn.Paint = function(self, w, h)
@@ -601,7 +610,7 @@ function CreateCommanderMenu()
             
             addToCartBtn.DoClick = function()
                 if item.price * quantity > points then
-                    chat.AddText(COMMANDER_UI.PRIMARY_COLOR, "Not enough supply points for this item!")
+                    chat.AddText(COMMANDER_UI.PRIMARY_COLOR, ML("modes-b.defense_cmd_not_enough_item", "Not enough supply points for this item!"))
                     surface.PlaySound("buttons/button10.wav")
                     return
                 end
