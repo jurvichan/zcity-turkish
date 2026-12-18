@@ -149,11 +149,11 @@ function SWEP:Tie(tr)
 				end
 
 				if criswat and IsValid(victim) and victim:IsPlayer() and victim:Team() == 0 then
-					owner:ChatPrint("You cant handcuff your buddies >:(")
+					owner:ChatPrintL("weapons.handcuff_ally")
 					return
 				end
 
-				owner:ChatPrint("Threat handcuffed.")
+				owner:ChatPrintL("weapons.handcuff_success")
 				if ent:IsPlayer() then
 					if IsValid(ent:GetActiveWeapon()) then
 						local activewep = ent:GetActiveWeapon()

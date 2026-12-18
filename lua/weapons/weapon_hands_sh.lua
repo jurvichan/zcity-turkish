@@ -946,27 +946,31 @@ function SWEP:ApplyForce()
 						local org = ply2.organism
 
 						if org.heartstop then
-							ply:ChatPrint("No pulse.")
+							ply:ChatPrintL("weapons.pulse_none")
 						else
-							ply:ChatPrint(org.pulse < 20 and "Barely can feel the pulse." or (org.pulse <= 50 and "Low pulse.") or (org.pulse <= 90 and "Normal pulse.") or "High pulse.")
+							ply:ChatPrintL(org.pulse < 20 and "weapons.pulse_faint"
+								or (org.pulse <= 50 and "weapons.pulse_low")
+								or (org.pulse <= 90 and "weapons.pulse_normal")
+								or "weapons.pulse_high")
 						end
 
 						if (org.last_heartbeat + 60) > CurTime() then
-							ply:ChatPrint("The body is still warm.")
+							ply:ChatPrintL("weapons.body_warm")
 						else
-							ply:ChatPrint((org.last_heartbeat + 180) < CurTime() and "The body has been here for awhile." or "The body is slightly warm")
+							ply:ChatPrintL((org.last_heartbeat + 180) < CurTime() and "weapons.body_cold" or "weapons.body_lukewarm")
 						end
 
 						if org.blood < 3500 then
 							//if org.blood < 1000 then
 								//ply:ChatPrint("The skin looks almost white.")
 							//else
-								ply:ChatPrint("The skin is pale.")
+								ply:ChatPrintL("weapons.skin_pale")
 							//end
 						end
 
 						if org.bleed > 0 then
-							ply:ChatPrint("The body is bleeding "..((org.bleed > 10 and "profusely.") or (org.bleed > 5 and "moderately.") or "slightly."))
+							ply:ChatPrintL(org.bleed > 10 and "weapons.bleeding_heavy"
+								or (org.bleed > 5 and "weapons.bleeding_moderate") or "weapons.bleeding_light")
 						end
 
 						//org.bulletwounds = 0
@@ -977,27 +981,27 @@ function SWEP:ApplyForce()
 						//org.explosionwounds = 0
 
 						if org.bulletwounds > 0 then
-							ply:ChatPrint("You notice "..org.bulletwounds.." bullet wounds on this body.")
+							ply:ChatPrintL("weapons.wounds_bullet", tostring(org.bulletwounds))
 						end
 
 						if org.stabwounds > 0 then
-							ply:ChatPrint("You notice "..org.stabwounds.." stab wounds on this body.")//28 STAB WOUNDS. YOU WOULDNT LEAVE HIM A CHANCE, HUH?
+							ply:ChatPrintL("weapons.wounds_stab", tostring(org.stabwounds))//28 STAB WOUNDS. YOU WOULDNT LEAVE HIM A CHANCE, HUH?
 						end
 
 						if org.slashwounds > 0 then
-							ply:ChatPrint("You notice "..org.slashwounds.." slashes on this body.")
+							ply:ChatPrintL("weapons.wounds_slash", tostring(org.slashwounds))
 						end
 
 						if org.bruises > 0 then
-							ply:ChatPrint("You notice "..org.bruises.." bruises on this body.")
+							ply:ChatPrintL("weapons.wounds_bruise", tostring(org.bruises))
 						end
 
 						if org.burns > 0 then
-							ply:ChatPrint("The body was burned.")
+							ply:ChatPrintL("weapons.body_burned")
 						end
 
 						if org.explosionwounds > 0 then
-							ply:ChatPrint("The body appears to have blast trauma.")
+							ply:ChatPrintL("weapons.body_blast")
 						end
 
 						if (bone == "ValveBiped.Bip01_Head1") then
@@ -1017,7 +1021,7 @@ function SWEP:ApplyForce()
 
 					self.Checking = math.min(self.Checking + FrameTime() * 2, 10)
 				else
-					ply:Notify("I dont think I need to check their vitals.", 10)
+					ply:Notify(hg.LPhrase("weapons.vitals_unneeded"), 10)
 				end
 			end
 		end
@@ -1043,9 +1047,9 @@ function SWEP:ApplyForce()
 				if org and bone == "ValveBiped.Bip01_Spine2" and trace.Hit then
 					if self.firstTimePrint then
 						if not ply2.noHead then
-							ply:ChatPrint("You are beginning to perform CPR.")
+							ply:ChatPrintL("weapons.cpr_start")
 						else
-							ply:Notify("I dont think CPR would help here...", 10)
+							ply:Notify(hg.LPhrase("weapons.cpr_unhelpful"), 10)
 						end
 					end
 

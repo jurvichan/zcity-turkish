@@ -1595,7 +1595,15 @@ function SWEP:InitAdd()
 end
 
 if CLIENT then
-	SWEP.HowToUseInstructions = "<font=ZCity_Tiny>"..string.upper( (input.LookupBinding("+use") or "BIND YOUR +USE KEY PLEASE. WRITE \"bind e +use\" IN CONSOLE FOR THE LOVE OF GOD") ).." to pickup</font>"
+	local binding = input.LookupBinding("+use")
+	local hint
+	if binding then
+		local key = string.upper(binding)
+		hint = (hg and hg.L and hg.L("weapons.pickup_hint", key)) or (key .. " to pickup")
+	else
+		hint = (hg and hg.L and hg.L("weapons.pickup_unbound")) or "BIND YOUR +USE KEY PLEASE. WRITE \"BIND E +USE\" IN CONSOLE FOR THE LOVE OF GOD to pickup"
+	end
+	SWEP.HowToUseInstructions = "<font=ZCity_Tiny>" .. hint .. "</font>"
 end
 
 local util = util
@@ -1624,7 +1632,7 @@ function SWEP:Initialize()
             if SERVER then
                 if self:GetOwner():KeyPressed(IN_ATTACK) then
                     self:SetNetVar("mode", not self:GetNetVar("mode"))
-                    self:GetOwner():ChatPrint("Changed mode to "..(self:GetNetVar("mode") and "slash." or "stab."))
+                    self:GetOwner():ChatPrintL(self:GetNetVar("mode") and "weapons.mode_slash" or "weapons.mode_stab")
                     --self.Swing = self:GetNetVar("mode")
                     --self.UpSwing = not self:GetNetVar("mode")
                 end

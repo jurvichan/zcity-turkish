@@ -74,7 +74,7 @@ function SWEP:Reload()
     if SERVER then
         if self:GetOwner():KeyPressed(IN_ATTACK) then
             self:SetNetVar("mode", not self:GetNetVar("mode"))
-            self:GetOwner():ChatPrint("Changed mode to "..(self:GetNetVar("mode") and "slash." or "stab."))
+            self:GetOwner():ChatPrintL(self:GetNetVar("mode") and "weapons.mode_slash" or "weapons.mode_stab")
         end
     end
 end
