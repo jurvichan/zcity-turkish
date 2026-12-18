@@ -1,3 +1,9 @@
+local function LT(key, en, ...)
+	if hg and hg.L then return hg.L(key, ...) end
+	if select("#", ...) > 0 then return string.format(en, ...) end
+	return en
+end
+
 if CLIENT then
 	concommand.Add("hg_unload_ammo", function(ply, cmd, args)
 		local wep = ply:GetActiveWeapon()
@@ -16,7 +22,7 @@ if CLIENT then
 	    if not type_ then return end
 	    type_ = math.Round(type_)
 	    if wep and ishgweapon(wep) and (wep:Clip1() == 0 or wep.AllwaysChangeAmmo) and wep:CanUse() and wep.AmmoTypes and wep.AmmoTypes[type_] then
-	        ply:ChatPrint("Changed ammotype to: " .. wep.AmmoTypes[type_][1])
+	        ply:ChatPrint(LT("weapons.ammotype_changed", "Changed ammotype to: %s", wep.AmmoTypes[type_][1]))
 	        net.Start("changeAmmoType")
 	        net.WriteEntity(wep)
 	        net.WriteInt(type_, 4)
@@ -183,7 +189,7 @@ if CLIENT then
 
 				return 0
 			end,
-			[2] = "Attachments Menu"
+			[2] = LT("weapons.radial_attachments", "Attachments Menu")
 		}
 
         if !IsValid(wep) or !ishgweapon(wep) then
@@ -211,7 +217,7 @@ if CLIENT then
                                     RunConsoleCommand("hg_change_posture", i)
 
                                 end,
-                                [2] = istable(str) and str[1] or str
+                                [2] = LT("weapons.posture_" .. i, istable(str) and str[1] or str)
                             }
                         end
 
@@ -220,19 +226,19 @@ if CLIENT then
 
                     return -1
                 end,
-                [2] = "Change Posture\nRMB - Menu"
+                [2] = LT("weapons.radial_posture", "Change Posture\nRMB - Menu")
             },
             [2] = {
                 [1] = function()
                     RunConsoleCommand("hg_change_posture", 0)
                 end,
-                [2] = "Reset Posture"
+                [2] = LT("weapons.radial_posture_reset", "Reset Posture")
             },
 			[3] = attmenu,
         }
 
         if wep.GetDrum then
-            local tbl3 = {function() RunConsoleCommand("hg_rolldrum") end, "Roll Drum"}
+            local tbl3 = {function() RunConsoleCommand("hg_rolldrum") end, LT("weapons.radial_roll_drum", "Roll Drum")}
             tbl[#tbl + 1] = tbl3
         
             --if wep:Clip1() > 0 then return end
@@ -242,14 +248,14 @@ if CLIENT then
             
             local drum1 = {}
             for i = 1, #drum do
-                drum1[i] = "Slot №"..tostring(i)
+                drum1[i] = LT("weapons.radial_slot", "Slot №%d", i)
             end
         
             local tbl4 = {
                 function(mouseClick, val)
                     RunConsoleCommand("hg_insertbullet", val)
                 end,
-                "Load one bullet",
+                LT("weapons.radial_load_one", "Load one bullet"),
                 true,
                 drum1
             }
@@ -262,7 +268,7 @@ if CLIENT then
                 [1] = function()
                     RunConsoleCommand("hg_inspect")
                 end,
-                [2] = "Inspect" 
+                [2] = LT("weapons.radial_inspect", "Inspect")
             }
         end
 
@@ -271,7 +277,7 @@ if CLIENT then
                 [1] = function()
                     RunConsoleCommand("hg_unload_ammo", 0)
                 end,
-                [2] = "Unload" 
+                [2] = LT("weapons.radial_unload", "Unload")
             }
         elseif (wep:Clip1() == 0 or wep.AllwaysChangeAmmo) and wep.AmmoTypes and not wep.reload then
             local ammotypes = {}
@@ -284,7 +290,7 @@ if CLIENT then
                 function(mouseClick, chosen)
                     RunConsoleCommand("hg_change_ammotype", chosen) 
                 end,
-                "Change Ammo Type",
+                LT("weapons.radial_ammotype", "Change Ammo Type"),
                 true,
                 ammotypes
             }
@@ -296,7 +302,7 @@ if CLIENT then
                 [1] = function()
                     RunConsoleCommand("hmcd_togglelaser")
                 end,
-                [2] = "Toggle Laser" 
+                [2] = LT("weapons.radial_laser", "Toggle Laser")
             }
 		end
 

@@ -1,3 +1,9 @@
+local function LT(key, en, ...)
+	if hg and hg.L then return hg.L(key, ...) end
+	if select("#", ...) > 0 then return string.format(en, ...) end
+	return en
+end
+
 local attachsounds = {
 	"arc9_eft_shared/weap_bolt_catch.ogg",
 	"arc9_eft_shared/weap_ar_pickup.ogg",
@@ -52,12 +58,12 @@ function hg.AddAttachment(ply,wep,att)
 			if not att or not istable(att) or table.IsEmpty(att) or att[1] == "empty" then continue end
 			if restrictAtt then
 				if hg.attachments[i][att[1]][1] == restrictAtt then
-					ply:ChatPrint("There is no space for this attachment.")
+					ply:ChatPrint(LT("weapons.att_no_space", "There is no space for this attachment."))
 					return
 				end
 			else
 				if not wep.availableAttachments[i].noblock and hg.attachments[i][att[1]].restrictatt and hg.attachments[i][att[1]].restrictatt == placement then
-					ply:ChatPrint("There is no space for this attachment.")
+					ply:ChatPrint(LT("weapons.att_no_space", "There is no space for this attachment."))
 					return
 				end
 			end
@@ -66,7 +72,7 @@ function hg.AddAttachment(ply,wep,att)
 
 	if not placement then return end
 	if not (table.IsEmpty(wep.attachments[placement]) or wep.attachments[placement][1] == "empty") then
-		ply:ChatPrint("There is no space for this attachment.")
+		ply:ChatPrint(LT("weapons.att_no_space", "There is no space for this attachment."))
 		return
 	end
 	

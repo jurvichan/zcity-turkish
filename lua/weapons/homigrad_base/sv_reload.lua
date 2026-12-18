@@ -1,3 +1,9 @@
+local function LT(key, en, ...)
+	if hg and hg.L then return hg.L(key, ...) end
+	if select("#", ...) > 0 then return string.format(en, ...) end
+	return en
+end
+
 --
 local CurTime = CurTime
 util.AddNetworkString("hgwep reload")
@@ -111,7 +117,8 @@ concommand.Add("hg_reloadfloorweapon", function(ply, cmd, args)
 							end
 
 							ent:EmitSound("physics/metal/weapon_impact_hard"..mRandom(3)..".wav", 65)
-							ply:Notify(randomgovno[mRandom(#randomgovno)], 10)
+							local failIdx = mRandom(#randomgovno)
+							ply:Notify(LT("weapons.floor_reload_fail" .. failIdx, randomgovno[failIdx]), 10)
 							ply:EmitSound("physics/body/body_medium_impact_soft"..mRandom(7)..".wav", 55)
 							ply:ViewPunch(AngleRand(-3, 3))
 							FailSafe(ply)

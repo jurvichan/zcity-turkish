@@ -1,3 +1,9 @@
+local function LT(key, en, ...)
+	if hg and hg.L then return hg.L(key, ...) end
+	if select("#", ...) > 0 then return string.format(en, ...) end
+	return en
+end
+
 --\\Silk
 HGAmmo_MaxKeyBits = 13
 
@@ -3453,13 +3459,13 @@ if CLIENT then
         local DLabel = vgui.Create( "DLabel", Frame )
         DLabel:SetPos( 10, 268 )
 		DLabel:SetTextColor(color_white)
-        DLabel:SetText( "LMB - Drop count\nRMB - Drop all" )
+        DLabel:SetText( LT("weapons.ammo_drop_hint", "LMB - Drop count\nRMB - Drop all") )
 		DLabel:SetFont("HomigradFontVSmall")
         DLabel:SizeToContents()
         local DLabel = vgui.Create( "DLabel", Frame )
         DLabel:SetPos( 10, 252 )
 		DLabel:SetTextColor(color_white)
-        DLabel:SetText( "Count: " )
+        DLabel:SetText( LT("weapons.ammo_count", "Count: ") )
 		DLabel:SetFont("HomigradFontVSmall")
         DLabel:SizeToContents()
 		Frame:SlideDown(0.5)
@@ -3478,7 +3484,7 @@ if CLIENT then
 
 					return 0
 				end,
-				"Drop Ammo"
+				LT("weapons.ammo_drop", "Drop Ammo")
 			}
 		end
 	end)
@@ -3502,18 +3508,18 @@ if SERVER then
 
         local ammoname = game.GetAmmoName( ammotype )
         if not ammoname or ammoname == "" then
-            ply:ChatPrint("Invalid ammo type...")
+            ply:ChatPrint(LT("weapons.ammo_invalid_type", "Invalid ammo type..."))
             return
         end
 
         if cnt < 1 then
-            ply:ChatPrint("You can't drop zero ammo")
+            ply:ChatPrint(LT("weapons.ammo_drop_zero", "You can't drop zero ammo"))
             return
         end
 
         local haveammo = ply:GetAmmoCount(ammotype)
         if not haveammo or haveammo - cnt < 0 then
-            ply:ChatPrint("You don't have enough ammo")
+            ply:ChatPrint(LT("weapons.ammo_not_enough", "You don't have enough ammo"))
             return
         end
 
@@ -3521,13 +3527,13 @@ if SERVER then
 		if not classname or classname == nil or classname == "ent_ammo_" or classname == "ent_ammo_ " then return end
 
         if not scripted_ents.GetStored(classname) then
-            ply:ChatPrint("Invalid entitytype...")
+            ply:ChatPrint(LT("weapons.ammo_invalid_entity", "Invalid entitytype..."))
             return
         end
 
         local ammobox = ents.Create( classname )
         if not IsValid(ammobox) then
-            ply:ChatPrint("Invalid entitytype...")
+            ply:ChatPrint(LT("weapons.ammo_invalid_entity", "Invalid entitytype..."))
             return
         end
 
