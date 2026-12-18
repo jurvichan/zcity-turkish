@@ -59,6 +59,23 @@ local about_to_puke = {
 	"I want to vomit...",
 }
 
+local headBone = "ValveBiped.Bip01_Head1"
+local function getHeadMatrix(ent)
+	if not IsValid(ent) then return end
+	local bone = ent:LookupBone(headBone)
+	return bone and ent:GetBoneMatrix(bone)
+end
+
+local function sendVomitEffect(ent, mat, pulse)
+	net.Start("bloodsquirt2")
+	net.WriteEntity(ent)
+	net.WriteString(headBone)
+	net.WriteMatrix(mat)
+	net.WriteVector(mat:GetTranslation() + mat:GetAngles():Right() * 6 + mat:GetAngles():Forward() * 1)
+	net.WriteVector(mat:GetAngles():Right() * 2 * math.Clamp(pulse / 70, 0.4, 1))
+	net.Broadcast()
+end
+
 local vecZero = Vector(0, 0, 0)
 module[2] = function(owner, org, mulTime)
 	local adrenaline = math.min(org.adrenaline, 2)
@@ -66,20 +83,12 @@ module[2] = function(owner, org, mulTime)
 	if org.vomitInThroat then
 		local ent = hg.GetCurrentCharacter(owner)
 		
-		local bon = "ValveBiped.Bip01_Head1"
-		local bone = ent:LookupBone(bon)
-		local mat = ent:GetBoneMatrix(bone)
+		local mat = getHeadMatrix(ent)
 	
 		if mat and mat:GetAngles():Right()[3] < 0.25 then
 			org.vomitInThroat = nil
 
-			net.Start("bloodsquirt2")
-			net.WriteEntity(ent)
-			net.WriteString(bon)
-			net.WriteMatrix(mat)
-			net.WriteVector(mat:GetTranslation() + mat:GetAngles():Right() * 6 + mat:GetAngles():Forward() * 1)
-			net.WriteVector(mat:GetAngles():Right() * 2 * math.Clamp(org.pulse / 70, 0.4, 1))
-			net.Broadcast()
+			sendVomitEffect(ent, mat, org.pulse)
 
 			ent:EmitSound("vomit/vomit5.mp3")
 		end
@@ -232,9 +241,7 @@ function hg.organism.Vomit(owner, snd)
 	org.blood = math.max(org.blood - 200, 0)
 	local ent = hg.GetCurrentCharacter(owner)
 
-	local bon = "ValveBiped.Bip01_Head1"
-	local bone = ent:LookupBone(bon)
-	local mat = ent:GetBoneMatrix(bone)
+	local mat = getHeadMatrix(ent)
 
 	if not mat then return end
 
@@ -248,38 +255,32 @@ function hg.organism.Vomit(owner, snd)
 	ent:EmitSound(snd or "zcitysnd/real_sonar/"..(ThatPlyIsFemale(ent) and "female" or "male").."_cough"..math.random(4)..".mp3")
 	if !on_spine then ent:EmitSound("vomit/vomit5.mp3") end
 	
-	if owner.armors and owner.armors.face and hg.armor.face[owner.armors.face].voice_change then
+	local mask = owner.armors and owner.armors.face and hg.armor.face[owner.armors.face]
+	if mask and mask.voice_change then
 		owner:SetNetVar("zableval_masku", true)
 	else
 		if !on_spine then
-			net.Start("bloodsquirt2")
-			net.WriteEntity(ent)
-			net.WriteString(bon)
-			net.WriteMatrix(mat)
-			net.WriteVector(mat:GetTranslation() + mat:GetAngles():Right() * 6 + mat:GetAngles():Forward() * 1)
-			net.WriteVector(mat:GetAngles():Right() * 2 * math.Clamp(org.pulse / 70, 0.4, 1))
-			net.Broadcast()
+			sendVomitEffect(ent, mat, org.pulse)
 		end
 	end
 end
 
 function hg.organism.CoughBlood(org)
 	local ply = org.owner
+	if not IsValid(ply) then return end
 	local phr = "zcitysnd/real_sonar/" .. (ThatPlyIsFemale(ply) and "female" or "male") .. "_cough" .. math.random(4) .. ".mp3"
 	ply:EmitSound(phr)
 	ply.phrCld = CurTime() + 2
 	ply.lastPhr = phr
 
 	if math.random(5) == 1 then
+		local ent = hg.GetCurrentCharacter(ply)
+		local mat = getHeadMatrix(ent)
+		if not mat then return end
+
 		org.vomitInThroat = nil
 
-		net.Start("bloodsquirt2")
-		net.WriteEntity(ent)
-		net.WriteString(bon)
-		net.WriteMatrix(mat)
-		net.WriteVector(mat:GetTranslation() + mat:GetAngles():Right() * 6 + mat:GetAngles():Forward() * 1)
-		net.WriteVector(mat:GetAngles():Right() * 2 * math.Clamp(org.pulse / 70, 0.4, 1))
-		net.Broadcast()
+		sendVomitEffect(ent, mat, org.pulse)
 
 		ent:EmitSound("vomit/vomit5.mp3")
 	end
