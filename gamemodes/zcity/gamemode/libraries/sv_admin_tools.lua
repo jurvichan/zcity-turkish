@@ -9,7 +9,7 @@ COMMANDS.sendtospawn = {
 			end
 		end
 	end,
-	0
+	1
 }
 
 COMMANDS.give = {
@@ -17,6 +17,7 @@ COMMANDS.give = {
 		if not ply:IsAdmin() then return end
 		local plya = #args > 1 and args[1] or ply:Name()
 		local wep = #args > 1 and args[2] or args[1]
+		if not isstring(wep) or wep == "" then return end
 		for i, ply2 in pairs(player.GetListByName(plya)) do
 			if ply2:Alive() then
 				local ent = ply2:Give( wep )
@@ -27,7 +28,7 @@ COMMANDS.give = {
 			end
 		end
 	end,
-	0
+	1
 }
 
 COMMANDS.respawn = {
@@ -40,10 +41,10 @@ COMMANDS.respawn = {
             ApplyAppearance(ply2, nil, nil, nil, true)
 
 			local hands = ply2:Give("weapon_hands_sh")
-			ply2:SelectWeapon(hands)
+			if IsValid(hands) then ply2:SelectWeapon(hands) end
 			
 			ply:ChatPrint(ply2:Name().. " | Respawned")
 		end
 	end,
-	0
+	1
 }
