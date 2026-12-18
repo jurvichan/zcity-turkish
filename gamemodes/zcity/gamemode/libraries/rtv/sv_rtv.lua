@@ -149,13 +149,15 @@ net.Receive("ZB_RockTheVote_vote", function(len, ply)
 
     local playerIdx = ply:EntIndex()
 
+    -- validate before touching the previous vote, otherwise a bad request erased the player's valid vote
+    local map = net.ReadString()
+    if not map or map == "" then return end
+    if map ~= "random" and not table.HasValue(mappull, map) then return end
+
     if playervote[playerIdx] and votes[playervote[playerIdx]] then
         votes[playervote[playerIdx]] = votes[playervote[playerIdx]] - (playerVoteWeight[playerIdx] or 1)
     end
 
-    local map = net.ReadString()
-    if not map or map == "" then return end
-    if map ~= "random" and not table.HasValue(mappull, map) then return end
     playervote[playerIdx] = map
 
     playerVoteWeight[playerIdx] = 1
