@@ -465,67 +465,65 @@ function hg.Appearance.GetRandomAppearance()
 end
 
 -- Validator
+local function validChannel(value)
+	return isnumber(value) and value >= 0 and value <= 255
+end
+
+local function validOptions(options)
+	if not istable(options) or table.Count(options) > 3 then return false end
+	for key, value in pairs(options) do
+		if not isstring(key) or not isstring(value) then return false end
+	end
+	return true
+end
+
 hg.Appearance.ValidateFunctions = {
 	AModel = function(str)
 		if not isstring(str) then return false end
 		if not PlayerModels[1][str] and not PlayerModels[2][str] then return false end
 		return true
 	end,
-	AClothes = function(tbl)
-		if not istable(tbl) then return false end
-		if table.Count(tbl) > 3 then return false end
-		--for k, v in ipairs(tbl) do
-		--    if !hg.Appearance.Clothes[1][v] and !hg.Appearance.Clothes[2][v] then return false end
-		--end
-		return true
-	end,
+	AClothes = validOptions,
 	AName = function(str)
 		if not isstring(str) then return false end
 		return not IsInvalidName(str)
 	end,
 	AColor = function(clr)
-		--if !IsColor(clr) then return false end
-		return true
+		return istable(clr) and validChannel(clr.r) and validChannel(clr.g) and validChannel(clr.b)
 	end,
 	AAttachments = function(tbl)
 		if not istable(tbl) then return false end
 		if table.Count(tbl) > 3 then return false, "Too many" end
-		local occupatedSlots = {}
-		--local removeReasons = ""
-		for k, v in ipairs(tbl) do
-			if not hg.Accessories[v] then
-				--removeReasons = removeReasons + v + " - invalid accsesory\n" or "\n"  tbl[k] = ""
-				continue
-			end
-
-			if occupatedSlots[hg.Accessories[v].placement] then
-				tbl[k] = ""
-				--removeReasons = removeReasons + v + " - removed occupeated slot accsesory\n" or "\n"
-				continue
-			end
-
-			if hg.Accessories[v].placement then occupatedSlots[hg.Accessories[v].placement] = true end
+		for k, v in pairs(tbl) do
+			if not isnumber(k) or k < 1 or k > 3 or k % 1 ~= 0 or not isstring(v) then return false end
 		end
-		return true --, removeReasons
-	end,
-	ABodygroups = function(tbl)
-		if not istable(tbl) then return false end
-		if table.Count(tbl) > 3 then return false end
+
+		-- Slots can be sparse. Keep the first accessory for each placement.
+		local occupied = {}
+		for i = 1, 3 do
+			local accessory = hg.Accessories[tbl[i]]
+			local placement = accessory and accessory.placement
+			if placement then
+				if occupied[placement] then tbl[i] = "" end
+				occupied[placement] = true
+			end
+		end
 		return true
 	end,
-	AFacemap = function(str) if not isstring(str) then return false end end
+	ABodygroups = validOptions,
+	AFacemap = isstring
 }
 
 local function AppearanceValidater(tblAppearance)
-	local VaildFuncs = hg.Appearance.ValidateFunctions
-	local bValidAModel = VaildFuncs.AModel(tblAppearance.AModel)
-	local bValidAClothes = VaildFuncs.AClothes(tblAppearance.AClothes)
-	local bValidAName = VaildFuncs.AName(tblAppearance.AName)
-	local bValidAColor = VaildFuncs.AColor(tblAppearance.AColor)
-	local bValidAAttachments = VaildFuncs.AAttachments(tblAppearance.AAttachments)
-	--print(bValidAModel,bValidAClothes,bValidAName,bValidAColor,bValidAAttachments)
-	if bValidAModel and bValidAClothes and bValidAName and bValidAColor and bValidAAttachments then return true end
-	return false
+	if not istable(tblAppearance) then return false end
+	local validate = hg.Appearance.ValidateFunctions
+	return validate.AModel(tblAppearance.AModel)
+		and validate.AClothes(tblAppearance.AClothes)
+		and validate.AName(tblAppearance.AName)
+		and validate.AColor(tblAppearance.AColor)
+		and (tblAppearance.ABodygroups == nil or validate.ABodygroups(tblAppearance.ABodygroups))
+		and (tblAppearance.AFacemap == nil or validate.AFacemap(tblAppearance.AFacemap))
+		and validate.AAttachments(tblAppearance.AAttachments)
 end
 
 hg.Appearance.AppearanceValidater = AppearanceValidater

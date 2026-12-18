@@ -11,8 +11,7 @@ local function CheckAttachments(ply,tbl)
     if !IsValid(ply) or !ply:IsPlayer() then return end
     --print(ply:PS_HasItem(uid))
     if hg.Appearance.GetAccessToAll(ply) then return tbl end
-    for i = 1, #tbl.AAttachments do
-        local uid = tbl.AAttachments[i]
+    for i, uid in pairs(tbl.AAttachments) do
         if PSmodule.Items[uid] and (!ply:PS_HasItem(uid) and ply:IsPlayer()) then
             tbl.AAttachments[i] = ""
             ply:ChatPrint(uid .. " - not bought, removed")
@@ -113,15 +112,23 @@ end
 
 local function WearAppearance(ply,tbl)
     local checked = CheckAttachments(ply,tbl)
-    ForceApplyAppearance(ply,checked)
+    if checked then ForceApplyAppearance(ply,checked) end
 end
 
 APmodule.ForceApplyAppearance = ForceApplyAppearance
 
 local tWaitResponse = {}
+hook.Add("PlayerDisconnected", "ClearAppearanceRequest", function(ply)
+    tWaitResponse[ply] = nil
+end)
+
+hook.Add("PlayerDeath", "ClearAppearanceRequest", function(ply)
+    tWaitResponse[ply] = nil
+end)
 
 function ApplyAppearance(Client,tAppearance,bRandom,bResponeIsValid,bUseCahsed)
     if not IsValid(Client) then return end
+    if !bResponeIsValid then tWaitResponse[Client] = nil end
     if bRandom or (Client.IsBot and Client:IsBot()) or (Client.IsRagdoll and Client:IsRagdoll()) then
         tAppearance = APmodule.GetRandomAppearance()
         WearAppearance(Client,tAppearance)
@@ -144,29 +151,44 @@ function ApplyAppearance(Client,tAppearance,bRandom,bResponeIsValid,bUseCahsed)
         net.Send(Client)
     return end
     if !tWaitResponse[Client] then return end
-    if tWaitResponse[Client] > CurTime() then
-        ApplyAppearance(Client,nil,true)
-    return end
-
-    if !tAppearance then ApplyAppearance(Client,nil,true) return end
+    tWaitResponse[Client] = nil
     if !APmodule.AppearanceValidater(tAppearance) then ApplyAppearance(Client,nil,true) return end
 
     WearAppearance(Client,tAppearance)
 end
 
-net.Receive("Get_Appearance",function(len,client)
-    local tAppearance = net.ReadTable()
-    local bRandom = net.ReadBool()
-    if !APmodule.AppearanceValidater(tAppearance) then bRandom = true end
+local function CanReadAppearance(len, client)
+    return IsValid(client) and client:IsPlayer() and len > 0 and len <= 8192 * 8
+end
 
-    ApplyAppearance(client,tAppearance, table.IsEmpty(tAppearance) and true or bRandom,true)
+net.Receive("Get_Appearance",function(len,client)
+    if !CanReadAppearance(len, client) then return end
+    local deadline = tWaitResponse[client]
+    if !deadline then return end
+    if deadline < CurTime() then
+        tWaitResponse[client] = nil
+        return
+    end
+
+    -- One reply per server request, including requests for a random appearance.
+    local ok, appearance = pcall(net.ReadTable)
+    if !ok or net.ReadBool() then
+        ApplyAppearance(client,nil,true)
+        return
+    end
+    ApplyAppearance(client,appearance,false,true)
 end)
 
 net.Receive("OnlyGet_Appearance",function(len,client)
-    local tAppearance = net.ReadTable()
-    local bRandom = !tAppearance or table.IsEmpty(tAppearance)
-    --client:ChatPrint(bRandom)
-    client.CachedAppearance = bRandom and APmodule.GetRandomAppearance() or tAppearance
+    if !CanReadAppearance(len, client) or (client.nextAppearanceCache or 0) > CurTime() then return end
+    client.nextAppearanceCache = CurTime() + 0.1
+    local ok, appearance = pcall(net.ReadTable)
+    if !ok or !istable(appearance) then return end
+    if table.IsEmpty(appearance) then
+        client.CachedAppearance = APmodule.GetRandomAppearance()
+    elseif APmodule.AppearanceValidater(appearance) then
+        client.CachedAppearance = appearance
+    end
 end)
 
 APmodule.ApplyAppearance = ApplyAppearance
