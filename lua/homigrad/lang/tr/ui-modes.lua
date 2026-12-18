@@ -190,4 +190,10 @@ hg.Lang.Add("tr", {
     ["ui-modes.supply_category_5"] = "Taktik Destek",
     ["ui-modes.supplies"] = "İkmal iste (%s puan)",
     ["ui-modes.commander_hint"] = "Komutan olarak takımına destek vermekten sorumlusun!\n\nAskerlerin için Q menüsünden ekipman ve destek iste.\n\nHer dalgadan sonra ikmal puanı kazanırsın. Akıllıca harca!\n\nTakımın liderliğine ve taktik kararlarına güveniyor!",
+    ["ui-modes.tdm_item_1"] = "Kesik namlulu IZh-43",
+    ["ui-modes.tdm_item_2"] = "9x19 mm Yeşil İzli (30)",
+    ["ui-modes.tdm_item_3"] = "12/70 Fişek (12)",
+    ["ui-modes.tdm_item_4"] = "12/70 Bez Torba (12)",
+    ["ui-modes.tdm_item_5"] = "12/70 Tek Kurşun (12)",
+    ["ui-modes.tdm_item_6"] = ".50 Action Express Bakır (20)",
 })

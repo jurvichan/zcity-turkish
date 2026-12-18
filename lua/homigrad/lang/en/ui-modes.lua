@@ -190,4 +190,10 @@ hg.Lang.Add("en", {
     ["ui-modes.supply_category_5"] = "Tactical Support",
     ["ui-modes.supplies"] = "Order Supplies (%s pts)",
     ["ui-modes.commander_hint"] = "As a Commander, you are responsible for supporting your team!  \n    \nUse the Q-menu to order equipment and support for your soldiers.\n\nYou get supply points after each wave. Use them wisely!\n\nYour team relies on your leadership and tactical decisions!",
+    ["ui-modes.tdm_item_1"] = "Sawed-off IZh-43",
+    ["ui-modes.tdm_item_2"] = "9x19mm Green Tracer (30)",
+    ["ui-modes.tdm_item_3"] = "12/70 Gauge (12)",
+    ["ui-modes.tdm_item_4"] = "12/70 Beanbag (12)",
+    ["ui-modes.tdm_item_5"] = "12/70 Slug (12)",
+    ["ui-modes.tdm_item_6"] = ".50 Action Express Copper (20)",
 })
