@@ -35,6 +35,7 @@ hook.Add("PlayerPostThink", "HMCD_SubRoles_Abilities", function(ply)
 							local other_appearance = aim_ent.CurAppearance
 							local your_appearance = ply.CurAppearance
 
+							if not your_appearance or not other_appearance then return end
 							local aMdl1,aMdl2 = your_appearance.AModel,other_appearance.AModel
 							
 							other_appearance.AModel = aMdl1
