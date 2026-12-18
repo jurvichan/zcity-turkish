@@ -2,7 +2,7 @@ include("shared.lua")
 ENT.HowToUseInstructions = "<font=ZCity_Tiny>"..string.upper( (input.LookupBinding("+use") or "BIND YOUR +USE KEY PLEASE. WRITE \"bind e +use\" IN CONSOLE FOR THE LOVE OF GOD") ).." to wear</font>"
 
 function ENT:Draw()
-	if not self.PhysModel then
+	if not self.PhysModel or not IsValid(self.model) then
 		self:DrawModel()
 		return
 	end
@@ -33,6 +33,7 @@ end
 
 hook.Add("RagdollPerdiction","TransferMats",function(ragdoll, ply)
 	local armors = ragdoll.PredictedArmor
+	if not armors or not IsValid(ply) then return end
 	for k,v in pairs(armors) do
 		ragdoll:SetNWString("ArmorMaterials" .. v, ply:GetNWString("ArmorMaterials" .. v))
 		ragdoll:SetNWInt("ArmorSkins" .. v, ply:GetNWInt("ArmorSkins" .. v))
