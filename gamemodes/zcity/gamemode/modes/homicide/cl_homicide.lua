@@ -416,14 +416,18 @@ net.Receive("hmcd_roundend", function()
 
 	for key = 1, net.ReadUInt(MODE.TraitorExpectedAmtBits) do
 		local traitor = net.ReadEntity()
-		traitors[key] = traitor
-		traitor.isTraitor = true
+		if IsValid(traitor) and traitor:IsPlayer() then
+			traitors[#traitors + 1] = traitor
+			traitor.isTraitor = true
+		end
 	end
 
 	for key = 1, net.ReadUInt(MODE.TraitorExpectedAmtBits) do
 		local gunner = net.ReadEntity()
-		gunners[key] = gunner
-		gunner.isGunner = true
+		if IsValid(gunner) and gunner:IsPlayer() then
+			gunners[#gunners + 1] = gunner
+			gunner.isGunner = true
+		end
 	end
 
 	timer.Simple(2.5, function()
@@ -437,9 +441,7 @@ net.Receive("hmcd_roundend", function()
 		lply.Profession = nil
 	end)
 
-	traitor = traitors[1] or Entity(0)
-
-	CreateEndMenu(traitor)
+	CreateEndMenu(traitors[1])
 end)
 
 net.Receive("hmcd_announce_traitor_lose", function()
@@ -492,8 +494,7 @@ CreateEndMenu = function(traitor)
 	local traitorNick = IsValid(traitor) and traitor:Nick() or "unknown"
 
 	for i, ply in player.Iterator() do
-		if ply:Team() == TEAM_SPECTATOR then continue end
-		if !IsValid(ply) then return end
+		if not IsValid(ply) or ply:Team() == TEAM_SPECTATOR then continue end
 		
 		players[#players + 1] = {
 			nick = ply:Nick(),

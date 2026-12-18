@@ -170,7 +170,7 @@ net.Receive("dm_end",function()
 	wonply = nil
 	if IsValid(ent) then
 		ent.won = true
-		wonply = ent
+		wonply = ent:GetPlayerName()
 	end
 
 	zb.SoundStation = nil
@@ -253,7 +253,7 @@ CreateEndMenu = function()
 
     hmcdEndMenu.PaintOver = function(self,w,h)
 
-		local txt = (wonply and wonply:GetPlayerName() or "Nobody").." won!"
+		local txt = (wonply or "Nobody").." won!"
 		surface.SetFont( "ZB_InterfaceMediumLarge" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
 		local lengthX, lengthY = surface.GetTextSize(txt)
@@ -273,6 +273,7 @@ CreateEndMenu = function()
 		but:DockMargin( 8, 6, 8, -1 )
 		but:SetText("")
 		but.Paint = function(self,w,h)
+			if not IsValid(ply) then return end
 			local col1 = ((ply.won or ply.most_violent_player) and colRed) or (ply:Alive() and colBlue) or colGray
             local col2 = ((ply.won or ply.most_violent_player) and colRedUp) or (ply:Alive() and colBlueUp) or colSpect1
 			
@@ -309,6 +310,7 @@ CreateEndMenu = function()
 		end
 
 		function but:DoClick()
+			if not IsValid(ply) then return end
 			if ply:IsBot() then chat.AddText(Color(255,0,0), "no, you can't") return end
 			gui.OpenURL("https://steamcommunity.com/profiles/"..ply:SteamID64())
 		end
