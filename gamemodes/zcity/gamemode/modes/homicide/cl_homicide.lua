@@ -291,7 +291,7 @@ function MODE:RenderScreenspaceEffects()
 
 		local fade = math.min(time_diff / MODE.FadeScreenTime, 1)
 
-		surface.SetDrawzb.ModeUI.LocationColor(fade)
+		surface.SetDrawColor(0, 0, 0, 255 * fade)
 		surface.DrawRect(-1, -1, ScrW() + 1, ScrH() + 1 )
 	end
 end

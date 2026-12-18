@@ -32,7 +32,7 @@ function MODE:RenderScreenspaceEffects()
     if zb.ROUND_START + 7.5 < CurTime() then return end
     local fade = math.Clamp(zb.ROUND_START + 7.5 - CurTime(), 0, 1)
 
-    surface.SetDrawzb.ModeUI.LocationColor(fade)
+    surface.SetDrawColor(0, 0, 0, 255 * fade)
     surface.DrawRect(-1, -1, ScrW() + 1, ScrH() + 1)
 end
 
