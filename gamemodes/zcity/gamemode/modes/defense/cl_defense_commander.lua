@@ -901,12 +901,13 @@ end)
 
 
 hook.Add("HUDPaint", "CheckForCommanderStatus", function()
-    if not COMMANDER_HINT.haveCheckedInitially then
-        timer.Simple(5, function()
-            CheckAndShowCommanderHint()
-            COMMANDER_HINT.haveCheckedInitially = true
-        end)
-    end
+    -- one-shot: previously this created a new timer every frame until the first one fired (5s)
+    hook.Remove("HUDPaint", "CheckForCommanderStatus")
+    if COMMANDER_HINT.haveCheckedInitially then return end
+    COMMANDER_HINT.haveCheckedInitially = true
+    timer.Simple(5, function()
+        CheckAndShowCommanderHint()
+    end)
 end)
 
 
