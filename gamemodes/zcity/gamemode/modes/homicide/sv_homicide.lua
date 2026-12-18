@@ -276,7 +276,7 @@ MODE.Types.standard = {
 		ply:Give("weapon_traitor_poison_consumable")
 		ply:Give("weapon_traitor_suit")
 		local wep = ply:Give("weapon_zoraki")
-		timer.Simple(1,function() wep:ApplyAmmoChanges(2) end)
+		timer.Simple(1,function() if IsValid(wep) then wep:ApplyAmmoChanges(2) end end)
 
 		ply.organism.stamina.range = 220
 
@@ -381,6 +381,7 @@ MODE.Types.wildwest = {
 	GunManLoot = function(ply)
 		for k,v in player.Iterator() do
 			timer.Simple(1,function()
+				if not IsValid(v) or not v.CurAppearance or not v.CurAppearance.AClothes then return end
 				local Appearance = v:GetNetVar("Accessories",{"none"})
 				if istable(Appearance) then
 					Appearance[1] = "stetson"
@@ -489,7 +490,7 @@ MODE.Types.gunfreezone = {
 		ply:Give("weapon_traitor_suit")
 
 		local wep = ply:Give("weapon_zoraki")
-		timer.Simple(1,function() wep:ApplyAmmoChanges(2) end)
+		timer.Simple(1,function() if IsValid(wep) then wep:ApplyAmmoChanges(2) end end)
 
 		ply.organism.stamina.range = 220
 
@@ -1378,8 +1379,9 @@ function MODE:EndRound()
 				--local CheckAlive = #self:CheckAlivePlayers()[1]
 				PrintMessage(HUD_PRINTTALK, self.Types[self.Type].Messages[winner]..(winner == 0 and (traitor:Alive() and " neutralized." or " killed.") or ""))
 				
+				local reveal = self.Types[self.Type].Message..traitor:Name()
 				timer.Simple(2, function()
-					PrintMessage(HUD_PRINTTALK, self.Types[self.Type].Message..traitor:Name())
+					PrintMessage(HUD_PRINTTALK, reveal)
 				end)
 
 				if winner == 1 then
@@ -1432,8 +1434,9 @@ hook.Add("Player_Death", "HMCD_PlayerDeath", function(ply, _)
 	end
 
 	timer.Simple(.1,function()
+		if not IsValid(ply) then return end
 		for attacker,attacker_harm in pairs(zb.HarmDone[ply] or {}) do
-			if not IsValid(attacker) then continue end
+			if not IsValid(attacker) or not attacker:IsPlayer() then continue end
 			if most_harm < attacker_harm then
 				most_harm = attacker_harm
 				biggest_attacker = attacker:Name()
