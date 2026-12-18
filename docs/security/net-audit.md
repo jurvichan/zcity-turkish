@@ -213,6 +213,14 @@ if not (name and count and idx and delta and target) then return end
 
 ## Issues opened for other lanes
 
-See the links in the PR description (one issue per lane with open findings: i18n-core, weapons, gm-core,
-modes-a and one for files without an owning lane). Entities, organism and modes-b have no open findings;
-player-ui findings are fixed in PR #27.
+| Lane | Issue | Findings |
+|---|---|---|
+| i18n-core | #31 | M8, M9 |
+| weapons | #32 | M6, L4, L5, L6 |
+| gm-core | #33 | L15 |
+| modes-a | #34 | L17 |
+| unassigned (`libraries/**`, `sh_vehicles.lua`, `dynamic_anims_util/**`) | #35 | M2, M3, L2, L3 |
+
+Entities, organism and modes-b have no open findings; player-ui findings are fixed in PR #27.
+Issues filed by other lanes against security paths and fixed in this PR: #16 (drop commands), #18
+(Abnormalties blood hook on a missing bone).
