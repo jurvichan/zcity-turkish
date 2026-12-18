@@ -212,7 +212,18 @@ end
 
 util.AddNetworkString("zb_xp_get")
 
+local xpGetBudget = {}
+
+hook.Add("PlayerDisconnected","ZB_XPGetBudgetCleanup",function(ply)
+    xpGetBudget[ply] = nil
+end)
+
 net.Receive("zb_xp_get",function(len,ply)
+    if not IsValid(ply) then return end
+    local b = xpGetBudget[ply]
+    if not b or b.reset < CurTime() then b = { reset = CurTime() + 1, n = 0 } xpGetBudget[ply] = b end
+    b.n = b.n + 1
+    if b.n > 30 then return end
 
     local steamID64 = ply:SteamID64()
 
@@ -222,6 +233,8 @@ net.Receive("zb_xp_get",function(len,ply)
     end 
 
     local get_ply = net.ReadEntity()
+    if not IsValid(get_ply) or not get_ply:IsPlayer() then return end
+    if not zb.Experience.PlayerInstances[get_ply:SteamID64()] then return end
 
     net.Start("zb_xp_get")
         --print( ply:GetExp() )

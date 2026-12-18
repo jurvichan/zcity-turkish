@@ -1,3 +1,8 @@
+local function GL(key, fallback, ...)
+	if hg and hg.L then return hg.L(key, ...) end
+	return select("#", ...) > 0 and string.format(fallback, ...) or fallback
+end
+
 if CLIENT then
     local isMenuOpen = nil
     zb.availableModes = zb.availableModes or {}
@@ -200,9 +205,9 @@ if CLIENT then
         row:DockMargin(0, 0, 0, 8)
         local statusText, statusCol
             if mode.canlaunch == 1 then
-                statusText, statusCol = "Ready to launch", COL_GREEN_H
+                statusText, statusCol = GL("gm-core.qm_ready", "Ready to launch"), COL_GREEN_H
             elseif mode.canlaunch == 0 then
-                statusText, statusCol = "Cannot launch (no points / blocked)", COL_ACCENT_H
+                statusText, statusCol = GL("gm-core.qm_cannot", "Cannot launch (no points / blocked)"), COL_ACCENT_H
             else
                 statusText, statusCol = mode.key, COL_TEXT_DIM
             end
@@ -229,7 +234,7 @@ if CLIENT then
             end)
         toggle:Dock(RIGHT)
         toggle:DockMargin(10, 15, 16, 15)
-        toggle:SetTooltip("Force this mode every round")
+        toggle:SetTooltip(GL("gm-core.qm_force_tip", "Force this mode every round"))
         local addBtn = vgui.Create("DButton", row)
         addBtn:SetWide(90)
         addBtn:Dock(RIGHT)
@@ -267,7 +272,7 @@ if CLIENT then
             surface.DrawRect(0, 0, w, h)
             surface.SetDrawColor(COL_CATBAR)
             surface.DrawRect(0, h - 5, w, 5)
-            draw.SimpleText("Game Mode Queue", "ZB_QM_Title", w / 2, h / 2 - 2, COL_TEXT, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            draw.SimpleText(GL("gm-core.qm_title", "Game Mode Queue"), "ZB_QM_Title", w / 2, h / 2 - 2, COL_TEXT, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
         AddCloseButton(header, frame)
         local body = vgui.Create("DPanel", content)
@@ -278,7 +283,7 @@ if CLIENT then
         leftPanel:SetWide(frame:GetWide() * 0.55)
         leftPanel:DockMargin(0, 0, 6, 0)
         leftPanel.Paint = nil
-        CreateCategoryBar(leftPanel, "Available Game Modes")
+        CreateCategoryBar(leftPanel, GL("gm-core.qm_available", "Available Game Modes"))
         local searchBar = vgui.Create("DTextEntry", leftPanel)
         searchBar:Dock(TOP)
         searchBar:DockMargin(0, 0, 0, 8)
@@ -291,7 +296,7 @@ if CLIENT then
             surface.DrawOutlinedRect(0, 0, w, h, 1)
             self:DrawTextEntryText(COL_TEXT, Color(120, 120, 120), COL_TEXT)
             if self:GetText() == "" then
-                draw.SimpleText("Search game modes...", "ZB_QM_Item", 8, h / 2, COL_TEXT_DIM, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+                draw.SimpleText(GL("gm-core.qm_search", "Search game modes..."), "ZB_QM_Item", 8, h / 2, COL_TEXT_DIM, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
             end
         end
         local dscroll = vgui.Create("DScrollPanel", leftPanel)
@@ -301,31 +306,31 @@ if CLIENT then
         queuePanel:Dock(FILL)
         queuePanel:DockMargin(6, 0, 0, 0)
         queuePanel.Paint = nil
-        CreateCategoryBar(queuePanel, "Round Queue")
+        CreateCategoryBar(queuePanel, GL("gm-core.qm_queue", "Round Queue"))
         local btnBar = vgui.Create("DPanel", queuePanel)
         btnBar:Dock(BOTTOM)
         btnBar:SetTall(38)
         btnBar:DockMargin(0, 8, 0, 0)
         btnBar.Paint = nil
         local applyBtn = vgui.Create("DButton", btnBar)
-        applyBtn:SetText("Apply Queue")
+        applyBtn:SetText(GL("gm-core.qm_apply", "Apply Queue"))
         ZcityBUTT(applyBtn, COL_GREEN, COL_GREEN_H)
         applyBtn.DoClick = function()
             net.Start("ZB_UpdateRoundList")
                 net.WriteTable(table.Copy(zb.RoundList))
                 net.WriteBool(true)
             net.SendToServer()
-            chat.AddText(COL_GREEN_H, "Game mode queue has been set!")
+            chat.AddText(COL_GREEN_H, GL("gm-core.qm_applied", "Game mode queue has been set!"))
             surface.PlaySound(SND_CLICK)
         end
         local clearBtn = vgui.Create("DButton", btnBar)
-        clearBtn:SetText("Clear Queue")
+        clearBtn:SetText(GL("gm-core.qm_clear", "Clear Queue"))
         ZcityBUTT(clearBtn, COL_ACCENT, COL_ACCENT_H)
         clearBtn.DoClick = function()
             zb.RoundList = {}
             frame:QueueUpdate()
             surface.PlaySound(SND_CLICK)
-            chat.AddText(COL_ORANGE, "Queue cleared (press Apply to save)")
+            chat.AddText(COL_ORANGE, GL("gm-core.qm_cleared", "Queue cleared (press Apply to save)"))
         end
         btnBar.PerformLayout = function(self, w, h)
             local half = (w - 8) / 2
@@ -344,7 +349,7 @@ if CLIENT then
         queueList.grabDY = 0
         queueList.Paint = function(self, w, h)
             if #self.rows == 0 then
-                draw.SimpleText("Queue is empty, modes are picked randomly.", "ZB_QM_Item", 6, 12, COL_TEXT_DIM, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+                draw.SimpleText(GL("gm-core.qm_empty", "Queue is empty, modes are picked randomly."), "ZB_QM_Item", 6, 12, COL_TEXT_DIM, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
             end
         end
         queueList.PaintOver = function(self, w, h)
@@ -440,7 +445,7 @@ if CLIENT then
                         end
                     end
                 end
-                local label = isNext and (forced and "FORCE" or "NEXT") or ("#" .. idx)
+                local label = isNext and (forced and GL("gm-core.qm_force", "FORCE") or GL("gm-core.qm_next", "NEXT")) or ("#" .. idx)
                 local lcol = forced and COL_ORANGE or (isNext and COL_GREEN_H or COL_TEXT_DIM)
                 draw.SimpleText(label, "ZB_QM_Small", 34, h / 2, lcol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
                 draw.SimpleText(GetModeName(modeKey), "ZB_QM_Item", 92, h / 2, COL_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
@@ -564,7 +569,7 @@ if CLIENT then
             surface.DrawRect(0, 0, w, h)
             surface.SetDrawColor(COL_CATBAR)
             surface.DrawRect(0, h - 5, w, 5)
-            draw.SimpleText("Admin Panel", "ZB_QM_Title", w / 2, h / 2 - 2, COL_TEXT, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            draw.SimpleText(GL("gm-core.qm_admin_panel", "Admin Panel"), "ZB_QM_Title", w / 2, h / 2 - 2, COL_TEXT, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
         AddCloseButton(header, frame)
         local function BigButton(text, base, hover)
@@ -585,13 +590,13 @@ if CLIENT then
             return btn
         end
 
-        local manageBtn = BigButton("Manage Game Mode Queue", COL_ROW, COL_ROW_HOV)
+        local manageBtn = BigButton(GL("gm-core.qm_manage", "Manage Game Mode Queue"), COL_ROW, COL_ROW_HOV)
         manageBtn.DoClick = function()
             surface.PlaySound(SND_CLICK)
             OpenQueueManager()
         end
 
-        local endBtn = BigButton("End Round", COL_ACCENT, COL_ACCENT_H)
+        local endBtn = BigButton(GL("gm-core.qm_end_round", "End Round"), COL_ACCENT, COL_ACCENT_H)
         endBtn.DoClick = function()
             surface.PlaySound(SND_CLICK)
             net.Start("AdminEndRound")

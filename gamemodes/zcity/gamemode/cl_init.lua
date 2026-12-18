@@ -1,3 +1,8 @@
+local function GL(key, fallback, ...)
+	if hg and hg.L then return hg.L(key, ...) end
+	return select("#", ...) > 0 and string.format(fallback, ...) or fallback
+end
+
 zb = zb or {}
 include("shared.lua")
 include("loader.lua")
@@ -110,11 +115,11 @@ hook.Add("HUDPaint","FUCKINGSAMENAMEUSEDINHOOKFUCKME",function()
 	
 	surface.SetFont("HomigradFont")
 	surface.SetTextColor(255, 255, 255, 255)
-	local txt = "Spectating player: "..spect:Name()
+	local txt = GL("gm-core.hud_spectating", "Spectating player: %s", spect:Name())
 	local w, h = surface.GetTextSize(txt)
 	surface.SetTextPos(ScrW() / 2 - w / 2, ScrH() / 8 * 7)
 	surface.DrawText(txt)
-	local txt = "In-game name: "..spect:GetPlayerName()
+	local txt = GL("gm-core.hud_ingame_name", "In-game name: %s", spect:GetPlayerName())
 	local w, h = surface.GetTextSize(txt)
 	surface.SetTextPos(ScrW() / 2 - w / 2, ScrH() / 8 * 7 + h)
 	surface.DrawText(txt)
@@ -525,7 +530,7 @@ function GM:ScoreboardShow()
 	local w, h = ScreenScale(30),ScreenScale(6)
 	muteallbut:SetPos(scoreBoardMenu:GetWide()-w*2.3,scoreBoardMenu:GetTall() - h * 1.5)
 	muteallbut:SetSize(w, h)
-	muteallbut:SetText("Mute all")
+	muteallbut:SetText(GL("gm-core.sb_mute_all", "Mute all"))
 	
 	muteallbut.Paint = function(self,w,h)
 		surface.SetDrawColor( not hg.muteall and 255 or 0, hg.muteall and 255 or 0, 0, 128)
@@ -558,7 +563,7 @@ function GM:ScoreboardShow()
 	local w, h = ScreenScale(30),ScreenScale(6)
 	mutespectbut:SetPos(scoreBoardMenu:GetWide()-w*1.2,scoreBoardMenu:GetTall() - h * 1.5)
 	mutespectbut:SetSize(w, h)
-	mutespectbut:SetText("Mute spectators")
+	mutespectbut:SetText(GL("gm-core.sb_mute_spect", "Mute spectators"))
 	
 	mutespectbut.Paint = function(self,w,h)
 		surface.SetDrawColor( not hg.mutespect and 255 or 0, hg.mutespect and 255 or 0, 0, 128)
@@ -611,15 +616,15 @@ function GM:ScoreboardShow()
 
 		surface.SetFont( "ZB_InterfaceMediumLarge" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local lengthX, lengthY = surface.GetTextSize("Players:")
+		local lengthX, lengthY = surface.GetTextSize(GL("gm-core.sb_players", "Players:"))
 		surface.SetTextPos(w / 4 - lengthX/2,ScreenScale(25))
-		surface.DrawText("Players:")
+		surface.DrawText(GL("gm-core.sb_players", "Players:"))
 
 		surface.SetFont( "ZB_InterfaceMediumLarge" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local lengthX, lengthY = surface.GetTextSize("Spectators:")
+		local lengthX, lengthY = surface.GetTextSize(GL("gm-core.sb_spectators", "Spectators:"))
 		surface.SetTextPos(w * 0.75 - lengthX/2,ScreenScale(25))
-		surface.DrawText("Spectators:")
+		surface.DrawText(GL("gm-core.sb_spectators", "Spectators:"))
 		tick = math.Round(1 / engine.ServerFrameTime())
 		local txt = "SV Tick: " .. tick
 		local lengthX, lengthY = surface.GetTextSize(txt)
@@ -646,9 +651,9 @@ function GM:ScoreboardShow()
 			surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
 			surface.SetFont( "ZB_InterfaceMedium" )
 			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize("Join")
+			local lengthX, lengthY = surface.GetTextSize(GL("gm-core.sb_join", "Join"))
 			surface.SetTextPos( lengthX - lengthX/2, 2)
-			surface.DrawText("Join")
+			surface.DrawText(GL("gm-core.sb_join", "Join"))
 		end
 	end
 
@@ -671,9 +676,9 @@ function GM:ScoreboardShow()
 			surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
 			surface.SetFont( "ZB_InterfaceMedium" )
 			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize("Join")
+			local lengthX, lengthY = surface.GetTextSize(GL("gm-core.sb_join", "Join"))
 			surface.SetTextPos( lengthX - lengthX/2, 2)
-			surface.DrawText("Join")
+			surface.DrawText(GL("gm-core.sb_join", "Join"))
 		end
 	end
 
@@ -736,7 +741,7 @@ function GM:ScoreboardShow()
 		end
 
 		function but:DoClick()
-			if ply:IsBot() then chat.AddText(Color(255,0,0), "no, you can't") return end
+			if ply:IsBot() then chat.AddText(Color(255,0,0), GL("gm-core.sb_no_bot", "no, you can't")) return end
 			gui.OpenURL("https://steamcommunity.com/profiles/"..ply:SteamID64())
 		end
 
@@ -812,7 +817,7 @@ function GM:ScoreboardShow()
 		end
 
 		function but:DoClick()
-			if ply:IsBot() then chat.AddText("That bot.") return end
+			if ply:IsBot() then chat.AddText(GL("gm-core.sb_that_bot", "That bot.")) return end
 			gui.OpenURL("https://steamcommunity.com/profiles/"..ply:SteamID64())
 		end
 
