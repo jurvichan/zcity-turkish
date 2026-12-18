@@ -30,13 +30,13 @@ end
 local sw, sh = CLIENT and ScrW() or nil, CLIENT and ScrH() or nil
 
 local oneofus = {
-	"One of us! One of us!",
-	"A new one!",
-	"We are unstoppable!",
-	"A new meaning to life itself!",
-	"Assimilation complete!",
-	"Turning into tigers, turning into wolves...",
-	"A new purpose in life!"
+	"player-ui.assimilation_1",
+	"player-ui.assimilation_2",
+	"player-ui.assimilation_3",
+	"player-ui.assimilation_4",
+	"player-ui.assimilation_5",
+	"player-ui.assimilation_6",
+	"player-ui.assimilation_7"
 }
 
 local function Randomize(self)
@@ -183,7 +183,7 @@ function CLASS.On(self, data)
 		for _, v in player.Iterator() do
 			if math.random(1, 3) == 1 then
 				if v:Alive() and v.PlayerClassName == "furry" and self:GetPos():Distance(v:GetPos()) < 256 and v != self then
-					v:Notify(table.Random(oneofus))
+					v:Notify(hg.LPhrase(table.Random(oneofus)))
 				end
 			end
 		end
@@ -329,7 +329,7 @@ function CLASS.HUDPaint(self)
 
 	surface.SetFont("ZB_ProotOSAssimilation")
 	surface.SetTextColor(50, 50, 50, alpha)
-	local txt = "Assimilating..."
+	local txt = hg.L("player-ui.assimilating")
 	local w, h = surface.GetTextSize(txt)
 	surface.SetTextPos(sw * 0.5 - w * 0.5, sh * 0.75 - h - ScreenScale(5))
 	surface.DrawText(txt)

@@ -439,8 +439,9 @@ if CLIENT then
         draw.GlowingText( hpTxt, "HEVFontDefault", pos[1]+size[1]*0.08, pos[2]+(size[2]/2) - txtSizeY/2, color_hp, color_glow, nil, TEXT_ALIGN_RIGHT)
         oldHpTxt = hpTxt
 
-        draw.DrawText("Medicine","HEVFontSmall",pos[1]+size[1]*0.085+1,pos[2]+(size[2]/1.8)+1,color_bg,TEXT_ALIGN_LEFT)
-        draw.DrawText("Medicine","HEVFontSmall",pos[1]+size[1]*0.085,pos[2]+(size[2]/1.8),color_hp,TEXT_ALIGN_LEFT)
+        local medicineLabel = hg.L("player-ui.hud_medicine")
+        draw.DrawText(medicineLabel,"HEVFontSmall",pos[1]+size[1]*0.085+1,pos[2]+(size[2]/1.8)+1,color_bg,TEXT_ALIGN_LEFT)
+        draw.DrawText(medicineLabel,"HEVFontSmall",pos[1]+size[1]*0.085,pos[2]+(size[2]/1.8),color_hp,TEXT_ALIGN_LEFT)
         
         local armor = self:GetNetVar("HEVPower") or 0
         armorlerp = Lerp(FRT,armorlerp,armor > 1 and 1 or 0)
@@ -457,8 +458,9 @@ if CLIENT then
         color_glow_ar.a = math.Round( Lerp( FRT, color_glow_ar.a, oldArTxt ~= armorTxt and 255 or 0 ) ) 
         draw.GlowingText( armorTxt, "HEVFontDefault", pos[1]+size[1]*0.08, pos[2]+(size[2]/2) - txtSizeY/2, color_ar, color_glow_ar, nil, TEXT_ALIGN_RIGHT)
         oldArTxt = armorTxt
-        draw.DrawText("Armor","HEVFontSmall",pos[1]+size[1]*0.085+1,pos[2]+(size[2]/1.8)+1,color_bg,TEXT_ALIGN_LEFT)
-        draw.DrawText("Armor","HEVFontSmall",pos[1]+size[1]*0.085,pos[2]+(size[2]/1.8),color_ar,TEXT_ALIGN_LEFT)
+        local armorLabel = hg.L("player-ui.hud_armor")
+        draw.DrawText(armorLabel,"HEVFontSmall",pos[1]+size[1]*0.085+1,pos[2]+(size[2]/1.8)+1,color_bg,TEXT_ALIGN_LEFT)
+        draw.DrawText(armorLabel,"HEVFontSmall",pos[1]+size[1]*0.085,pos[2]+(size[2]/1.8),color_ar,TEXT_ALIGN_LEFT)
         -- Sights
         local wep = self:GetActiveWeapon()
         if IsValid(wep) then
@@ -498,8 +500,9 @@ if CLIENT then
             draw.GlowingText( ammoTxt, "HEVFontDefault", pos[1]+size[1]*0.08, pos[2]+(size[2]/2) - txtSizeY/2, color_ar, color_glow_ammo,nil, TEXT_ALIGN_RIGHT)
             oldAmmoTxt = ammoTxt
 
-            draw.DrawText( "Ammo", "HEVFontSmall",pos[1]+size[1]*0.085+1,pos[2]+(size[2]/1.8)+1,color_bg,TEXT_ALIGN_LEFT)
-            draw.DrawText( "Ammo", "HEVFontSmall",pos[1]+size[1]*0.085,pos[2]+(size[2]/1.8),color_ar,TEXT_ALIGN_LEFT)
+            local roundsLabel = hg.L("player-ui.hud_rounds")
+            draw.DrawText( roundsLabel, "HEVFontSmall",pos[1]+size[1]*0.085+1,pos[2]+(size[2]/1.8)+1,color_bg,TEXT_ALIGN_LEFT)
+            draw.DrawText( roundsLabel, "HEVFontSmall",pos[1]+size[1]*0.085,pos[2]+(size[2]/1.8),color_ar,TEXT_ALIGN_LEFT)
         end
         --Blood
         local pos, size = drawBGPanel(0.035,0.93)
@@ -517,8 +520,9 @@ if CLIENT then
         
         draw.DrawText(BloodTxt,"HEVFontSmall",pos[1]+size[1]*-0.09,pos[2]+(size[2]/2),color_bg,TEXT_ALIGN_LEFT)
         draw.DrawText(BloodTxt,"HEVFontSmall",pos[1]+size[1]*-0.09,pos[2]+(size[2]/2),color_bld,TEXT_ALIGN_LEFT)
-        draw.DrawText("Blood/Ml","HEVFontSmall",pos[1]+size[1]*0.085+1,pos[2]+(size[2]/2)+1,color_bg,TEXT_ALIGN_LEFT)
-        draw.DrawText("Blood/Ml","HEVFontSmall",pos[1]+size[1]*0.085,pos[2]+(size[2]/2),color_bld,TEXT_ALIGN_LEFT)
+        local volumeLabel = hg.L("player-ui.hud_volume")
+        draw.DrawText(volumeLabel,"HEVFontSmall",pos[1]+size[1]*0.085+1,pos[2]+(size[2]/2)+1,color_bg,TEXT_ALIGN_LEFT)
+        draw.DrawText(volumeLabel,"HEVFontSmall",pos[1]+size[1]*0.085,pos[2]+(size[2]/2),color_bld,TEXT_ALIGN_LEFT)
     end
 
     local hevMat = Material("sprites/mat_jack_helmoverlay_r")
@@ -590,10 +594,10 @@ elseif SERVER then
     }
 
     local phrases = {
-        "Gordon Freeman has died. Now what?",
-        "He's dead. Who will lead the way now?",
-        "Gordon Freeman has failed his mission.",
-        "What an unfortunate end to such a good employee.",
+        "player-ui.gordon_death_1",
+        "player-ui.gordon_death_2",
+        "player-ui.gordon_death_3",
+        "player-ui.gordon_death_4",
     }
 
     local hev_color = Color(255,125,0)
@@ -607,9 +611,9 @@ elseif SERVER then
 
             if CurrentRound and CurrentRound().name == "coop" then
                 if zChatPrint then
-                    zChatPrint(dead_color, phrases[math.random(#phrases)])
+                    zChatPrint(dead_color, hg.LPhrase(phrases[math.random(#phrases)]))
                 else
-                    PrintMessage(HUD_PRINTTALK, phrases[math.random(#phrases)])
+                    PrintMessage(HUD_PRINTTALK, hg.L(phrases[math.random(#phrases)]))
                 end
             end
         end
@@ -621,7 +625,7 @@ elseif SERVER then
             if org.brain > 0.1 then
                 org.mannitol = org.brain * 2
                 --ply, msg, delay, msgKey, showTime, func, clr)
-                ply:Notify("HEV suit has detected a traumatic brain injury. Injecting mannitol.",true,"mannitol_hev",0.5,function(ply)
+                ply:Notify(hg.LPhrase("player-ui.hev_brain"),true,"mannitol_hev",0.5,function(ply)
                     net.Start("HEV_DAMAGE")
                         net.WriteString("hl1/fvox/automedic_on.wav")
                     net.Send(ply)
@@ -636,7 +640,7 @@ elseif SERVER then
                 org.pneumothorax = 0
                 org.needle = 0
 
-                ply:Notify("HEV suit has detected pneumothorax. Repairing.", true, "needle_hev", 0.5, function(ply)
+                ply:Notify(hg.LPhrase("player-ui.hev_lung"), true, "needle_hev", 0.5, function(ply)
                     net.Start("HEV_DAMAGE")
                         net.WriteString("hl1/fvox/automedic_on.wav")
                     net.Send(ply)
@@ -655,7 +659,7 @@ elseif SERVER then
                     ply.HEV.Morphine = ply.HEV.Morphine - administer
                     
                     if administer > 0.1 then
-                        ply:Notify("HEV suit has detected pain receptors almost reaching the threshold. Injecting morphine.", 10, "morphine_hev", 0.5,
+                        ply:Notify(hg.LPhrase("player-ui.hev_pain"), 10, "morphine_hev", 0.5,
                         function(ply)
                             net.Start("HEV_DAMAGE")
                                 net.WriteString("hl1/fvox/morphine_shot.wav")
@@ -666,7 +670,7 @@ elseif SERVER then
             end
 
             if (org.CO > 10) or (org.COregen > 10) then
-                ply:Notify("HEV suit has detected a carbon monoxide presence in the organism. Neutralising.",60,"co_hev",0.5,function(ply)
+                ply:Notify(hg.LPhrase("player-ui.hev_co"),60,"co_hev",0.5,function(ply)
                     net.Start("HEV_DAMAGE")
                         net.WriteString("hl1/fvox/automedic_on.wav")
                     net.Send(ply)
@@ -698,7 +702,7 @@ elseif SERVER then
                 end
 
                 if bonesfixed then
-                    ply:Notify("HEV suit has detected fractures. Repairing.",60,"bones_hev",0.5,function(ply)
+                    ply:Notify(hg.LPhrase("player-ui.hev_bone"),60,"bones_hev",0.5,function(ply)
                         net.Start("HEV_DAMAGE")
                             net.WriteString("hl1/fvox/automedic_on.wav")
                         net.Send(ply)
@@ -744,7 +748,7 @@ elseif SERVER then
             end
 
             if (org.pulse < 40) or (org.blood < 3000) or (org.o2[1] < 10) then
-                ply:Notify("HEV suit has detected a critically low pulse. Epinephrine injected. Auto-pulse enabled. Plasma injected.", 60, "pulse_hev", 0.5, function(ply)
+                ply:Notify(hg.LPhrase("player-ui.hev_pulse"), 60, "pulse_hev", 0.5, function(ply)
                     net.Start("HEV_DAMAGE")
                         net.WriteString("hl1/fvox/health_critical.wav")
                     net.Send(ply)
