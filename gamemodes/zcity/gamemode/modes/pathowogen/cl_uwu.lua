@@ -85,18 +85,67 @@ net.Receive("zb_furtraitorbriefing", function()
 	vgui.Create("ZB_FurTraitorBriefing")
 end)
 
+-- Existing servers send the English line. Preserve unknown/custom messages verbatim.
+local radioKeys
+local function ReadRadio()
+	local line = net.ReadString()
+	if not radioKeys then
+		radioKeys = {}
+		for i = 1, 59 do
+			local key = "ui-modes.radio_" .. i
+			radioKeys[hg.Lang.LFor("en", key)] = key
+		end
+	end
+	return radioKeys[line] and hg.LPhrase(radioKeys[line]) or line
+end
+
+-- Measure the complete message once, before the typewriter starts.
+function zb.LayoutPathowogenDialogue(panel, message)
+	local fraction = panel.textLength and panel.textLength > 0 and panel.textpos / panel.textLength or 0
+	panel.message = message
+	panel.textread = utf8.force(tostring(message))
+	panel.textLength = utf8.len(panel.textread)
+	panel.textpos = math.floor(panel.textLength * fraction)
+	panel.currenttext = utf8.sub(panel.textread, 1, panel.textpos)
+	panel.text:SetText(panel.currenttext)
+
+	surface.SetFont("ZB_PathowogenDialogue")
+	local _, lineHeight = surface.GetTextSize("Ğy")
+	local width = panel:GetWide() * 0.7 - ScreenScale(3)
+	local lines, line = 1, ""
+	for word in panel.textread:gmatch("%S+") do
+		local nextLine = line == "" and word or line .. " " .. word
+		if surface.GetTextSize(nextLine) > width then
+			lines, line = lines + 1, word
+		else
+			line = nextLine
+		end
+	end
+	panel:SetTall(math.max(ScrH() * 0.12, ScreenScale(12) + lineHeight * lines))
+	if IsValid(zb.FurBriefing) and panel:GetParent() == zb.FurBriefing and not panel.bClosing then
+		panel:Center()
+	end
+end
+
+hook.Add("HG_LanguageChanged", "ZB_PathowogenDialogue", function()
+	local panel = zb.DialogueWindow
+	if IsValid(panel) and panel.message then
+		zb.LayoutPathowogenDialogue(panel, panel.message)
+	end
+end)
+
 net.Receive("zb_commandertransmit", function()
 	if IsValid(zb.DialogueWindow) then return end
 
 	local dialogue = vgui.Create("ZB_Dialogue")
-	dialogue:SetTextAutoClose(net.ReadString())
+	dialogue:SetTextAutoClose(ReadRadio())
 end)
 
 net.Receive("zb_contractortransmit", function()
 	if IsValid(zb.DialogueWindow) then return end
 
 	local dialogue = vgui.Create("ZB_DialogueTraitor")
-	dialogue:SetTextAutoClose(net.ReadString())
+	dialogue:SetTextAutoClose(ReadRadio())
 end)
 
 
@@ -135,8 +184,8 @@ function MODE:PostDrawTranslucentRenderables(depth, skybox, skybox2)
 	local scale = (zb.traitorExtract and math.max(LocalPlayer():GetPos():DistToSqr(pos) / 100000000, 0.05)) or 0.05
 
 	cam.Start3D2D( pos + UpVector, angle, scale)
-		draw.SimpleText("[Extraction]", "ZB_ScrappersHumongous", 10, 10, color_black, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-		draw.SimpleText("[Extraction]", "ZB_ScrappersHumongous", 0, 0, ExtractionColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(hg.L("ui-modes.extraction"), "ZB_ScrappersHumongous", 10, 10, color_black, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(hg.L("ui-modes.extraction"), "ZB_ScrappersHumongous", 0, 0, ExtractionColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	cam.End3D2D()
 
 	if zb.traitorExtract then
@@ -152,8 +201,8 @@ function MODE:HUDPaint()
 	if extraction then
 		local time = math.ceil(extraction - CurTime())
 		if time > 0 then
-			draw.SimpleText("Extracting in: " .. time, "ZB_ScrappersMedium", sw * 0.01 + 2, sh * 0.97 + 2, color_black, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-			draw.SimpleText("Extracting in: " .. time, "ZB_ScrappersMedium", sw * 0.01, sh * 0.97, ExtractionColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+			draw.SimpleText(hg.L("ui-modes.extract_in", time), "ZB_ScrappersMedium", sw * 0.01 + 2, sh * 0.97 + 2, color_black, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+			draw.SimpleText(hg.L("ui-modes.extract_in", time), "ZB_ScrappersMedium", sw * 0.01, sh * 0.97, ExtractionColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 		end
 	end
 end
