@@ -153,6 +153,11 @@ What it does?:
 
 --\\Networking
 net.Receive("Abnormalties(SendOpenedPage)", function(len, ply)
+	if not IsValid(ply) then return end
+	-- page flips are cheap, but a not-ready player triggers a database query below: rate limit both
+	local NG = hg.NetGuard
+	if NG and not NG.Allow(ply, "Abnormalties(SendOpenedPage)", 0.2, 5) then return end
+
 	local page = net.ReadUInt(8)
 	local page_info = ABNORMALTIESHELP.Stats[page]
 
@@ -172,8 +177,10 @@ net.Receive("Abnormalties(SendOpenedPage)", function(len, ply)
 			end
 		end
 	else
+		if NG and not NG.Allow(ply, "Abnormalties(LoadConsequences)", 5) then return end
+
 		PLUGIN.LoadConsequences(ply)
-		
+
 		return false
 	end
 end)

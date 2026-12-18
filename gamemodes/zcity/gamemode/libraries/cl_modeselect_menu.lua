@@ -77,9 +77,17 @@ if CLIENT then
         net.SendToServer()
     end)
 
+    -- name comes from the server in English; nameKey lets the client translate it (custom modes keep their own name)
+    local function ModeDisplayName(mode)
+        if mode.nameKey and hg and hg.L then
+            local txt = hg.L(mode.nameKey)
+            if txt ~= mode.nameKey then return txt .. (mode.nameSuffix or "") end
+        end
+        return mode.name
+    end
     local function GetModeName(key)
         for _, mode in ipairs(zb.availableModes) do
-            if mode.key == key then return mode.name end
+            if mode.key == key then return ModeDisplayName(mode) end
         end
         return key
     end
@@ -207,7 +215,7 @@ if CLIENT then
         return content
     end
 
-    local function CreateAvailableRow(parent, mode, manager)
+    local function CreateAvailableRow(parent, mode, manager, displayName)
         local row = vgui.Create("DPanel", parent)
         row:SetTall(px(54))
         row:Dock(TOP)
@@ -216,7 +224,7 @@ if CLIENT then
         local fitMode = zb.MenuTextFitter("ZB_QM_Item")
         local nameX = px(34)
         local addBtn
-        row:SetTooltip(mode.name)
+        row:SetTooltip(displayName)
         row.Paint = function(self, w, h)
             local forced = (zb.forcemode == mode.key)
             surface.SetDrawColor(self:IsHovered() and COL_ROW_HOV or COL_ROW)
@@ -224,7 +232,7 @@ if CLIENT then
             surface.SetDrawColor(forced and COL_ORANGE or COL_ROWBAR)
             surface.DrawRect(0, h - 3, w, 3)
             draw.RoundedBox(0, px(16), h / 2 - 4, 8, 8, statusCol)
-            local name = fitMode(mode.name, addBtn:GetX() - nameX - px(8))
+            local name = fitMode(displayName, addBtn:GetX() - nameX - px(8))
             draw.SimpleText(name, "ZB_QM_Item", nameX, h / 2 - px(8), COL_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         end
         local toggle = CreateToggle(row,
@@ -534,8 +542,9 @@ if CLIENT then
             local filter = SearchText(IsValid(searchBar) and searchBar:GetValue() or "")
             for i, mode in SortedPairsByMemberValue(zb.availableModes, "canlaunch", true) do
                 if not LocalPlayer():IsSuperAdmin() and not allowedModes[mode.key] then continue end
-                if filter ~= "" and not string.find(SearchText(mode.name), filter, 1, true) then continue end
-                CreateAvailableRow(dscroll, mode, self)
+                local displayName = ModeDisplayName(mode)
+                if filter ~= "" and not string.find(SearchText(displayName), filter, 1, true) then continue end
+                CreateAvailableRow(dscroll, mode, self, displayName)
             end
         end
 

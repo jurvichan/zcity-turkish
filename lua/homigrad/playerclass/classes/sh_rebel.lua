@@ -232,7 +232,7 @@ function CLASS.On(self, data)
 
     local mdl_key = appearance.AModel
     if not rebel_models[mdl_key] then
-        self:ChatPrint("zcity/appearance.json have invalid variables.. Setting random Appearance")
+        self:ChatPrintL("player-ui.invalid_appearance")
         appearance = hg.Appearance.GetRandomAppearance()
         mdl_key = appearance.AModel
     end

@@ -17,15 +17,30 @@ WS.LastSelectedSlotPos = 0
 WS.SelectedSlot = 0
 WS.SelectedSlotPos = 0
 
+local shadow = Color(0, 0, 0)
+local foreground = Color(255, 255, 255)
+local background = Color(0, 0, 0)
+
 function WS.DrawText(text, font, posX, posY, color, textAlign)
-    draw.DrawText( text, font, posX + 2, posY + 2, ColorAlpha(color_black,WS.Transparent*255) ,textAlign )
-    draw.DrawText( text, font, posX, posY, ColorAlpha(color,WS.Transparent*255) ,textAlign )
+    shadow.a = WS.Transparent * 255
+    foreground.r, foreground.g, foreground.b, foreground.a = color.r, color.g, color.b, shadow.a
+    draw.DrawText(text, font, posX + 2, posY + 2, shadow, textAlign)
+    draw.DrawText(text, font, posX, posY, foreground, textAlign)
+end
+
+local function selectedWeapon(weapons)
+    local selected = weapons[WS.SelectedSlot]
+    local previous = weapons[WS.LastSelectedSlot]
+    return selected and selected[WS.SelectedSlotPos] or previous and previous[WS.LastSelectedSlotPos] or weapons[0][0]
 end
 
 function WS.GetSelectedWeapon()
-    if not IsValid( LocalPlayer() ) or not LocalPlayer():Alive() then return end
-    local Weapons = WS.GetWeaponTable( LocalPlayer() )
-    return Weapons[WS.SelectedSlot] and Weapons[WS.SelectedSlot][WS.SelectedSlotPos] or Weapons[WS.LastSelectedSlot][WS.LastSelectedSlotPos] or Weapons[0][0]
+    local weapons = WS.GetWeaponTable(LocalPlayer())
+    if weapons then return selectedWeapon(weapons) end
+end
+
+local function sortWeapons(a, b)
+    return (a.SlotPos or 0) > (b.SlotPos or 0)
 end
 
 function WS.GetWeaponTable( ply )
@@ -35,11 +50,11 @@ function WS.GetWeaponTable( ply )
         [0] = {}, [1] = {}, [2] = {}, [3] = {}, [4] = {}, [5] = {},
     }
 
-    table.sort(WeaponsGet, function(a, b) return (a.SlotPos or 0) > (b.SlotPos or 0) end)
+    table.sort(WeaponsGet, sortWeapons)
 
     for k,wep in ipairs(WeaponsGet) do
-        local tTbl = FormatedTable[wep.Slot or 0]
-        local iMinPos = math.min( (wep.SlotPos and wep.SlotPos) or 1, ((#tTbl or 0) + 1)) - 1
+        local tTbl = FormatedTable[wep.Slot or 0] or FormatedTable[0]
+        local iMinPos = math.Clamp((wep.SlotPos or 1) - 1, 0, #tTbl)
         local iPos = tTbl[ iMinPos ] and #tTbl + 1 or iMinPos
         tTbl[ iPos ] = wep
     end
@@ -60,26 +75,27 @@ function WS.WeaponSelectorDraw( ply )
         return 
     end
     local Weapons = WS.GetWeaponTable( ply )
-    local SelectedWep = WS.GetSelectedWeapon()
+    local SelectedWep = selectedWeapon(Weapons)
     if not IsValid(SelectedWep) then return end
     WS.Transparent = LerpFT( 0.2, WS.Transparent, math.min( WS.Show - CurTime(), 1 ) )
     --draw.RoundedBox(0,(scrW / 2)-10,(scrH *0.15),20,20, color_red )
+    background.a = WS.Transparent * 205
     local SuperAmmout = 0
     local AmmoutSlots = 0
     for i = 0, #Weapons do
         local slotTbl = Weapons[i]
-        if table.Count(slotTbl) < 1 then continue end
+        if not next(slotTbl) then continue end
         AmmoutSlots = AmmoutSlots + 1
     end
 
 
     for i = 0, #Weapons do
         local slotTbl = Weapons[i]
-        if table.Count(slotTbl) < 1 then continue end
+        if not next(slotTbl) then continue end
         local sizeX = scrW*0.1
         local position = scrW/2 + ( ( SuperAmmout -  (AmmoutSlots/2)) * sizeX )
         
-        WS.DrawText( i+1, "HomigradFontMedium", position + sizeX/2, scrH*0.02, ColorAlpha(color_white,WS.Transparent*255) ,TEXT_ALIGN_CENTER )
+        WS.DrawText( i+1, "HomigradFontMedium", position + sizeX/2, scrH*0.02, color_white, TEXT_ALIGN_CENTER )
         
         --  draw.RoundedBox(
         --      1,
@@ -93,7 +109,7 @@ function WS.WeaponSelectorDraw( ply )
         local Ammout = 0
         local lastPos = 0
         for Id = 0, #slotTbl do
-            wepId = Id
+            local wepId = Id
             local wep = slotTbl[wepId]
             if not wep then continue end
             --print(wepId,wep)
@@ -108,7 +124,7 @@ function WS.WeaponSelectorDraw( ply )
                 (scrH * 0.025) * (Ammout) + (scrH * 0.05) + lastPos,
                 sizeX,
                 sizeH, 
-                ColorAlpha(color_black,WS.Transparent*205) 
+                background
             )
             draw.RoundedBox(
                 0,
@@ -116,7 +132,7 @@ function WS.WeaponSelectorDraw( ply )
                 ((scrH * 0.025) * (Ammout) + (scrH * 0.05) + lastPos) + sizeH-2,
                 sizeX,
                 2, 
-                ColorAlpha(color_black,WS.Transparent*205) 
+                background
             )
             surface.SetDrawColor( 155, 0, 0, WS.Transparent*( SelectedWep == wep and 200 or 0 )  )
             surface.SetMaterial( gradient_u )
@@ -127,7 +143,7 @@ function WS.WeaponSelectorDraw( ply )
             end
             local sizeHi = (scrH *0.025) * (Ammout) + (scrH * 0.05) + lastPos
             sizeHi = sizeHi + 2.5
-            WS.DrawText( WS.GetPrintName(wep), "HomigradFontSmall", position + sizeX/2, sizeHi, ColorAlpha(color_white,WS.Transparent*255) ,TEXT_ALIGN_CENTER )
+            WS.DrawText( WS.GetPrintName(wep), "HomigradFontSmall", position + sizeX/2, sizeHi, color_white, TEXT_ALIGN_CENTER )
             Ammout = Ammout + 1
 
             if SelectedWep == wep and wep.DrawWeaponSelection then
@@ -175,27 +191,15 @@ local tAcceptKeys = {
 		[1]	=	Weapon [124][weapon_traitor_suit]
 --]]
 
-local function GetUpper(Weapons)
-    if #LocalPlayer():GetWeapons() < 1 then return end
-    WS.SelectedSlot = WS.SelectedSlot < 0 and #Weapons or WS.SelectedSlot - 1
-    WS.SelectedSlotPos = Weapons[WS.SelectedSlot] and #Weapons[WS.SelectedSlot] or 0
-
-    --print(WS.SelectedSlot, WS.SelectedSlotPos)
-
-    if Weapons[WS.SelectedSlot] == nil or Weapons[WS.SelectedSlot][WS.SelectedSlotPos] == nil then
-        GetUpper(Weapons)
-    end
-end
-
-local function GetDown(Weapons)
-    if #LocalPlayer():GetWeapons() < 1 then return end
-    WS.SelectedSlot = WS.SelectedSlot > #Weapons and 0 or WS.SelectedSlot + 1
-    WS.SelectedSlotPos = 0
-
-    --print(WS.SelectedSlot, WS.SelectedSlotPos)
-
-    if Weapons[WS.SelectedSlot] == nil or Weapons[WS.SelectedSlot][WS.SelectedSlotPos] == nil then
-        GetDown(Weapons)
+local function moveSlot(weapons, step)
+    local count = #weapons + 1 -- Slots start at zero.
+    for offset = 1, count do
+        local slot = (WS.SelectedSlot + offset * step) % count
+        local pos = step < 0 and #weapons[slot] or 0
+        if weapons[slot][pos] then
+            WS.SelectedSlot, WS.SelectedSlotPos = slot, pos
+            return
+        end
     end
 end
 
@@ -246,15 +250,15 @@ function WS.ChangeSelectionWep( ply, key )
         elseif key == "invprev" then
             WS.SelectedSlotPos = WS.SelectedSlotPos - 1
             --print(WS.SelectedSlotPos)
-            if Weapons[WS.SelectedSlot] and WS.SelectedSlotPos < 0  then
-                GetUpper(Weapons)
+            if not Weapons[WS.SelectedSlot] or WS.SelectedSlotPos < 0 then
+                moveSlot(Weapons, -1)
             end
             --WS.SelectedSlot = Weapons[WS.SelectedSlot] and #Weapons[WS.SelectedSlot] > (WS.SelectedSlotPos + 1) and WS.SelectedSlot + 1 or WS.SelectedSlot + 1 > #Weapons - 1 and 0 or 0
         elseif key == "invnext" then
             WS.SelectedSlotPos = WS.SelectedSlotPos + 1
             --print(WS.SelectedSlotPos)
-            if Weapons[WS.SelectedSlot] and WS.SelectedSlotPos > #Weapons[WS.SelectedSlot] then
-                GetDown(Weapons)
+            if not Weapons[WS.SelectedSlot] or not Weapons[WS.SelectedSlot][WS.SelectedSlotPos] then
+                moveSlot(Weapons, 1)
             end
         elseif key == "lastinv" and IsValid(WS.LastInv) then
             WS.Show = 0
@@ -279,9 +283,10 @@ function WS.SetActuallyWeapon( ply, cmd )
             cmd:RemoveKey(IN_ATTACK2) 
             --print(WS.GetSelectedWeapon())
             
-            if IsValid(WS.GetSelectedWeapon()) then
+            local selected = WS.GetSelectedWeapon()
+            if IsValid(selected) then
                 WS.LastInv = WS.LastInv ~= ply:GetActiveWeapon() and WS.LastInv or ply:GetActiveWeapon()
-                input.SelectWeapon( WS.GetSelectedWeapon() )
+                input.SelectWeapon(selected)
             end
             cmd:RemoveKey(IN_ATTACK)
             cmd:RemoveKey(IN_ATTACK2) 

@@ -375,11 +375,11 @@ local function CreateRadialMenu(options_arg, bAutoClose)
 		end
 		if !paining then
 			draw.SimpleText(lply:GetPlayerName(),"HomigradFontGigantoNormous",scrW * 0.0215* viewLerp,scrH * 0.042, colBack, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-			draw.SimpleText( ( (lply.role and lply.role.name) or ""),"HomigradFontGigantoNormous" ,scrW * 0.0215 * viewLerp,scrH * 0.098, colBack, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+			draw.SimpleText( ( (lply.role and zb.RoleDisplayName(lply.role.name)) or ""),"HomigradFontGigantoNormous" ,scrW * 0.0215 * viewLerp,scrH * 0.098, colBack, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 
 			local col = lply:GetPlayerColor():ToColor()
 			draw.SimpleText(lply:GetPlayerName(),"HomigradFontGigantoNormous",scrW * 0.02 * viewLerp,scrH * 0.04, col, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-			draw.SimpleText( ( (lply.role and lply.role.name) or ""),"HomigradFontGigantoNormous" ,scrW * 0.02 * viewLerp,scrH * 0.095, lply.role and lply.role.color or incoentCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+			draw.SimpleText( ( (lply.role and zb.RoleDisplayName(lply.role.name)) or ""),"HomigradFontGigantoNormous" ,scrW * 0.02 * viewLerp,scrH * 0.095, lply.role and lply.role.color or incoentCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 			-- какой же тут говнокод все же...
 			-- local walkBtn = input.LookupBinding("+walk") or "BIND YOUR +WALK KEY PLEASE. WRITE \"bind alt +walk\" IN CONSOLE FOR THE LOVE OF GOD"
 			-- draw.SimpleText(walkBtn .. " | Misc", "HomigradFont", scrW * (0.981 + (0.04 * (1-viewLerp))),scrH * 0.9615, colBack, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
@@ -625,34 +625,43 @@ end
 	--CopyRight("ЖДИ ДОКС ЖДИ СВАТ","HomigradFontBig",ScrW()/2 +(math.cos(CurTime()*1)*15*i),ScrH()/2+(math.sin(CurTime()*1)*55*i)+15,Color(255,255,255),math.cos(CurTime()*1)*1,2+math.sin(CurTime()*1)*0.5)
 --end)
 
+-- Identifier and EntHints use the same default trace during HUDPaint.
+local traceFrame, tracePlayer, hudTrace
+local function getHudTrace(ply)
+	local frame = FrameNumber()
+	if frame ~= traceFrame or ply ~= tracePlayer then
+		hudTrace = hg.eyeTrace(ply)
+		traceFrame, tracePlayer = frame, ply
+	end
+	return hudTrace
+end
+
+local darkOutline = Color(0, 0, 0)
+local lightOutline = Color(100, 100, 100)
 hook.Add("HUDPaint","Identifier",function()
+	if not IsValid(lply) then return end
 	if lply.organism and lply.organism.otrub then return end
 	if !lply:Alive() then return end
 	if lply:GetNetVar("disappearance", nil) then return end 
 	
-	local trace = hg.eyeTrace(lply)
+	local trace = getHudTrace(lply)
 	
-	if not trace then return end
+	if not trace or not trace.Hit then return end
+	local ent = trace.Entity
+	if not IsValid(ent) or not (ent:IsRagdoll() or ent:IsPlayer()) then return end
+	if ent.PlayerClassName == "sc_infiltrator" or ent:GetNetVar("disappearance", nil) then return end
 
-	local Size = math.max(math.min(1 - trace.Fraction, 1), 0.1)
-	local x, y = trace.HitPos:ToScreen().x, trace.HitPos:ToScreen().y
+	local size = math.Clamp(1 - trace.Fraction, 0.1, 1)
+	local pos = trace.HitPos:ToScreen()
+	local name = ent:GetPlayerName() or ""
+	local col = ent:GetPlayerColor():ToColor()
+	col.a = 255 * size * 1.5
+	local outline = (col.r < 50 and col.g < 50 and col.b < 50) and lightOutline or darkOutline
+	outline.a = 255 * size
 
-	if trace.Hit and (trace.Entity:IsRagdoll() or trace.Entity:IsPlayer()) then
-		if trace.Entity.PlayerClassName == "sc_infiltrator" then return end
-		if trace.Entity:GetNetVar("disappearance", nil) then return end
-
-		draw.NoTexture()
-
-		local col = trace.Entity:GetPlayerColor():ToColor()
-		col.a = 255 * Size * 1.5
-
-		local coloutline = (col.r < 50 and col.g < 50 and col.b < 50) and Color(100,100,100) or Color(0,0,0)
-		coloutline.a = 255 * Size * 1
-
-		draw.DrawText(trace.Entity:GetPlayerName() or "", "HomigradFontLarge", x + 1, y + 31, coloutline, TEXT_ALIGN_CENTER)
-
-		draw.DrawText(trace.Entity:GetPlayerName() or "", "HomigradFontLarge", x, y + 30, col, TEXT_ALIGN_CENTER)
-	end
+	draw.NoTexture()
+	draw.DrawText(name, "HomigradFontLarge", pos.x + 1, pos.y + 31, outline, TEXT_ALIGN_CENTER)
+	draw.DrawText(name, "HomigradFontLarge", pos.x, pos.y + 30, col, TEXT_ALIGN_CENTER)
 end)
 
 --sound.PlayURL("https://cdn.discordapp.com/attachments/1254022273661145108/1257385761414582382/pon_pon_016eb317d_1.mp4?ex=66882bbe&is=6686da3e&hm=429f0e4427bdc9d80673d3bfa2eccf48221ae5572ec508fb7699274c2c7041ef&","",function() end)
@@ -674,11 +683,11 @@ local hg_hints = ConVarExists("hg_hints") and GetConVar("hg_hints") or CreateCli
 local HintBackgroundColor = Color( 0, 0, 0, 200 )
 
 hook.Add("HUDPaint","EntHints",function()
-	if not hg_hints:GetBool() then return end 
+	if not hg_hints:GetBool() or not IsValid(lply) then return end
 	if lply.organism and lply.organism.otrub then return end
 	if !lply:Alive() then return end
 	
-	local trace = hg.eyeTrace(lply)
+	local trace = getHudTrace(lply)
 
 	if not trace then return end
 
@@ -692,20 +701,21 @@ function hg.BasicHudHint(ent, trace)
 
 	if not hint then return end
 
-	local x, y = trace.HitPos:ToScreen().x, trace.HitPos:ToScreen().y
-	y = y + 145 + -45
+	local pos = trace.HitPos:ToScreen()
+	local x, y = pos.x, pos.y + 100
+	local width, height = hint:GetWidth(), hint:GetHeight()
 
-	draw.RoundedBox(2, x - hint:GetWidth() / 2 - 2.5, y - 2.5, hint:GetWidth() + 5, hint:GetHeight() + 5, HintBackgroundColor)
+	draw.RoundedBox(2, x - width / 2 - 2.5, y - 2.5, width + 5, height + 5, HintBackgroundColor)
 	
 	hint:Draw(x, y, TEXT_ALIGN_CENTER, nil, 175 * (HintBackgroundColor.a / 200), TEXT_ALIGN_CENTER)
 
-	if ent.AdditionalInfoFunc then
+	if IsValid(ent) and ent.AdditionalInfoFunc then
 		local str = ent.AdditionalInfoFunc()
 
-		local w, h = surface.GetTextSize(str)
 		surface.SetFont("ZCity_Tiny")
+		local w, h = surface.GetTextSize(str)
 		surface.SetTextColor(color_white)
-		surface.SetTextPos(x - w * 0.5, y + hint:GetHeight() + h)
+		surface.SetTextPos(x - w * 0.5, y + height + h)
 		surface.DrawText(str)
 	end
 end
@@ -744,7 +754,7 @@ end)
 -- No. fuc kyouy
 if game.SinglePlayer() then
 	hook.Add("HUDPaint","Exit the singleplayer",function()
-		draw.SimpleText("Z-City is not meant to be played in singleplayer, in map selection menu change SINGLEPLAYER (green button top right corner) to 2 players or any.", "HomigradFontMedium", ScrW() / 2,ScrH() / 2, nil, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-		draw.SimpleText("A lot of stuff won't work and we won't provide any fixes to singleplayer EVER", "HomigradFontMedium", ScrW() / 2,ScrH() * 7 / 12, nil,TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(hg.L("player-ui.singleplayer_players"), "HomigradFontMedium", ScrW() / 2,ScrH() / 2, nil, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(hg.L("player-ui.singleplayer_support"), "HomigradFontMedium", ScrW() / 2,ScrH() * 7 / 12, nil,TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end)
 end

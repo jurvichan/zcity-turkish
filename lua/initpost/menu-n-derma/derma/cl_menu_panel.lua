@@ -5,10 +5,10 @@ local red_select = Color(192,0,0)
 DISCORD_URL = "https://discord.gg/475EmEdTgH"
 
 local Selects = {
-    {Title = "Disconnect", Func = function(luaMenu) RunConsoleCommand("disconnect") end},
-    {Title = "Main Menu", Func = function(luaMenu) gui.ActivateGameUI() luaMenu:Close() end},
+    {Title = "Disconnect", TitleKey = "player-ui.menu_disconnect", Func = function(luaMenu) RunConsoleCommand("disconnect") end},
+    {Title = "Main Menu", TitleKey = "player-ui.menu_main_menu", Func = function(luaMenu) gui.ActivateGameUI() luaMenu:Close() end},
     {Title = "Discord", Func = function(luaMenu) luaMenu:Close() gui.OpenURL(DISCORD_URL)  end},
-    {Title = "Traitor Role",
+    {Title = "Traitor Role", TitleKey = "player-ui.menu_traitor_role",
     GamemodeOnly = true,
     CreatedFunc = function(self, parent, luaMenu)
         local btn = vgui.Create( "DLabel", self )
@@ -70,14 +70,14 @@ local Selects = {
         
     end,
     },
-    {Title = "Achievements", Func = function(luaMenu,pp) 
+    {Title = "Achievements", TitleKey = "player-ui.menu_achievements", Func = function(luaMenu,pp)
         hg.DrawAchievmentsMenu(pp)
     end},
-    {Title = "Settings", Func = function(luaMenu,pp) 
+    {Title = "Settings", TitleKey = "player-ui.menu_settings", Func = function(luaMenu,pp)
         hg.DrawSettings(pp) 
     end},
-    {Title = "Appearance", Func = function(luaMenu,pp) hg.CreateApperanceMenu(pp) end},
-    {Title = "Return", Func = function(luaMenu) luaMenu:Close() end},
+    {Title = "Appearance", TitleKey = "player-ui.menu_appearance", Func = function(luaMenu,pp) hg.CreateApperanceMenu(pp) end},
+    {Title = "Return", TitleKey = "player-ui.menu_return", Func = function(luaMenu) luaMenu:Close() end},
 }
 
 local splasheh = {
@@ -211,7 +211,7 @@ function PANEL:Init()
     zteam:DockMargin(ScreenScale(10), 0, 0, 0)
     zteam:SetFont("ZCity_Tiny")
     zteam:SetTextColor(clr_gray)
-    zteam:SetText("Authors: uzelezz, Sadsalat, \nMr.Point, Zac90, Deka, Mannytko")
+    zteam:SetText(hg.L("player-ui.authors"))
     zteam:SetContentAlignment(4)
     zteam:SizeToContents()
 end
@@ -236,14 +236,26 @@ function PANEL:Paint(w,h)
     surface.DrawTexturedRect(0,0,w,h)
 end
 
+local upperTR = {["i"] = "İ", ["ı"] = "I", ["ç"] = "Ç", ["ğ"] = "Ğ", ["ö"] = "Ö", ["ş"] = "Ş", ["ü"] = "Ü"}
+
 function PANEL:AddSelect( pParent, strTitle, tbl )
+    -- Preserve the original panel identifier. Only animate whole display characters.
+    local panelId = string.lower(strTitle)
+    local title = tbl.TitleKey and hg.L(tbl.TitleKey) or strTitle
+    local steps = {[0] = title}
+    local prefix = ""
+    for i = 1, utf8.len(title) do
+        local char = utf8.sub(title, i, i)
+        prefix = prefix .. ((title ~= strTitle and upperTR[char]) or string.upper(char))
+        steps[i] = prefix .. utf8.sub(title, i + 1)
+    end
     local id = #self.Buttons + 1
     self.Buttons[id] = vgui.Create( "DLabel", pParent )
     local btn = self.Buttons[id]
-    btn:SetText( strTitle )
+    btn:SetText(title)
     btn:SetMouseInputEnabled( true )
-    btn:SizeToContents()
     btn:SetFont( "ZCity_Small" )
+    btn:SizeToContents()
     btn:SetTall( ScreenScale( 15 ) )
     btn:Dock(BOTTOM)
     btn:DockMargin(ScreenScale(15),ScreenScale(1.5),0,0)
@@ -254,7 +266,7 @@ function PANEL:AddSelect( pParent, strTitle, tbl )
     btn.RColor = Color(225,225,225)
     function btn:DoClick()
         -- ,kz оптимизировать надо, но идёт ошибка(кэшировать бы luaMenu.panelparrent вместо вызова его каждый раз)
-        if curent_panel == string.lower(strTitle) then
+        if curent_panel == panelId then
 			for i = 1, 3 do
 				surface.PlaySound("shitty/tap_release.wav")
 			end
@@ -283,7 +295,7 @@ function PANEL:AddSelect( pParent, strTitle, tbl )
             luaMenu.panelparrent:SetSize(some_size_x, some_size_y)
             luaMenu.panelparrent.Paint = function(this, w, h) end
             btn.Func(luaMenu,luaMenu.panelparrent)
-            curent_panel = string.lower(strTitle)
+            curent_panel = panelId
         end)
 		for i = 1, 3 do
 			surface.PlaySound("shitty/tap_depress.wav")
@@ -296,26 +308,12 @@ function PANEL:AddSelect( pParent, strTitle, tbl )
         local v = self.HoverLerp
         self:SetTextColor(self.RColor:Lerp(red_select, v))
 
-        local targetText = (self:IsHovered()) and string.upper(strTitle) or strTitle
-        local crw = self:GetText()
-
-        if (crw ~= targetText) or (curent_panel == string.lower(strTitle)) then
-            local ntxt = ""
-            local will_text = (curent_panel == string.lower(strTitle) and not strTitle == 'Traitor Role') and '[ '..string.upper(strTitle)..' ]' or strTitle
-            for i = 1, #will_text do
-                local char = will_text:sub(i, i)
-                if i <= math.ceil(#will_text * v) then
-                    ntxt = ntxt .. string.upper(char)
-                else
-                    ntxt = ntxt .. char
-                end
-            end
-			if self:GetText() ~= ntxt then
-				surface.PlaySound("shitty/tap-resonant.wav")
-			end
-            self:SetText(ntxt)
+        local targetText = steps[math.Clamp(math.ceil(#steps * v), 0, #steps)]
+        if self:GetText() ~= targetText then
+            surface.PlaySound("shitty/tap-resonant.wav")
+            self:SetText(targetText)
+            self:SizeToContents()
         end
-        self:SizeToContents()
     end
 end
 
