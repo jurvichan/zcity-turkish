@@ -4,7 +4,7 @@ local function LT(key, en, ...)
 	return en
 end
 
-﻿AddCSLuaFile()
+AddCSLuaFile()
 --
 function SWEP:Initialize_Reload()
 	self.LastReload = 0

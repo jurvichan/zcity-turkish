@@ -65,38 +65,37 @@ local function createButton(frame, ach, text, func)
     return button
 end
 
+local upperTR = {["i"] = "İ", ["ı"] = "I", ["ç"] = "Ç", ["ğ"] = "Ğ", ["ö"] = "Ö", ["ş"] = "Ş", ["ü"] = "Ü"}
+
 local function createButton_2(frame, ach, text, func, y)
     local button = vgui.Create("DButton", frame)
-
     ach.img = isstring(ach.img) and Material(ach.img) or ach.img
-    
-    local localach = hg.achievements.GetLocalAchievements()
-    local desc = markup.Parse("<font=HomigradFontMedium>"..ach.description.."<font>", 500 )
-    
+
+    -- Progress changes when the server refreshes the list and rebuilds the buttons.
+    local progress = hg.achievements.GetLocalAchievements() or {}
+    local value = progress[ach.key] and progress[ach.key].value or ach.start_value
+    local base = hg.L(text)
+    if ach.showpercent then base = base .. " | " .. (value / ach.needed_value * 100) .. "%" end
+    local upper = string.upper(base)
+    if hg.Lang.Get() == "tr" then
+        local mapped = base:gsub(utf8.charpattern, upperTR)
+        upper = string.upper(mapped)
+    end
+    local length = utf8.len(base)
+    local result, lastCount = base, 0
+
     function button:Paint(w,h)
         PaintButton(self,w,h)
-        local view = render.GetViewSetup(true)
-        local pos,ang = view.origin,view.angles
-        ang:RotateAroundAxis( ang:Up(), -90 )
-        ang:RotateAroundAxis( ang:Forward(), 90 )
-                
-        local val = localach[ach.key] and localach[ach.key].value or ach.start_value
-        local amt = ScreenScale(1)
-
-        surface.SetFont("HomigradFont") 
-        
+        surface.SetFont("HomigradFont")
         self.HoverLerp = LerpFT(0.2, self.HoverLerp or 0, curent_panel_ach == ach and 1 or 0)
-        
-        local base = (curent_panel_ach == ach and string.upper(ach.name) or ach.name)..(ach.showpercent and " | " or "")..(ach.showpercent and (val / ach.needed_value * 100).."%" or "")
-        
-        local result = ""
-        for i = 1, #base do
-            result = result .. (i <= math.ceil(#base * self.HoverLerp) and string.upper(base:sub(i,i)) or base:sub(i,i))
+        local count = curent_panel_ach == ach and length or math.ceil(length * self.HoverLerp)
+        if count ~= lastCount then
+            result = utf8.sub(upper, 1, count) .. utf8.sub(base, count + 1)
+            lastCount = count
         end
-        
-        local wt,ht = surface.GetTextSize(result)
+        local _, ht = surface.GetTextSize(result)
         surface.SetTextColor(255,255,255)
-        surface.SetTextPos(3, (ht / 2))
+        surface.SetTextPos(3, ht / 2)
         surface.DrawText(result)
     end
 
@@ -197,13 +196,7 @@ function hg.DrawAchievmentsMenu(ParentPanel)
         end
 
     end
-    local y = 0
-    for i,ach in pairs(hg.achievements.achievements_data.created_achevements) do
-        local bbb = createButton_2(scroll, ach, ach.name, function() end,y)
-        y = bbb:GetTall() + y + 3
-        scroll:AddItem(bbb)
-        curent_panel_ach = ach
-    end
+    frame:UpdateValues()
     local frame2 = vgui.Create('DPanel', ParentPanel)
     frame2:SetSize(ParentPanel:GetWide()/2, ScreenScale(22)*8.25+ScreenScale(2.5))
     frame2:Center()
@@ -225,23 +218,18 @@ function hg.DrawAchievmentsMenu(ParentPanel)
             surface.DrawTexturedRect(w/2-w/10,h/2-w/5,w/5,w/5)
             
             surface.SetFont("ZCity_Small")
-            local name = curent_panel_ach.name
-            local res = ""
-            for i=1,#name do
-                res=res..(i<=math.ceil(#name*self.HoverLerp)and name:sub(i,i)or "")
-            end
+            local name = hg.L(curent_panel_ach.name)
+            local res = utf8.sub(name, 1, math.ceil(utf8.len(name) * self.HoverLerp))
             local wt,ht=surface.GetTextSize(res)
             surface.SetTextColor(255,255,255)
             surface.SetTextPos(w/2-wt/2,h-h/6)
             surface.DrawText(res)
             
             surface.SetFont("ZCity_Tiny")
-            local desc = curent_panel_ach.description
-            local res2 = ""
-            for i=1,#desc do
-                res2=res2..(i<=math.ceil(#desc*self.HoverLerp)and desc:sub(i,i)or "")
-            end
-            local lines=string.Explode("\n",res2:gsub("\\n","\n"))
+            local desc = hg.L(curent_panel_ach.description)
+            local res2 = utf8.sub(desc, 1, math.ceil(utf8.len(desc) * self.HoverLerp))
+            local revealed = res2:gsub("\\n", "\n")
+            local lines = string.Explode("\n", revealed)
             surface.SetTextColor(170,170,170)
             local lnh=ht/2
             for i,line in ipairs(lines) do
@@ -289,12 +277,13 @@ hook.Add("HUDPaint","hg_NewAchievement", function()
     for i = 1, #AchTable do
         local ach = AchTable[i]
         if not ach then continue end
-        local txt = "Achievement! "..ach.name
+        surface.SetFont("HomigradFontMedium")
+        local txt = hg.L("player-ui.achievement_unlocked", hg.L(ach.name))
         ach.img = isstring(ach.img) and Material(ach.img) or ach.img
         local wt, _ = surface.GetTextSize(txt)
 
         ach.Lerp = Lerp( frametime, ach.Lerp or 0, math.min( ach.time - CurTime(), 1 ) * i )
-        WSize, HSize = (ScrW() * 0.1) + (wt), ScrH() * 0.05
+        local WSize, HSize = (ScrW() * 0.1) + (wt), ScrH() * 0.05
         local HPos = ScrH() - ( HSize * ach.Lerp )
         draw.RoundedBox( 0, 2, HPos + 2, WSize - 4, HSize - 4, ach_clr2 )
 		
@@ -305,7 +294,6 @@ hook.Add("HUDPaint","hg_NewAchievement", function()
 		surface.SetDrawColor( 150, 0, 0, 255)
 		surface.DrawOutlinedRect( 0, HPos, WSize, HSize, 2.5 )
 
-        surface.SetFont("HomigradFontMedium")
         surface.SetTextColor(255,255,255)
         surface.SetTextPos(HSize*1.25,(HPos + ( HSize/2 ) - ( HSize/4 )) )
         surface.DrawText(txt)

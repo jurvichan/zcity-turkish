@@ -161,6 +161,7 @@ end
 util.AddNetworkString("req_ach")
 
 net.Receive("req_ach", function(len, ply)
+    if len ~= 0 or not IsValid(ply) or not ply:IsPlayer() then return end
     if (ply.ach_cooldown or 0) > CurTime() then return end
     ply.ach_cooldown = CurTime() + 2
     net.Start("req_ach")
@@ -171,21 +172,21 @@ end)
 
 //if !hg.init_ach then
     -- braindeath
-    hg.achievements.CreateAchievementType("brain",1,0,"Die from hypoxia.","I will definitely survive...", nil, false)
+    hg.achievements.CreateAchievementType("brain",1,0,"player-ui.achievement_brain_desc","player-ui.achievement_brain_name", nil, false)
     -- death from drugs
-    hg.achievements.CreateAchievementType("drugs",1,0,"Die from opioids overdose.","Overstimulated", nil, false)
+    hg.achievements.CreateAchievementType("drugs",1,0,"player-ui.achievement_drugs_desc","player-ui.achievement_drugs_name", nil, false)
     -- TERMINATOR
-    hg.achievements.CreateAchievementType("illbeback",3,0,"Get shot in the head and get up alive.","I'll be back", nil, true)
+    hg.achievements.CreateAchievementType("illbeback",3,0,"player-ui.achievement_illbeback_desc","player-ui.achievement_illbeback_name", nil, true)
     -- kill everyone
-    hg.achievements.CreateAchievementType("killemall",1,0,"Kill everyone being a traitor and win the round\nplayers on the server should be more than 9.","Kill Em All", nil, false)
+    hg.achievements.CreateAchievementType("killemall",1,0,"player-ui.achievement_killemall_desc","player-ui.achievement_killemall_name", nil, false)
     -- russian roulette
-    hg.achievements.CreateAchievementType("deadlygambling",10,0,"Survive 10 games of Russian roulette in one life.","Deadly Gambling", nil, true)
+    hg.achievements.CreateAchievementType("deadlygambling",10,0,"player-ui.achievement_deadlygambling_desc","player-ui.achievement_deadlygambling_name", nil, true)
     -- lobotomized kill
-    hg.achievements.CreateAchievementType("lobotomygaming",1,0,"Kill the traitor while having brain damage","Hydrogen bomb vs Lobotomized patient", nil, false)
+    hg.achievements.CreateAchievementType("lobotomygaming",1,0,"player-ui.achievement_lobotomygaming_desc","player-ui.achievement_lobotomygaming_name", nil, false)
     -- hot potato
-    hg.achievements.CreateAchievementType("hotpotato",1,0,"Kill the traitor using his own grenade","Hot Potato", nil, false)
+    hg.achievements.CreateAchievementType("hotpotato",1,0,"player-ui.achievement_hotpotato_desc","player-ui.achievement_hotpotato_name", nil, false)
     -- please calm down
-    hg.achievements.CreateAchievementType("bking", 1, 0, "Something terrible happened on that plane...", "Sir please calm down", nil, false)
+    hg.achievements.CreateAchievementType("bking", 1, 0, "player-ui.achievement_bking_desc", "player-ui.achievement_bking_name", nil, false)
 
     //hg.init_ach = true
 //end

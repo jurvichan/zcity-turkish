@@ -30,13 +30,13 @@ end
 local sw, sh = CLIENT and ScrW() or nil, CLIENT and ScrH() or nil
 
 local oneofus = {
-	"One of us! One of us!",
-	"A new one!",
-	"We are unstoppable!",
-	"A new meaning to life itself!",
-	"Assimilation complete!",
-	"Turning into tigers, turning into wolves...",
-	"A new purpose in life!"
+	"player-ui.assimilation_1",
+	"player-ui.assimilation_2",
+	"player-ui.assimilation_3",
+	"player-ui.assimilation_4",
+	"player-ui.assimilation_5",
+	"player-ui.assimilation_6",
+	"player-ui.assimilation_7"
 }
 
 local function Randomize(self)
@@ -183,7 +183,7 @@ function CLASS.On(self, data)
 		for _, v in player.Iterator() do
 			if math.random(1, 3) == 1 then
 				if v:Alive() and v.PlayerClassName == "furry" and self:GetPos():Distance(v:GetPos()) < 256 and v != self then
-					v:Notify(table.Random(oneofus))
+					v:Notify(hg.LPhrase(table.Random(oneofus)))
 				end
 			end
 		end
@@ -323,29 +323,25 @@ function CLASS.HUDPaint(self)
 
 	assimilation = Lerp(1, assimilation, lply:GetLocalVar("assimilation", 0))
 
-	alpha = LerpFT(0.1, alpha, IsValid(carryent) and carryent.organism and carryent.organism.alive and carryent.organism.owner.PlayerClassName != "furry" and hg.KeyDown(lply, IN_ATTACK) and 255 or 0)
+	alpha = LerpFT(0.1, alpha, IsValid(carryent) and carryent.organism and carryent.organism.alive and IsValid(carryent.organism.owner) and carryent.organism.owner.PlayerClassName != "furry" and hg.KeyDown(lply, IN_ATTACK) and 255 or 0)
 	-- render.PushFilterMag(TEXFILTER.ANISOTROPIC)
 	-- render.PushFilterMin(TEXFILTER.ANISOTROPIC)
 
 	surface.SetFont("ZB_ProotOSAssimilation")
 	surface.SetTextColor(50, 50, 50, alpha)
-	local txt = "Assimilating..."
+	local txt = hg.L("player-ui.assimilating")
 	local w, h = surface.GetTextSize(txt)
 	surface.SetTextPos(sw * 0.5 - w * 0.5, sh * 0.75 - h - ScreenScale(5))
 	surface.DrawText(txt)
 
 	surface.SetFont("ZB_ProotOSAssimilation")
 	surface.SetTextColor(50, 50, 50, alpha)
-	local txt = "Assimilating..."
-	local w, h = surface.GetTextSize(txt)
 	surface.SetTextPos(sw * 0.5 - w * 0.5 + 2, sh * 0.75 - h - ScreenScale(5) + 2)
 	surface.DrawText(txt)
 
 	render.SetScissorRect(0, sh * 0.75 - (assimilation * ScreenScale(20)), sw, sh, true)
 		surface.SetFont("ZB_ProotOSAssimilation")
 		surface.SetTextColor(164, 171, 2350, alpha)
-		local txt = "Assimilating..."
-		local w, h = surface.GetTextSize(txt)
 		surface.SetTextPos(sw * 0.5 - w * 0.5, sh * 0.75 - h - ScreenScale(5))
 		surface.DrawText(txt)
 

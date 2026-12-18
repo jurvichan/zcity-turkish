@@ -15,6 +15,7 @@ function CLASS.On(self)
     self:SetModel(models[math.random(#models)])
     self:SetSubMaterial()
     timer.Simple(0,function()
+        if not IsValid(self) or self:GetPlayerClass() ~= CLASS then return end
         self:SetBodyGroups("00000000000")
     end)
     local Appearance = self.CurAppearance or hg.Appearance.GetRandomAppearance()
