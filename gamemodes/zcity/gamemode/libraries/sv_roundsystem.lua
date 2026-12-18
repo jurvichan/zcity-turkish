@@ -1,3 +1,8 @@
+local function GL(key, fallback, ...)
+	if hg and hg.L then return hg.L(key, ...) end
+	return select("#", ...) > 0 and string.format(fallback, ...) or fallback
+end
+
 local player_GetAll = player.GetAll
 zb.modes = zb.modes or {}
 
@@ -126,7 +131,7 @@ function zb:ShouldRoundEnd()
 		local boringround = ((zb.ROUND_START or CurTime()) + time) < CurTime()
 
 		if boringround and CurrentRound().BoringRoundFunction then
-			PrintMessage(HUD_PRINTTALK, "Stopping round because it was TOO boring.")
+			PrintMessage(HUD_PRINTTALK, GL("gm-core.boring_round", "Stopping round because it was TOO boring."))
 
 			CurrentRound():BoringRoundFunction()
 		end
@@ -270,10 +275,10 @@ end)
 
 COMMANDS.bigmap = {
 	function(ply, args)
-		if not ply:IsAdmin() then ply:ChatPrint("You don't have access") return end
+		if not ply:IsAdmin() then ply:ChatPrint(GL("gm-core.no_access", "You don't have access")) return end
 		if not tonumber(args[1]) then return end
 		ZBATTLE_BIGMAP = tonumber(args[1])
-		ply:ChatPrint("Distance for big map: " .. ZBATTLE_BIGMAP)
+		ply:ChatPrint(GL("gm-core.bigmap_dist", "Distance for big map: %s", ZBATTLE_BIGMAP))
 		zb.RerollChances()
 
 		file.CreateDir("zbattle")
@@ -284,7 +289,7 @@ COMMANDS.bigmap = {
 
 		file.Write("zbattle/mapsizes.json", util.TableToJSON(tbl))
 
-		ply:ChatPrint("Saved into a file")
+		ply:ChatPrint(GL("gm-core.bigmap_saved", "Saved into a file"))
 	end,
 	0
 }
@@ -663,7 +668,7 @@ net.Receive("AdminSetGameMode", function(len, ply)
 
 	if command == "setmode" then
 		NextRound(modeKey)
-		ply:ChatPrint("Game mode set to: " .. modeKey)
+		ply:ChatPrint(GL("gm-core.mode_set", "Game mode set to: %s", modeKey))
 
 		if addToQueue then
 			table.insert(zb.QueuedModes, modeKey)
@@ -676,13 +681,13 @@ net.Receive("AdminSetGameMode", function(len, ply)
 		forcemode = modeKey
 
 		if modeKey == "random" then
-			ply:ChatPrint("Force mode disabled")
+			ply:ChatPrint(GL("gm-core.force_disabled", "Force mode disabled"))
 			net.Start("ZB_NotifyRoundListChange")
 				net.WriteString(ply:Nick())
 			net.Send(zb.GetAllAdmins())
 		else
 			NextRound(forcemode)
-			ply:ChatPrint("Force mode set to: " .. modeKey)
+			ply:ChatPrint(GL("gm-core.force_set", "Force mode set to: %s", modeKey))
 		end
 
 		zb.SyncForceModeToAdmins()
@@ -699,7 +704,7 @@ end)
 net.Receive("AdminEndRound", function(len, ply)
 	if not ply:IsAdmin() then return end
 
-	ply:ChatPrint("Round ended!")
+	ply:ChatPrint(GL("gm-core.round_ended", "Round ended!"))
 	zb:EndRound()
 end)
 
@@ -718,7 +723,7 @@ net.Receive("AdminSetGameQueue", function(len, ply)
 	zb.QueuedModes = modeQueue
 
 	if #modeQueue == 0 then
-		ply:ChatPrint("Game mode queue has been cleared")
+		ply:ChatPrint(GL("gm-core.queue_cleared", "Game mode queue has been cleared"))
 		zb.NotifyQueueModified(ply, "cleared")
 
 
@@ -727,7 +732,7 @@ net.Receive("AdminSetGameQueue", function(len, ply)
 			net.Send(zb.GetAllAdmins())
 		end)
 	else
-		ply:ChatPrint("Game mode queue set with " .. #modeQueue .. " modes")
+		ply:ChatPrint(GL("gm-core.queue_set", "Game mode queue set with %s modes", #modeQueue))
 		zb.NotifyQueueModified(ply, "updated")
 	end
 
@@ -778,7 +783,7 @@ end
 
 COMMANDS.setmode = {
 	function(ply, args)
-		if not ply:IsAdmin() then ply:ChatPrint("You don't have access") return end
+		if not ply:IsAdmin() then ply:ChatPrint(GL("gm-core.no_access", "You don't have access")) return end
 		if not args[1] or (not zb:GetMode(args[1]) and args[1]~="random") then return end
 		ply:ChatPrint(args[1])
 		NextRound(args[1])
@@ -788,7 +793,7 @@ COMMANDS.setmode = {
 
 COMMANDS.setforcemode = {
 	function(ply, args)
-		if not ply:IsAdmin() then ply:ChatPrint("You don't have access") return end
+		if not ply:IsAdmin() then ply:ChatPrint(GL("gm-core.no_access", "You don't have access")) return end
 		if not args[1] or (not zb:GetMode(args[1]) and args[1]~="random") then return end
 		ply:ChatPrint(args[1])
 		forcemode = args[1]
@@ -801,7 +806,7 @@ COMMANDS.setforcemode = {
 COMMANDS.endround = {
 	function(ply, args)
 		if not ply:IsAdmin() then
-			ply:ChatPrint("You don't have access")
+			ply:ChatPrint(GL("gm-core.no_access", "You don't have access"))
 			return
 		end
 	 	zb:EndRound()
@@ -839,13 +844,13 @@ if SERVER then
 		local addToQueue = net.ReadBool() or false
 
 		if !(ply:IsSuperAdmin() or ply:IsAdmin()) and not zb.modes[modeKey]:CanLaunch() then
-			ply:ChatPrint("This mode can't launch (No points or Is blocked): " .. modeKey)
+			ply:ChatPrint(GL("gm-core.mode_cant_launch", "This mode can't launch (No points or Is blocked): %s", modeKey))
 			return
 		end
 
 		if command == "setmode" then
 			NextRound(modeKey)
-			ply:ChatPrint("Game mode set to: " .. modeKey)
+			ply:ChatPrint(GL("gm-core.mode_set", "Game mode set to: %s", modeKey))
 
 			if addToQueue then
 				table.insert(zb.QueuedModes, modeKey)
@@ -858,10 +863,10 @@ if SERVER then
 			forcemode = modeKey
 
 			if modeKey == "random" then
-				ply:ChatPrint("Force mode disabled")
+				ply:ChatPrint(GL("gm-core.force_disabled", "Force mode disabled"))
 			else
 				NextRound(forcemode)
-				ply:ChatPrint("Force mode set to: " .. modeKey)
+				ply:ChatPrint(GL("gm-core.force_set", "Force mode set to: %s", modeKey))
 			end
 
 			zb.SyncForceModeToAdmins()
@@ -890,7 +895,7 @@ if SERVER then
 		zb.QueuedModes = modeQueue
 
 		if #modeQueue == 0 then
-			ply:ChatPrint("Game mode queue has been cleared")
+			ply:ChatPrint(GL("gm-core.queue_cleared", "Game mode queue has been cleared"))
 			zb.NotifyQueueModified(ply, "cleared")
 
 
@@ -899,7 +904,7 @@ if SERVER then
 				net.Send(zb.GetAllAdmins())
 			end)
 		else
-			ply:ChatPrint("Game mode queue set with " .. #modeQueue .. " modes")
+			ply:ChatPrint(GL("gm-core.queue_set", "Game mode queue set with %s modes", #modeQueue))
 			zb.NotifyQueueModified(ply, "updated")
 		end
 

@@ -1,3 +1,8 @@
+local function GL(key, fallback, ...)
+	if hg and hg.L then return hg.L(key, ...) end
+	return select("#", ...) > 0 and string.format(fallback, ...) or fallback
+end
+
 --
 local AfkToSpectTime = 300
 
@@ -43,12 +48,12 @@ timer.Create("ZB_AntiAfkThink",10,0,function()
         if ply.afkTime > AfkToSpectTime and ply:Team() ~= TEAM_SPECTATOR and ply:Alive() then
             if ply:Alive() then ply:Kill() end 
             ply:SetTeam(TEAM_SPECTATOR)
-            PrintMessage(HUD_PRINTTALK, ply:Name().." joined the spectators, because he was AFK.")
+            PrintMessage(HUD_PRINTTALK, GL("gm-core.afk_spec", "%s joined the spectators, because he was AFK.", ply:Name()))
         end
         if ply:Team() == TEAM_SPECTATOR and not ply:IsAdmin() then
           ply.afkTime = ply.afkTime + 10
         end
-        if ply.afkTime > AfkToSpectTime * 2 then ply:Kick("Afk") end
+        if ply.afkTime > AfkToSpectTime * 2 then ply:Kick(GL("gm-core.afk_kick", "AFK")) end
         
     end
 end)

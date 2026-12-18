@@ -1,3 +1,8 @@
+local function GL(key, fallback, ...)
+	if hg and hg.L then return hg.L(key, ...) end
+	return select("#", ...) > 0 and string.format(fallback, ...) or fallback
+end
+
 --;; ===================================
 --;; RTV Modded RTVded :troll:
 --;; ===================================
@@ -451,7 +456,7 @@ end
 
 
 COMMANDS.forcertv = {function(ply, args)
-	if not ply:IsAdmin() then ply:ChatPrint("You don't have access") return end
+	if not ply:IsAdmin() then ply:ChatPrint(GL("gm-core.no_access", "You don't have access")) return end
 		zb.StartRTV(20)
 	end,
 	0
@@ -478,7 +483,7 @@ function zb.CheckRTVVotes(needPrint)
     if votes >= votesNeeded then
         if needPrint then
             for _, v in player.Iterator() do
-                v:ChatPrint("Enough votes to change the map. RTV will be on next round.")
+                v:ChatPrint(GL("gm-core.rtv_enough", "Enough votes to change the map. RTV will be on next round."))
             end
         end
         
@@ -498,7 +503,7 @@ local function rtv(ply, args)
     
     if rtvVotes[steamID] then
         rtvVotes[steamID] = nil
-        ply:ChatPrint("You canceled your vote for map change.")
+        ply:ChatPrint(GL("gm-core.rtv_canceled", "You canceled your vote for map change."))
         
         local votesNeeded = math.ceil(#player.GetAll() / 2)
         local votes = table.Count(rtvVotes)

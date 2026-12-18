@@ -1,3 +1,8 @@
+local function GL(key, fallback, ...)
+	if hg and hg.L then return hg.L(key, ...) end
+	return select("#", ...) > 0 and string.format(fallback, ...) or fallback
+end
+
 -- СДЕЛАЙТЕ СИНХРУ С СКУЭЛЬ УЖЕ // ЛАДНО Я САМ СДЕЛАЮ
 zb = zb or {}
 
@@ -59,7 +64,7 @@ hook.Add( "PlayerInitialSpawn","ZB_GuiltSQL", function( ply )
 
                     timer.Simple(0, function()
                         ply:Ban(5, false)
-                        ply:Kick("Your karma is too low: " .. math.Round( karma, 0 ) .. ". Try again in 5 minutes." )
+                        ply:Kick(GL("gm-core.guilt_kick", "Your karma is too low: %s. Try again in 5 minutes.", math.Round( karma, 0 )))
                     end)
                 end
 			else
@@ -233,7 +238,7 @@ hook.Add("HomigradDamage", "GuiltReg", function(ply, dmgInfo, hitgroup, ent, har
 		-- 	Attacker:Ban(30, true)
 		-- end
 
-        PrintMessage(HUD_PRINTTALK, "Player "..Attacker:Name().." has been banned for 30 minutes for RDMing in a team based gamemode.")
+        PrintMessage(HUD_PRINTTALK, GL("gm-core.guilt_rdm_ban", "Player %s has been banned for 30 minutes for RDMing in a team based gamemode.", Attacker:Name()))
     end
 
     Attacker:SetNetVar("Karma", Attacker.Karma)
@@ -262,7 +267,7 @@ hook.Add("HomigradDamage", "GuiltReg", function(ply, dmgInfo, hitgroup, ent, har
 			-- 	Attacker:Ban(60, true)
 			-- end
             
-            PrintMessage(HUD_PRINTTALK, "Player "..name.." has been banned for "..time.." minutes for having too low karma.")
+            PrintMessage(HUD_PRINTTALK, GL("gm-core.guilt_karma_ban", "Player %s has been banned for %s minutes for having too low karma.", name, time))
         end)
     end
 end)
@@ -339,7 +344,7 @@ hook.Add("Org Think", "Its_Karma_Bro",function(owner, org, timeValue)
             ply:Notify(seizuremsgs[math.random(#seizuremsgs)], 16, "seizure", 1, function()
                 if !IsValid(ply) then return end
                 
-                ply:ChatPrint("You are experiencing an epileptic seizure.")
+                ply:ChatPrint(GL("gm-core.guilt_seizure", "You are experiencing an epileptic seizure."))
             end)
 
             org.start_shaking = org.start_shaking or (CurTime() + time)
@@ -446,7 +451,7 @@ end)
 
 hook.Add("Player Spawn", "GuiltKnown",function(ply)
     if ply.Karma then
-        ply:ChatPrint("Your current karma is "..tostring(math.Round(ply.Karma)).."")
+        ply:ChatPrint(GL("gm-core.guilt_karma_now", "Your current karma is %s", tostring(math.Round(ply.Karma))))
     end
 end)
 

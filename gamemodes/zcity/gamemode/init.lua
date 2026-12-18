@@ -1,3 +1,8 @@
+local function GL(key, fallback, ...)
+	if hg and hg.L then return hg.L(key, ...) end
+	return select("#", ...) > 0 and string.format(fallback, ...) or fallback
+end
+
 zb = zb or {}
 hg = hg or {}
 zb.ROUND_STATE = zb.ROUND_STATE or 0
@@ -408,9 +413,9 @@ net.Receive("ZB_SpecMode",function(len,ply)
 
 	local enable = !hook.Run("ZB_JoinSpectators", ply)
 
-	if enable and bool and ply:Team() != TEAM_SPECTATOR then if ply:Alive() then ply:Kill() end ply:SetTeam(TEAM_SPECTATOR) PrintMessage(HUD_PRINTTALK,ply:Name().." joined the spectators.") 
+	if enable and bool and ply:Team() != TEAM_SPECTATOR then if ply:Alive() then ply:Kill() end ply:SetTeam(TEAM_SPECTATOR) PrintMessage(HUD_PRINTTALK,GL("gm-core.spec_joined_spec", "%s joined the spectators.", ply:Name())) 
 	elseif ply:Team() != 1 then
-		ply:SetTeam(1) PrintMessage(HUD_PRINTTALK,ply:Name().." joined the players.")  
+		ply:SetTeam(1) PrintMessage(HUD_PRINTTALK,GL("gm-core.spec_joined_players", "%s joined the players.", ply:Name()))  
 	end
 end)
 
