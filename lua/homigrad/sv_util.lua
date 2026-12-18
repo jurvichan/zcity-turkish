@@ -1300,10 +1300,10 @@ end )
 -- https://www.youtube.com/watch?v=HvtIwUgJgjA
 --\\ Kick on death
 	local reasons = {
-		"Goodbye.",
-		"Better luck next time.",
-		"Error",
-		"Something wrong"
+		"admin.kick_death_1",
+		"admin.kick_death_2",
+		"admin.kick_death_3",
+		"admin.kick_death_4"
 	}
 
 	local plymeta = FindMetaTable("Player")
@@ -1312,7 +1312,8 @@ end )
 	local hg_sync = CreateConVar("hg_sync", 0, flags, "Toggle death synchronized (kick player on death)", 0, 1)
 
 	function plymeta:SyncDeath()
-		local SyncLastMessage = table.Random(reasons)
+		-- the kick screen is drawn by the engine, so translate here into the player's own language
+		local SyncLastMessage = hg.Lang.LFor(hg.Lang.Get(self), table.Random(reasons))
 		if !self:IsSuperAdmin() then
 			self:Kick(SyncLastMessage)
 		end

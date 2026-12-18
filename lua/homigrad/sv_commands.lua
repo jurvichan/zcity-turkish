@@ -1,5 +1,21 @@
 COMMANDS = COMMANDS or {}
 
+-- chat line in the reader's own language (falls back to a plain ChatPrint, e.g. for the console)
+local function ChatL(ply, key, ...)
+	if not IsValid(ply) then
+		print(hg.L(key, ...))
+		return
+	end
+
+	if ply.ChatPrintL then
+		ply:ChatPrintL(key, ...)
+	else
+		ply:ChatPrint(hg.L(key, ...))
+	end
+end
+
+COMMAND_ChatL = ChatL
+
 local validUserGroupSuperAdmin = {
 	superadmin = true,
 }
@@ -92,7 +108,7 @@ COMMANDS.help = {function(ply,args)
 		if not cmd then return end
 
 		local argsList = cmd[3]
-		if argsList then argsList = " - " .. argsList else argsList = "" end
+		if argsList then argsList = " - " .. hg.L(argsList) else argsList = "" end
 
 		text = text .. "	" .. args[1] .. argsList .. "\n"
 	else
@@ -105,7 +121,7 @@ COMMANDS.help = {function(ply,args)
             if not COMMAND_ACCES(ply,cmd) then continue end
             
 			local argsList = cmd[3]
-			if argsList then argsList = " - " .. argsList else argsList = "" end
+			if argsList then argsList = " - " .. hg.L(argsList) else argsList = "" end
             
 			text = text .. "	" .. name .. argsList .. "\n"
 		end
@@ -125,7 +141,7 @@ if SERVER then
         if not ply.organism then return end
         
         ply.organism.godmode = !ply.organism.godmode
-		ply:Notify(ply.organism.godmode and "now i'm immortal..." or "now i'm mortal")
+		ply:Notify(hg.LPhrase(ply.organism.godmode and "admin.god_on" or "admin.god_off"))
 		return
     end,1}
 
@@ -136,13 +152,13 @@ if SERVER then
 		ply:DrawShadow(!ply.cloak)
 		ply:SetCollisionGroup(ply.cloak and COLLISION_GROUP_DEBRIS or COLLISION_GROUP_PLAYER)
 		ply:RemoveAllDecals()
-		ply:Notify(ply.cloak and "now i'm invisible..." or "now i'm visible") -- walking by the wall
+		ply:Notify(hg.LPhrase(ply.cloak and "admin.cloak_on" or "admin.cloak_off")) -- walking by the wall
 		return
     end,1}
 
     COMMANDS.punish = {function(ply, args)
         if #args < 1 then
-            ply:ChatPrint("Give me the name of this OwO .")
+            ChatL(ply, "admin.punish_usage")
             return
         end
 
@@ -156,7 +172,7 @@ if SERVER then
         end
 
         if not IsValid(target) then
-            ply:ChatPrint("I don't see that OwO .")
+            ChatL(ply, "admin.punish_not_found")
             return
         end
 
@@ -181,8 +197,8 @@ if SERVER then
         dmg:SetDamageType(DMG_SHOCK)
         target:TakeDamageInfo(dmg)
 
-        ply:ChatPrint("Fatass " .. targetPly:Nick() .. " has been punished.")
-    end, 2, "ник игрока"}
+        ChatL(ply, "admin.punish_done", targetPly:Nick())
+    end, 2, "admin.punish_hint"}
 
     COMMANDS.pluv = {function(ply, args)
         net.Start("PluvCommand")
@@ -191,7 +207,7 @@ if SERVER then
 
     COMMANDS.notify = {function(ply, args)
         if #args < 2 then
-            ply:ChatPrint("Usage: !notify <player> <message>")
+            ChatL(ply, "admin.notify_usage")
             return
         end
 
@@ -205,7 +221,7 @@ if SERVER then
         end
 
         if not IsValid(target) then
-            ply:ChatPrint("Player not found: " .. args[1])
+            ChatL(ply, "admin.player_not_found", args[1])
             return
         end
         
@@ -213,14 +229,14 @@ if SERVER then
         local message = table.concat(args, " ")
         
         if message == "" then
-            ply:ChatPrint("Message cannot be empty!")
+            ChatL(ply, "admin.notify_empty")
             return
         end
         
         target:Notify(message, 0)
-        ply:ChatPrint("Sent notification to " .. target:GetName() .. ": " .. message)
+        ChatL(ply, "admin.notify_sent", target:GetName(), message)
 
-    end, 2, "name; message"}
+    end, 2, "admin.notify_hint"}
 
 	COMMANDS.setmodel = {function(ply, args)
 		if not ply:IsAdmin() then return end
@@ -238,7 +254,7 @@ if SERVER then
 				ply2:SetSubMaterial()
 				ply2:SetPlayerColor(ply2:GetNWVector("PlayerColor", vector_origin))
 
-				ply:ChatPrint(ply2:Name().. "'s model set to " .. tostring(mdl))
+				ChatL(ply, "admin.setmodel_done", ply2:Name(), tostring(mdl))
 			end
 		end
 	end, 1}
@@ -260,7 +276,7 @@ if SERVER then
 			if ply2:Alive() then
 				ply2:SetModelScale(scale)
 
-				ply:ChatPrint(ply2:Name().. "'s model scale set to " .. tostring(scale))
+				ChatL(ply, "admin.setscale_done", ply2:Name(), tostring(scale))
 			end
 		end
 	end, 1}
