@@ -288,6 +288,16 @@ local sv_showimpacts = CreateConVar("gs_weapons_showimpacts", "0", bit.bor(FCVAR
 local sv_showpenetration = CreateConVar("gs_weapons_showpenetration", "0", bit.bor(FCVAR_REPLICATED, FCVAR_ARCHIVE), "Shows penetration trace (if applicable) when the weapon fires")
 local sv_showplayerhitboxes = CreateConVar("gs_weapons_showplayerhitboxes", "0", bit.bor(FCVAR_REPLICATED, FCVAR_ARCHIVE), "Show lag compensated hitboxes for the specified player index whenever a player fires.")
 
+-- Penetration traces used to pass ents.GetAll() as a filter table (one full entity enumeration per penetrating bullet).
+-- A filter function gives the same result without enumerating: every valid entity is ignored (as if it were in that table),
+-- while the world and handles without a Lua entity (static props) are still hit, exactly as they were with the table.
+-- Set to 0 to go back to the old ents.GetAll() table.
+local hg_bullet_pen_fastfilter = CreateConVar("hg_bullet_pen_fastfilter", "1", bit.bor(FCVAR_REPLICATED, FCVAR_ARCHIVE), "Use a filter function instead of ents.GetAll() for bullet penetration traces (0 = legacy)")
+
+local function PenFilterWorldOnly(pEnt)
+	return not IsValid(pEnt)
+end
+
 local nWhizTracer = bit.bor(0x0002, 0x0001)
 local iTracerCount = 0 -- Instance global to interact with FireBullets functions
 
@@ -1157,7 +1167,9 @@ function PLAYER:FireCSSBullets(tInfo)
 				break // no, stop
 			end
 			
-			if (tEnts == nil) then
+			local bFastFilter = hg_bullet_pen_fastfilter:GetBool()
+			
+			if (not bFastFilter and tEnts == nil) then
 				tEnts = ents.GetAll()
 				iEntsLen = #tEnts
 			end
@@ -1168,7 +1180,7 @@ function PLAYER:FireCSSBullets(tInfo)
 				local tr = tr
 				local tTrace = {
 					mask = iMask,
-					filter = tEnts,
+					filter = bFastFilter and PenFilterWorldOnly or tEnts,
 					output = tr
 				}
 				
@@ -1194,6 +1206,18 @@ function PLAYER:FireCSSBullets(tInfo)
 				
 				tTrace.endpos = vHitPos
 				util.TraceLine(tTrace)
+			elseif (bFastFilter) then
+				-- Trace for only the entity we hit (plus handles without a Lua entity, like the table filter did)
+				util.TraceLine({
+					start = vEnd,
+					endpos = vHitPos,
+					mask = iMask,
+					filter = function(pEnt)
+						return pEnt == pEntity or not IsValid(pEnt)
+					end,
+					ignoreworld = true,
+					output = tr
+				})
 			else
 				local bReplace = false
 				
