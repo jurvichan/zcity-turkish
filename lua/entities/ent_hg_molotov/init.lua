@@ -52,11 +52,14 @@ function ENT:OnTakeDamage(dmginfo)
 end
 
 function ENT:Think()
-	if self:GetPhysicsObject():GetVelocity():Length() < 50 or self:WaterLevel() > 0 and not self.Exploded then
+	local phys = self:GetPhysicsObject()
+	if self.Exploded or not IsValid(phys) then return end
+	if phys:GetVelocity():LengthSqr() < 50 * 50 or self:WaterLevel() > 0 then
 		local ent = ents.Create("weapon_hg_molotov_tpik")
+		if not IsValid(ent) then return end
 		ent:SetPos(self:GetPos())
 		ent:SetAngles(self:GetAngles())
-		ent:SetVelocity(self:GetPhysicsObject():GetVelocity())
+		ent:SetVelocity(phys:GetVelocity())
 		ent.init = true
 		ent:Spawn()
 		
@@ -74,7 +77,8 @@ end
 function ENT:Detonate()
 	if self.Exploded then return end
 	self.Exploded = true
-	local SelfPos, Owner = self:LocalToWorld(self:OBBCenter()), self:GetOwner() or self
+	local SelfPos = self:LocalToWorld(self:OBBCenter())
+	local velocity = self.Velocity or self:GetVelocity()
 	--local Boom = ents.Create("env_explosion")
 	--Boom:SetPos(SelfPos)
 	--Boom:SetKeyValue("imagnitude", "50")
@@ -83,16 +87,17 @@ function ENT:Detonate()
 	--Boom:Fire("explode", 0)
 	timer.Simple(.01, function()
 		if not IsValid(self) then return end
+		local attacker = IsValid(self.owner) and self.owner or self
 		for i = 0, 25 do
 			local Tr = util.QuickTrace(SelfPos + vector_up * 25,(vector_up * - 100) + VectorRand() * (i*3) , {self})
 			if Tr.Hit then
 				--util.Decal("Scorch", Tr.HitPos + Tr.HitNormal, Tr.HitPos - Tr.HitNormal)
 				--util.Decal("BeerSplash", Tr.HitPos + Tr.HitNormal, Tr.HitPos - Tr.HitNormal)
-				if Tr.Entity:IsPlayer() then Tr.Entity:Ignite() end
+				if IsValid(Tr.Entity) and Tr.Entity:IsPlayer() then Tr.Entity:Ignite() end
 				--local fire = CreateVFire(Tr.Entity, Tr.HitPos, Tr.HitNormal, 7, self)
-				CreateVFireBall(30, 12, Tr.HitPos + vector_up * 4, self.Velocity / 5 - vector_up * 10 + VectorRand() * 150,self.owner or self)
+				CreateVFireBall(30, 12, Tr.HitPos + vector_up * 4, velocity / 5 - vector_up * 10 + VectorRand() * 150,attacker)
 			else
-				CreateVFireBall(25, 7, SelfPos + vector_up * 12, self.Velocity/2+ VectorRand() * 250,self.owner or self)
+				CreateVFireBall(25, 7, SelfPos + vector_up * 12, velocity/2+ VectorRand() * 250,attacker)
 			end
 		end
 	end)
