@@ -18,7 +18,7 @@ function PANEL:Init()
 
     self.text = vgui.Create("DLabel", self)
     self.text:Dock(FILL)
-    self.text:SetText("BOMB HAS BEEN PLANTED")
+    self.text:SetText(hg.L("modes-a.planted"))
     self.text:SetFont("ZB_InterfaceMediumLarge")
     self.text:SetTextColor(color_white)
     self.text:SetContentAlignment(5)

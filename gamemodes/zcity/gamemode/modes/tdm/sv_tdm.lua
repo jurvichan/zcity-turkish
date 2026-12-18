@@ -34,6 +34,7 @@ function MODE:Intermission()
 	end
 
 	net.Start("tdm_start")
+	net.WriteString("")
 	net.Broadcast()
 end
 
@@ -185,35 +186,42 @@ util.AddNetworkString( "tdm_buyitem" )
 
 local AttachmentPrice = 50
 net.Receive("tdm_buyitem",function(len,ply)
-	if !CurrentRound().buymenu then return end
-	if ((zb.ROUND_START or 0) + 40 < CurTime()) then ply:ChatPrint("Time's up!") return end
-	local tItem = net.ReadTable()
-	if not istable(tItem) then return end
-	local category = tItem[1]
-	local index = tItem[2]
-	if not category or not index then return end
-	local buyItems = CurrentRound().BuyItems
-	if not buyItems or not buyItems[category] or not buyItems[category][index] then return end
-	local item = buyItems[category][index]
+	if not IsValid(ply) or not ply:IsPlayer() or not ply:Alive() then return end
+	if len < 24 or len > 1024 or len % 8 ~= 0 then return end
+	if (ply.nextTDMPurchase or 0) > CurTime() then return end
+	ply.nextTDMPurchase = CurTime() + 0.05
 
-	if not item then return end
+	local round = CurrentRound()
+	if not round or not round.buymenu or not round.BuyItems or not zb.ROUND_START then return end
+	if zb.ROUND_START + 40 < CurTime() then ply:ChatPrint(hg.L("modes-a.expired")) return end
 
-	if tItem[3] then
-		if not ply:HasWeapon(item.ItemClass) then ply:ChatPrint("You can't buy this attachment without a weapon.") return end
-		if ((ply:GetNWInt("TDM_Money",0) - AttachmentPrice) < 0) then ply:ChatPrint("Not enough money.") return end
+	local category = net.ReadString()
+	local index = net.ReadString()
+	local attachment = net.ReadString()
+	if len ~= (#category + #index + #attachment + 3) * 8 then return end
+	local items = round.BuyItems[category]
+	local item = items and items[index]
+	if not istable(item) then return end
+
+	if attachment ~= "" then
+		if not item.Attachments or not table.HasValue(item.Attachments, attachment) then return end
+		if not ply:HasWeapon(item.ItemClass) then ply:ChatPrint(hg.L("modes-a.need_weapon")) return end
+		if ((ply:GetNWInt("TDM_Money",0) - AttachmentPrice) < 0) then ply:ChatPrint(hg.L("modes-a.poor")) return end
 
 		local wep = ply:GetWeapon(item.ItemClass)
-		hg.AddAttachmentForce( ply,wep,tItem[3] )
+		if not IsValid(wep) then return end
+		hg.AddAttachmentForce(ply, wep, attachment)
 		ply:SetNWInt( "TDM_Money", ply:GetNWInt("TDM_Money",0) - AttachmentPrice )
 		ply:EmitSound("items/itempickup.wav")
 
 		return
 	end
 
-	if ((ply:GetNWInt("TDM_Money",0) - item.Price) < 0) then ply:ChatPrint("Not enough money.") return end
+	if ((ply:GetNWInt("TDM_Money",0) - item.Price) < 0) then ply:ChatPrint(hg.L("modes-a.poor")) return end
 	local ent = ply:Give(item.ItemClass)
 	
-	if ent.Use and IsValid(ent) then
+	if not IsValid(ent) then return end
+	if ent.Use then
 		ent:Use( ply )
 	end
 
@@ -222,11 +230,11 @@ net.Receive("tdm_buyitem",function(len,ply)
 		ent.modeValues[1] = 1
 	end
 
-	if item.Amount then
+	if IsValid(ent) and item.Amount then
 		ent.AmmoCount = item.Amount
 	end
 
-	if ent.GetPrimaryAmmoType then
+	if IsValid(ent) and ent.GetPrimaryAmmoType then
 		ply:GiveAmmo(ent:GetMaxClip1() * 1,ent:GetPrimaryAmmoType(),true)
 	end
 

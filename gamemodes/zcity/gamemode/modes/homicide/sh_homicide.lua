@@ -23,11 +23,9 @@ MODE.SubRoles = {
 	--==\\
 	--; https://youtu.be/zP7ux8WsYYI?si=S-Uw2EAehGR5WD3D
 	["traitor_default"] = {
-		Name = "Defoko",
-		Description = [[Default.
-You've prepared for a long time.
-You are equipped with various weapons, poisons and explosives, grenades and your favourite heavy duty knife and a zoraki signal pistol to help you kill.]],
-		Objective = "You're geared up with items, poisons, explosives and weapons hidden in your pockets. Murder everyone here.",
+		Name = "modes-a.default",
+		Description = "modes-a.default_desc",
+		Objective = "modes-a.murder_goal",
 		SpawnFunction = function(ply)
 			local wep = ply:Give("weapon_zoraki")
 			
@@ -55,11 +53,9 @@ You are equipped with various weapons, poisons and explosives, grenades and your
 		end,
 	},
 	["traitor_default_soe"] = {
-		Name = "Defoko",
-		Description = [[Default.
-You've prepared a long time for this moment.
-You are equipped with various weapons, poisons and explosives, grenades and your favourite heavy duty knife and silenced pistol with an additional mag to help you kill.]],
-		Objective = "You're geared up with items, poisons, explosives and weapons hidden in your pockets. Murder everyone here.",
+		Name = "modes-a.default",
+		Description = "modes-a.default_soe_desc",
+		Objective = "modes-a.murder_goal",
 		SpawnFunction = function(ply)
 			if not IsValid(ply) then return end
 			local p22 = ply:Give("weapon_p22")
@@ -88,12 +84,9 @@ You are equipped with various weapons, poisons and explosives, grenades and your
 	
 	--==\\
 	["traitor_infiltrator"] = {
-		Name = "Infiltrator",
-		Description = [[Can break people's necks from behind.
-Can completely disguise as other players if they're in ragdoll.
-Has no weapons or tools except knife, epipen and smoke grenade.
-For people who like to play chess.]],
-		Objective = "You're an expert in diversion. Be discreet and kill one by one",
+		Name = "modes-a.infiltrator",
+		Description = "modes-a.infiltrator_desc",
+		Objective = "modes-a.infiltrator_goal",
 		SpawnFunction = function(ply)
 			ply:Give("weapon_sogknife")
 			ply:Give("weapon_adrenaline")
@@ -107,12 +100,9 @@ For people who like to play chess.]],
 		end,
 	},
 	["traitor_infiltrator_soe"] = {
-		Name = "Infiltrator",
-		Description = [[Can break people's necks from behind.
-Can completely disguise as other players if they're in ragdoll.
-Has smoke grenade, walkie-talkie, knife, taser with 2 additional shooting heads and epipen.
-For people who like to play chess.]],
-		Objective = "You're an expert in diversion. Be discreet and kill one by one",
+		Name = "modes-a.infiltrator",
+		Description = "modes-a.infiltrator_soe_desc",
+		Objective = "modes-a.infiltrator_goal",
 		SpawnFunction = function(ply)
 			local taser = ply:Give("weapon_taser")
 			
@@ -137,15 +127,9 @@ For people who like to play chess.]],
 	--; СДЕЛАТЬ ЕМУ ЛУТ ДРУГИХ ИГРОКОВ ДАЖЕ ПОКА У НИХ НЕТ ПУШКИ В РУКАХ
 	--; Сделать ему вырубание по вагус нерву
 	["traitor_assasin"] = {
-		Name = "Assasin",
-		Description = [[Can quickly disarm people from any angle.
-Disarms faster from behind.
-Disarms faster from front if the victim is in ragdoll.
-Proficient in shooting from guns.
-Has additional stamina (+ 80 units compared to other traitors).
-Equipped with walkie-talkie.
-For people who like to play checkers.]],
-		Objective = "You're an expert in guns and in disarmament. Disarm gunman and use his weapon against others",
+		Name = "modes-a.assassin",
+		Description = "modes-a.assassin_desc",
+		Objective = "modes-a.assassin_goal",
 		SpawnFunction = function(ply)
 			-- ply:Give("weapon_sogknife")	
 			-- ply:Give("weapon_adrenaline")
@@ -161,15 +145,9 @@ For people who like to play checkers.]],
 		end,
 	},
 	["traitor_assasin_soe"] = {
-		Name = "Assasin",
-		Description = [[Can quickly disarm people from any angle.
-Disarms faster from behind.
-Disarms faster from front if the victim is in ragdoll.
-Proficient in shooting from guns.
-Has additional stamina (+ 80 units compared to other traitors).
-Equipped with walkie-talkie, knife, epipen and flashlight.
-For people who like to play checkers.]],
-		Objective = "You're an expert in guns and in disarmament. Disarm gunman and use his weapon against others",
+		Name = "modes-a.assassin",
+		Description = "modes-a.assassin_soe_desc",
+		Objective = "modes-a.assassin_goal",
 		SpawnFunction = function(ply)
 			ply:Give("weapon_sogknife")	
 			ply:Give("weapon_adrenaline")
@@ -189,11 +167,9 @@ For people who like to play checkers.]],
 	
 	--==\\
 	["traitor_chemist"] = {
-		Name = "Chemist",
-		Description = [[Has multiple chemical agents and epipen and knife.
-Resistant to a certain degree to all chemical agents mentioned.
-Can detect presence and potency of chemical agents in the air.]],
-		Objective = "You're a chemist who decided to use his knowledge to hurt others. Poison everything.",
+		Name = "modes-a.chemist",
+		Description = "modes-a.chemist_desc",
+		Objective = "modes-a.chemist_goal",
 		SpawnFunction = function(ply)
 			ply:Give("weapon_sogknife")
 			ply:Give("weapon_adrenaline")
@@ -235,14 +211,9 @@ Can detect presence and potency of chemical agents in the air.]],
 		-- end,
 	-- },
 	["traitor_zombie"] = {
-		Name = "Zombie",
-		Description = [[Can infect other players silently.
-Infected players can be cured by a doctor.
-If all players are cured zombie will lose.
-Instead of dying will be randomly transported to another infected player's body.
-Has no weapons or any tools.
-Despite being zombie, still bears appearance of a normal human.]],
-		Objective = "You're the zombie. Infect everyone to win. Avoid doctor.",
+		Name = "modes-a.zombie",
+		Description = "modes-a.zombie_desc",
+		Objective = "modes-a.zombie_goal",
 		SpawnFunction = function(ply)
 			-- ply:Give("weapon_sogknife")	
 			-- ply:Give("weapon_adrenaline")
@@ -266,31 +237,31 @@ MODE.ProfessionsRoundTypes = {
 
 MODE.Professions = {
 	["doctor"] = {
-		Name = "Doctor",
+		Name = "modes-a.doctor",
 		SpawnFunction = function(ply)	--; TODO MAKE IT WORK
 			--; It's a bad practice to give professions any weapons or tools
 		end,
 	},
 	["huntsman"] = {
-		Name = "Huntsman",
+		Name = "modes-a.hunter",
 		SpawnFunction = function(ply)
 			--; It's a bad practice to give professions any weapons or tools
 		end,
 	},
 	["engineer"] = {
-		Name = "Engineer",
+		Name = "modes-a.engineer",
 		SpawnFunction = function(ply)
 			--; It's a bad practice to give professions any weapons or tools
 		end,
 	},
 	["cook"] = {
-		Name = "Cook",
+		Name = "modes-a.cook",
 		SpawnFunction = function(ply)
 			--; It's a bad practice to give professions any weapons or tools
 		end,
 	},
 	["builder"] = {
-		Name = "Builder",
+		Name = "modes-a.builder",
 		SpawnFunction = function(ply)
 			--; It's a bad practice to give professions any weapons or tools
 		end,
