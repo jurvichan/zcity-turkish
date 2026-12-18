@@ -101,7 +101,7 @@ if CLIENT then
 8 - one-handed shooting
 9 - somalian shooting
 ]]) printed = true end
-		local pos = math.Round(args[1] or -1)
+		local pos = math.Round(tonumber(args[1]) or -1)
 		net.Start("change_posture")
 		net.WriteInt(pos, 8)
 		net.SendToServer()
@@ -111,6 +111,7 @@ if CLIENT then
 		local ply = net.ReadEntity()
 		local pos = net.ReadInt(8)
 		
+		if not IsValid(ply) then return end
 		ply.posture = pos
 	end)
 else
@@ -118,6 +119,8 @@ else
 	net.Receive("change_posture", function(len, ply)
 		local pos = net.ReadInt(8)
 
+		if not IsValid(ply) then return end
+		if pos ~= -1 and (pos < 0 or pos > #hg.postures) then return end
 		if (ply.change_posture_cooldown or 0) > CurTime() then return end
 		ply.change_posture_cooldown = CurTime() + 0.1
 
@@ -148,6 +151,7 @@ if SERVER then
 	util.AddNetworkString("hg_viewgun")
 
 	concommand.Add("hg_inspect", function(ply, cmd, args)
+		if not IsValid(ply) then return end
 		local gun = ply:GetActiveWeapon()
 		if not IsValid(gun) or not gun or not gun.AllowedInspect then return end
 		gun.inspect = CurTime() + 5
@@ -160,6 +164,7 @@ else
 	net.Receive("hg_viewgun", function() 
 		local ent = net.ReadEntity()
 		local time = net.ReadFloat()
+		if not IsValid(ent) then return end
 		ent.inspect = time
 		ent.hudinspect = time
 	end)
