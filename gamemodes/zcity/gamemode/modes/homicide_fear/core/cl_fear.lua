@@ -100,6 +100,7 @@ function MODE:RenderScreenspaceEffects()
 
 	if disappearance and !hg.fearphrase1 then
 		timer.Simple(math.Rand(20, 40), function()
+			if not IsValid(lply) or not lply:Alive() or not lply:GetNetVar("disappearance") then return end
 			hg.CreateNotification(table.Random(alone))
 		end)
 		hg.fearphrase1 = true

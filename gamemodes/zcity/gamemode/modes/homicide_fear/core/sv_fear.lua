@@ -390,13 +390,11 @@ end
 function MODE:ReturnToRealmOfLiving(ply)
 	local entindex = ply:EntIndex()
 
-	local players = zb:CheckAlive()
-
 	self:CreateTimer("ReturnToLife " .. entindex, 10, 0, function()
 		if !IsValid(ply) or !ply:Alive() then
 			timer.Remove("ReturnToLife " .. entindex)
 		else
-			for i2, ply2 in ipairs(players) do
+			for i2, ply2 in ipairs(zb:CheckAlive()) do
 				if IsLookingAt(ply2, ply:EyePos(), 0.8) and hg.isVisible(ply:EyePos(), ply2:EyePos(), {ply, ply2}, MASK_VISIBLE) then
 					return
 				else
@@ -452,14 +450,11 @@ function MODE:PropKill(ply)
 		for _, v in ipairs(ents.FindInSphere(ply:GetPos(), 256)) do
 			if v.GetPhysicsObject and IsValid(v:GetPhysicsObject()) and !self:IsDoor(v) then
 				if math.random(1, 50) == 1 then
-					local pos
-					if !IsValid(ply.FakeRagdoll) then
-						pos = ply:GetBoneMatrix(ply:LookupBone("ValveBiped.Bip01_Head1")):GetTranslation()
-					elseif IsValid(ply.FakeRagdoll) then
-						pos = ply.FakeRagdoll:GetBoneMatrix(ply.FakeRagdoll:LookupBone("ValveBiped.Bip01_Head1")):GetTranslation()
-					end
-
-					if !pos then return end
+					local target = IsValid(ply.FakeRagdoll) and ply.FakeRagdoll or ply
+					local head = target:LookupBone("ValveBiped.Bip01_Head1")
+					local matrix = head and target:GetBoneMatrix(head)
+					if not matrix then return end
+					local pos = matrix:GetTranslation()
 
 					local dir = (pos - v:GetPos()):GetNormalized()
 					v:GetPhysicsObject():SetVelocity(dir * math.Rand(500, 2000))
@@ -553,6 +548,7 @@ function MODE:RoundThink()
 				ply:KillSilent()
 			elseif math.random(2) == 1 then
 				local bot = ents.Create("bot_fear")
+				if not IsValid(bot) then return end
 				bot.Victim = ply
 				bot:Spawn()
 			elseif math.random(2) == 1 then
