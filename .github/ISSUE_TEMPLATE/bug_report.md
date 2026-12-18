@@ -1,29 +1,28 @@
 ---
-name: Bug report
-about: Create a report
-title: 'bug. '
-labels: ''
-assignees: ''
-
+name: Hata bildirimi
+about: Tekrarlayabildiğiniz bir sorunu bildirin.
+title: "[Hata] "
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+## Sorun
 
-**To Reproduce**
-(Steps to reproduce the behavior)
+Ne oldu? Ne olmasını bekliyordunuz?
 
-**Expected behavior**
-A clear and concise description of what you expected to happen.
+## Tekrarlama adımları
 
-**Screenshots or videos**
-If applicable, add screenshots or videos to help explain your problem.
+1.
+2.
+3.
 
-**Version**
-The addon version. If this uses an old version, the bug report will be automatically closed
+## Ortam
 
-**Additional context**
-Add any other context about the problem here.
+- Z-City sürümü veya commit kimliği
+- İşletim sistemi ve Garry’s Mod dalı
+- Sunucu, istemci veya yerel oyun
+- Oyun modu, harita ve dil
+- Etkin diğer eklentiler
+- Yalnızca gerekli eklentiler açıkken de oluyor mu?
 
-**Other addons**
-If this field is not empty, this bug report will be automatically closed (required addons in the workshop are not counted)
+## Kanıtlar
+
+Varsa konsol hatasını, ekran görüntüsünü veya videoyu ekleyin. Paylaşmadan önce kişisel bilgileri ve erişim anahtarlarını gizleyin.
