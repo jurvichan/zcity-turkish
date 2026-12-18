@@ -1,3 +1,12 @@
+local function ML(k, fb, ...)
+    if hg and hg.L then
+        local r = hg.L(k, ...)
+        if r and r ~= k then return r end
+    end
+    if select("#", ...) > 0 then return string.format(fb, ...) end
+    return fb
+end
+
 local MODE = MODE
 
 util.AddNetworkString("defense_commander_points")
@@ -19,7 +28,7 @@ function MODE:AddCommanderPoints(points)
             ply:SetNWInt("CommanderPoints", currentPoints + points)
 
             net.Start("defense_commander_notification")
-            net.WriteString("You've received " .. points .. " supply points!")
+            net.WriteString(ML("modes-b.defense_points_received", "You've received %s supply points!", points))
             net.WriteInt(points, 16)
             net.Send(ply)
         end
@@ -60,7 +69,7 @@ function MODE:OnWaveComplete()
                 ply:SetNWInt("CommanderPoints", currentPoints + pointsPerWave)
                 
                 net.Start("defense_commander_notification")
-                net.WriteString("You received double points for defeating the boss!")
+                net.WriteString(ML("modes-b.defense_points_boss", "You received double points for defeating the boss!"))
                 net.WriteInt(pointsPerWave, 16)
                 net.Send(ply)
             end
@@ -248,6 +257,6 @@ function SetCommanderRoleByID(playerID)
         net.WriteString("Commander")
         net.Send(ply)
         
-        ply:ChatPrint("u are cmd now")
+        ply:ChatPrint(ML("modes-b.defense_now_commander", "u are cmd now"))
     end
 end

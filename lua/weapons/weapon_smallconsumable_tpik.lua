@@ -1,7 +1,7 @@
 if SERVER then AddCSLuaFile() end
 SWEP.Base = "weapon_tpik_base"
-SWEP.PrintName = "Small Consumable"
-SWEP.Instructions = "A snack is always useful, regardless of the situation. Having a snack and waiting and regaining your well-being."
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.smallconsumable_tpik.name")) or "Small Consumable"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.smallconsumable_tpik.desc")) or "A snack is always useful, regardless of the situation. Having a snack and waiting and regaining your well-being."
 SWEP.Category = "ZCity Anims items"
 SWEP.Spawnable = false
 SWEP.AdminOnly = false

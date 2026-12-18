@@ -1,7 +1,7 @@
 if SERVER then AddCSLuaFile() end
 SWEP.Base = "weapon_bigconsumable"
-SWEP.PrintName = "Small consumable"
-SWEP.Instructions = "A snack is always useful, regardless of the situation. Having a snack and waiting and regaining your well-being."
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.smallconsumable.name")) or "Small consumable"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.smallconsumable.desc")) or "A snack is always useful, regardless of the situation. Having a snack and waiting and regaining your well-being."
 SWEP.Category = "ZCity Other"
 SWEP.Spawnable = true
 SWEP.Primary.Wait = 1

@@ -3,7 +3,7 @@ SWEP.Spawnable = true
 SWEP.AdminOnly = false
 SWEP.PrintName = "Micro Draco"
 SWEP.Author = "ROMARM via Regia Autonomă pentru producţia de Tehnică Militară (RATMIL), Cugir"
-SWEP.Instructions = "Shortened DRACO-Pistol chambered in 7.62x39 mm\n\nALT+E to change stance (+walk,+use)"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.draco.desc")) or "Shortened DRACO-Pistol chambered in 7.62x39 mm\n\nALT+E to change stance (+walk,+use)"
 SWEP.Category = "Weapons - Pistols"
 SWEP.Slot = 2
 SWEP.SlotPos = 10
@@ -167,6 +167,7 @@ else
 	net.Receive("send_huyhuy2", function(len)
 		local self = net.ReadEntity()
 		local twohands = net.ReadBool()
+		if not IsValid(self) then return end
 		--print(twohands)
 		self.HoldType = twohands and "ar2" or "revolver"
 		self.SprayRand = twohands and recoilAng1 or recoilAng2

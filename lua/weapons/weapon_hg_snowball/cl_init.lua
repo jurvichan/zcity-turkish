@@ -1,6 +1,6 @@
 include("shared.lua")
 
-SWEP.PrintName = "Snowball"
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.hg_snowball.name")) or "Snowball"
 SWEP.Instructions = 
 [[
 A snowball is a spherical object made from snow, usually created by scooping snow with the hands and pressing the snow together to compact it into a ball.

@@ -1,6 +1,6 @@
 if SERVER then AddCSLuaFile() end
 SWEP.Base = "weapon_hg_grenade_tpik"
-SWEP.PrintName = "Saltpeter Smoke Bomb"
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.hg_smokenade_tpik.name")) or "Saltpeter Smoke Bomb"
 SWEP.Instructions = 
 [[This is a home-cooked KNO3-sugar smoke bomb, useful for visual concealment while murdering people.
 

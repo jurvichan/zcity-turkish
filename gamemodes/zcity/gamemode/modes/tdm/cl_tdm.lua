@@ -12,13 +12,13 @@ end)
 local teams = {
 	[0] = {
 		objective = "",
-		name = "a Terrorist",
+		name = "modes-a.terrorist",
 		color1 = Color(190,0,0),
 		color2 = Color(190,0,0)
 	},
 	[1] = {
 		objective = "",
-		name = "a Counter Terrorist",
+		name = "modes-a.counter",
 		color1 = Color(0,120,190),
 		color2 = Color(0,120,190)
 	},
@@ -50,7 +50,7 @@ function MODE:HUDPaint()
 	self:AddHudPaint()
 	if StartTime + 20 > CurTime() then
 		draw.SimpleText( string.FormattedTime(StartTime + 20 - CurTime(), "%02i:%02i:%02i"	), "ZB_HomicideMedium", sw * 0.5, sh * 0.95, Color(255,255,255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-		draw.SimpleText( "Press F3 to open buymenu", "ZB_HomicideMedium", sw * 0.5, sh * 0.9, Color(255,255,255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText( hg.L("modes-a.open_shop"), "ZB_HomicideMedium", sw * 0.5, sh * 0.9, Color(255,255,255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	else
 		local time = string.FormattedTime( math.max(StartTime + (zb.ROUND_TIME or 400) - CurTime(), 0), "%02i:%02i:%02i" )
 		draw.SimpleText( time, "ZB_HomicideMedium", sw * 0.5, sh * 0.95, ColorObj, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
@@ -62,11 +62,12 @@ function MODE:HUDPaint()
 	zb.RemoveFade()
     local fade = math.Clamp(StartTime + 8 - CurTime(),0,1)
 	local team_ = lply:Team()
-    draw.SimpleText("ZBattle | "..(self.PrintName or "Team Deathmatch"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0,162,255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	if not teams[team_] then return end
+    draw.SimpleText("ZBattle | "..((not self.PrintName or self.name == "tdm") and hg.L("modes-a.tdm_title") or self.PrintName), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0,162,255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     local Rolename = teams[team_].name
     local ColorRole = teams[team_].color1
     ColorRole.a = 255 * fade
-    draw.SimpleText("You are "..Rolename , "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    draw.SimpleText(hg.L("modes-a.role", hg.L(Rolename)) , "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
     local Objective = teams[team_].objective
     local ColorObj = teams[team_].color2
@@ -78,7 +79,7 @@ function MODE:HUDPaint()
 		surface.SetDrawColor(255, 255, 255, math.random(175, 255) * fade / 2)
 		surface.DrawTexturedRect(sw * 0.25, sh * 0.44 - ScreenScale(15), sw / 2, ScreenScale(30))
 
-		draw.SimpleText("SOMEWHERE IN PLUVTOWN", "ZB_ScrappersLarge", sw / 2, sh * 0.44 - ScreenScale(2), Color(0, 0, 0, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(hg.L("modes-a.pluvtown"), "ZB_ScrappersLarge", sw / 2, sh * 0.44 - ScreenScale(2), Color(0, 0, 0, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 end
 
@@ -154,9 +155,10 @@ CreateEndMenu = function()
         surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
 		surface.SetFont( "ZB_InterfaceMedium" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local lengthX, lengthY = surface.GetTextSize("Close")
+		local closeText = hg.L("modes-a.close")
+		local lengthX, lengthY = surface.GetTextSize(closeText)
 		surface.SetTextPos( lengthX - lengthX/1.1, 4)
-		surface.DrawText("Close")
+		surface.DrawText(closeText)
 	end
 
     hmcdEndMenu.Paint = function(self,w,h)
@@ -164,9 +166,10 @@ CreateEndMenu = function()
 
 		surface.SetFont( "ZB_InterfaceMediumLarge" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local lengthX, lengthY = surface.GetTextSize("Players:")
+		local heading = hg.L("modes-a.players")
+		local lengthX, lengthY = surface.GetTextSize(heading)
 		surface.SetTextPos(w / 2 - lengthX/2,20)
-		surface.DrawText("Players:")
+		surface.DrawText(heading)
 
 		surface.SetDrawColor( 255, 0, 0, 128)
         surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
@@ -190,6 +193,7 @@ CreateEndMenu = function()
 		but:DockMargin( 8, 6, 8, -1 )
 		but:SetText("")
 		but.Paint = function(self,w,h)
+            if not IsValid(ply) then return end
             local col1 = (ply:Alive() and colRed) or colGray
             local col2 = (ply:Alive() and colRedUp) or colSpect1
 			surface.SetDrawColor(col1.r,col1.g,col1.b,col1.a)
@@ -199,33 +203,34 @@ CreateEndMenu = function()
 
             local col = ply:GetPlayerColor():ToColor()
 			surface.SetFont( "ZB_InterfaceMediumLarge" )
-			local lengthX, lengthY = surface.GetTextSize( ply:GetPlayerName() or "He quited..." )
+			local lengthX, lengthY = surface.GetTextSize( ply:GetPlayerName() or hg.L("modes-a.left") )
 			
 			surface.SetTextColor(0,0,0,255)
 			surface.SetTextPos(w / 2 + 1,h/2 - lengthY/2 + 1)
-			surface.DrawText(ply:GetPlayerName() or "He quited...")
+			surface.DrawText(ply:GetPlayerName() or hg.L("modes-a.left"))
 
 			surface.SetTextColor(col.r,col.g,col.b,col.a)
 			surface.SetTextPos(w / 2,h/2 - lengthY/2)
-			surface.DrawText(ply:GetPlayerName() or "He quited...")
+			surface.DrawText(ply:GetPlayerName() or hg.L("modes-a.left"))
 
             
 			local col = colSpect2
 			surface.SetFont( "ZB_InterfaceMediumLarge" )
 			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize( ply:GetPlayerName() or "He quited..." )
+			local lengthX, lengthY = surface.GetTextSize( ply:GetPlayerName() or hg.L("modes-a.left") )
 			surface.SetTextPos(15,h/2 - lengthY/2)
-			surface.DrawText((ply:Name() .. (not ply:Alive() and " - died" or "")) or "He quited...")
+			surface.DrawText((ply:Name() .. (not ply:Alive() and hg.L("modes-a.died") or "")) or hg.L("modes-a.left"))
 
 			surface.SetFont( "ZB_InterfaceMediumLarge" )
 			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize( ply:Frags() or "He quited..." )
+			local lengthX, lengthY = surface.GetTextSize( ply:Frags() or hg.L("modes-a.left") )
 			surface.SetTextPos(w - lengthX -15,h/2 - lengthY/2)
-			surface.DrawText(ply:Frags() or "He quited...")
+			surface.DrawText(ply:Frags() or hg.L("modes-a.left"))
 		end
 
 		function but:DoClick()
-			if ply:IsBot() then chat.AddText(Color(255,0,0), "no, you can't") return end
+			if not IsValid(ply) then return end
+			if ply:IsBot() then chat.AddText(Color(255,0,0), hg.L("modes-a.bot_profile")) return end
 			gui.OpenURL("https://steamcommunity.com/profiles/"..ply:SteamID64())
 		end
 
@@ -327,8 +332,58 @@ local rtabFunc = function(self)
 
 end
 
+local function RequestPurchase(item)
+	if not item[2] then return end
+	net.Start("tdm_buyitem")
+	net.WriteString(item[1])
+	net.WriteString(item[2])
+	net.WriteString(item[3] or "")
+	net.SendToServer()
+end
+
+-- Keep the original catalog keys for purchase requests.
+local shopLabels = {
+	["Pistols"] = "modes-a.shop_pistols",
+	["Carbines"] = "modes-a.shop_carbines",
+	["Assault"] = "modes-a.shop_assault",
+	["Submachine"] = "modes-a.shop_submachine",
+	["Special"] = "modes-a.shop_special",
+	["Shotguns"] = "modes-a.shop_shotguns",
+	["Heavy"] = "modes-a.shop_heavy",
+	["Marksman/Sniper"] = "modes-a.shop_marksman_sniper",
+	["Equipment"] = "modes-a.shop_equipment",
+	["Melee"] = "modes-a.shop_melee",
+	["Medical"] = "modes-a.shop_medical",
+	["Explosive"] = "modes-a.shop_explosive",
+	["Ammo"] = "modes-a.shop_ammo",
+	["IIIA Vest"] = "modes-a.shop_iiia_vest",
+	["III Vest"] = "modes-a.shop_iii_vest",
+	["IV Vest"] = "modes-a.shop_iv_vest",
+	["ACH III Helmet"] = "modes-a.shop_ach_iii_helmet",
+	["Ballistic Mask"] = "modes-a.shop_ballistic_mask",
+	["Flashlight"] = "modes-a.shop_flashlight",
+	["Machete"] = "modes-a.shop_machete",
+	["Hatchet"] = "modes-a.shop_hatchet",
+	["Police Tonfa"] = "modes-a.shop_police_tonfa",
+	["Battering Ram"] = "modes-a.shop_battering_ram",
+	["Bandage"] = "modes-a.shop_bandage",
+	["Big Bandage"] = "modes-a.shop_big_bandage",
+	["Medkit"] = "modes-a.shop_medkit",
+	["Tourniquet"] = "modes-a.shop_tourniquet",
+	["Painkillers"] = "modes-a.shop_painkillers",
+	["Morphine"] = "modes-a.shop_morphine",
+	["Fentanyl"] = "modes-a.shop_fentanyl",
+	["Epipen"] = "modes-a.shop_epipen",
+	["Bloodbag"] = "modes-a.shop_bloodbag",
+	["Naloxone"] = "modes-a.shop_naloxone",
+	["Decompression needle"] = "modes-a.shop_decompression_needle",
+	["Beta-Blocker"] = "modes-a.shop_beta_blocker",
+	["Flashbang"] = "modes-a.shop_flashbang",
+	["Arrow"] = "modes-a.shop_arrow",
+}
+
 local function OpenBuyMenu()
-	if TDM_OpenedBuyMenu then
+	if IsValid(TDM_OpenedBuyMenu) then
 		TDM_OpenedBuyMenu:Remove()
 		TDM_OpenedBuyMenu = nil
 	end
@@ -339,7 +394,7 @@ local function OpenBuyMenu()
 	Frame:SetSize(ScrW() * 0.35,ScrH() * 0.85)
 	Frame:Center()
 	Frame:MakePopup()
-	Frame:SetTitle("Buy menu")
+	Frame:SetTitle(hg.L("modes-a.shop"))
 	Frame.Paint = PaintFrame
 	
 	local Sheet = vgui.Create( "DPropertySheet", Frame )
@@ -381,14 +436,14 @@ local function OpenBuyMenu()
 			ItemButton.Paint = function() end
 
 			local lbl = vgui.Create("DLabel", ItemButton)
-			lbl:SetText(n)
+			lbl:SetText(shopLabels[n] and hg.L(shopLabels[n]) or n)
 			lbl:DockMargin(10,0,5,0)
 			lbl:Dock(TOP)
 			lbl:SetFont("ZB_TDM_MENU")
 			lbl:SetSize(ScrW()*0.5,ScrH()*0.04)
 
 			local lbl = vgui.Create("DLabel", ItemButton)
-			lbl:SetText("Price: $"..Item.Price)
+			lbl:SetText(hg.L("modes-a.price", Item.Price))
 			lbl:DockMargin(10,0,5,0)
 			lbl:Dock(TOP)
 			lbl:SetTextColor(Color(155,200,155))
@@ -398,7 +453,7 @@ local function OpenBuyMenu()
 			local BuyBtn = vgui.Create("DButton", ItemButton)
 			BuyBtn:DockMargin(10,5,10,10)
 			BuyBtn:Dock(LEFT)
-			BuyBtn:SetText("Buy")
+			BuyBtn:SetText(hg.L("modes-a.buy"))
 			BuyBtn:SetTextColor(Color(200,200,200))
 			BuyBtn:SetFont("ZB_TDM_DESC")
 			BuyBtn:SetHeight(ScrH()*0.025)
@@ -406,9 +461,7 @@ local function OpenBuyMenu()
 			BuyBtn.Item = {k,n}
 
 			function BuyBtn:DoClick()
-				net.Start("tdm_buyitem")
-					net.WriteTable(self.Item)
-				net.SendToServer()
+				RequestPurchase(self.Item)
 			end
 			
 			if weapon then
@@ -439,9 +492,7 @@ local function OpenBuyMenu()
 					amm.huy = {"Ammo", name}
 
 					function amm:DoClick()
-						net.Start("tdm_buyitem")
-							net.WriteTable(amm.huy)
-						net.SendToServer()
+						RequestPurchase(amm.huy)
 					end
 
 					amm.Paint = PaintPanel
@@ -466,9 +517,7 @@ local function OpenBuyMenu()
 					Attach.Attachment = {k,n,AttachN}
 
 					function Attach:DoClick()
-						net.Start("tdm_buyitem")
-							net.WriteTable(self.Attachment)
-						net.SendToServer()
+						RequestPurchase(self.Attachment)
 					end
 
 					Attach.Paint = PaintPanel2
@@ -476,7 +525,7 @@ local function OpenBuyMenu()
 				end
 			end
 		end
-		local tab = Sheet:AddSheet(k,CategoryPanel)
+		local tab = Sheet:AddSheet(shopLabels[k] and hg.L(shopLabels[k]) or k, CategoryPanel)
 		local rTab = tab["Tab"]
 		rTab.Paint = PaintPanel
 		rTab:SetFont("ZB_TDM_CATEGORY")
@@ -484,9 +533,8 @@ local function OpenBuyMenu()
 		--rTab:SetTextInset(50)
 	end
 
-	local StartTime = zb.ROUND_START or CurTime()
 	local lbl = vgui.Create("DLabel", Frame)
-	lbl:SetText("Time Left: "..string.FormattedTime(StartTime + 40 - CurTime(), "%02i:%02i:%02i"))
+	lbl:SetText(hg.L("modes-a.time_left", string.FormattedTime(StartTime + 40 - CurTime(), "%02i:%02i:%02i")))
 	lbl:DockMargin(10,0,10,10)
 	lbl:Dock(BOTTOM)
 	lbl:SetTextColor(Color(255,255,255))
@@ -494,12 +542,15 @@ local function OpenBuyMenu()
 	lbl:SetSize(0,ScrH()*0.015)
 
 	function lbl:Think()
-		if not LocalPlayer():Alive() or StartTime + 40 < CurTime() then TDM_OpenedBuyMenu:Remove() end
-		self:SetText("Time Left: "..string.FormattedTime(StartTime + 40 - CurTime(), "%02i:%02i:%02i"))
+		if not LocalPlayer():Alive() or StartTime + 40 < CurTime() then
+			if IsValid(Frame) then Frame:Remove() end
+			return
+		end
+		self:SetText(hg.L("modes-a.time_left", string.FormattedTime(StartTime + 40 - CurTime(), "%02i:%02i:%02i")))
 	end
 
 	local lbl = vgui.Create("DLabel", Frame)
-	lbl:SetText("Cash: $"..LocalPlayer():GetNWInt("TDM_Money",0))
+	lbl:SetText(hg.L("modes-a.cash", LocalPlayer():GetNWInt("TDM_Money",0)))
 	lbl:DockMargin(10,5,10,5)
 	lbl:Dock(BOTTOM)
 	lbl:SetTextColor(Color(61,173,61))
@@ -507,7 +558,7 @@ local function OpenBuyMenu()
 	lbl:SetSize(0,ScrH()*0.02)
 
 	function lbl:Think()
-		self:SetText("Cash: $"..LocalPlayer():GetNWInt("TDM_Money",0))
+		self:SetText(hg.L("modes-a.cash", LocalPlayer():GetNWInt("TDM_Money",0)))
 	end
 
 end

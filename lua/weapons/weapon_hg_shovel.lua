@@ -1,7 +1,7 @@
 ﻿if SERVER then AddCSLuaFile() end
 SWEP.Base = "weapon_melee"
-SWEP.PrintName = "Shovel"
-SWEP.Instructions = "A shovel may be big and slow but it can pack a punch.\n\nLMB to attack.\nRMB to block."
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.hg_shovel.name")) or "Shovel"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.hg_shovel.desc")) or "A shovel may be big and slow but it can pack a punch.\n\nLMB to attack.\nRMB to block."
 SWEP.Category = "Weapons - Melee"
 SWEP.Spawnable = true
 SWEP.AdminOnly = false

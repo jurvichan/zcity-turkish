@@ -1,3 +1,9 @@
+local function LT(key, en, ...)
+	if hg and hg.L then return hg.L(key, ...) end
+	if select("#", ...) > 0 then return string.format(en, ...) end
+	return en
+end
+
 --
 local CurTime = CurTime
 util.AddNetworkString("hgwep reload")
@@ -52,11 +58,12 @@ local function FailSafe(ply)
 end
 
 local function SafeCheck(ply, ent, dist)
-	if not IsValid(ply) and not ply:Alive() then return false end
+	if not IsValid(ply) or not ply:Alive() then return false end
+	if not IsValid(ent) then FailSafe(ply) return false end
 	if (ply:GetNetVar("carryent2") ~= ent and not IsValid(ply.FakeRagdoll)) or dist then FailSafe(ply) return false end
 
 	local org = ply.organism
-	if org.rarmamputated and org.larmamputated then FailSafe(ply) return false end
+	if not org or (org.rarmamputated and org.larmamputated) then FailSafe(ply) return false end
 	if not ply:GetNW2Bool("FloorReloading", false) then FailSafe(ply) return false end
 
 	return true
@@ -65,11 +72,12 @@ end
 local mRandom, mRand, mClamp = math.random, math.Rand, math.Clamp
 
 concommand.Add("hg_reloadfloorweapon", function(ply, cmd, args)
-	if not IsValid(ply) and not ply:Alive() then return end
+	if not IsValid(ply) or not ply:Alive() then return end
 	local org = ply.organism
-	if org.rarmamputated and org.larmamputated then return end
+	if not org or (org.rarmamputated and org.larmamputated) then return end
 
-	local ent = (IsValid(hg.eyeTrace(ply).Entity) and hg.eyeTrace(ply).Entity) or (IsValid(ply:GetNetVar("carryent")) and ply:GetNetVar("carryent"))
+	local eyeEnt = hg.eyeTrace(ply).Entity
+	local ent = (IsValid(eyeEnt) and eyeEnt) or (IsValid(ply:GetNetVar("carryent")) and ply:GetNetVar("carryent"))
 	if not IsValid(ent) or not ishgweapon(ent) or ent:GetPos():DistToSqr(ply:GetPos()) > 6000 then return end
 
 	local isshotgun = (ent.Base == "weapon_m4super" or ent:GetClass() == "weapon_m4super")
@@ -83,6 +91,7 @@ concommand.Add("hg_reloadfloorweapon", function(ply, cmd, args)
 
 		local dist = ent:GetPos():DistToSqr(ply:GetPos()) > 6000
 		local phys = ent:GetPhysicsObject()
+		if not IsValid(phys) then return end
 
 		hg.SetCarryEnt2(ply, ent, 0, phys:GetMass(), vector_origin, ply:GetAimVector() * 10 + ply:GetUp() * -25 + ply:GetShootPos(), ply:EyeAngles())
 		ply:EmitSound("physics/body/body_medium_impact_soft"..mRandom(7)..".wav", 55)
@@ -108,7 +117,8 @@ concommand.Add("hg_reloadfloorweapon", function(ply, cmd, args)
 							end
 
 							ent:EmitSound("physics/metal/weapon_impact_hard"..mRandom(3)..".wav", 65)
-							ply:Notify(randomgovno[mRandom(#randomgovno)], 10)
+							local failIdx = mRandom(#randomgovno)
+							ply:Notify(LT("weapons.floor_reload_fail" .. failIdx, randomgovno[failIdx]), 10)
 							ply:EmitSound("physics/body/body_medium_impact_soft"..mRandom(7)..".wav", 55)
 							ply:ViewPunch(AngleRand(-3, 3))
 							FailSafe(ply)

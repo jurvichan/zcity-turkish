@@ -1,3 +1,8 @@
+local function GL(key, fallback, ...)
+	if hg and hg.L then return hg.L(key, ...) end
+	return select("#", ...) > 0 and string.format(fallback, ...) or fallback
+end
+
 zb = zb or {}
 hg = hg or {}
 zb.ROUND_STATE = zb.ROUND_STATE or 0
@@ -239,6 +244,8 @@ util.AddNetworkString("ZB_ChooseSpecPly")
 
 net.Receive("ZB_ChooseSpecPly",function(len,ply)
 	if ply:Alive() then return end
+	if (ply.zb_nextSpecChoose or 0) > CurTime() then return end
+	ply.zb_nextSpecChoose = CurTime() + 0.1
 	
 	local key = net.ReadInt(32)
 	local tbl = zb:CheckAlive()
@@ -399,13 +406,16 @@ end
 
 util.AddNetworkString("ZB_SpecMode")
 net.Receive("ZB_SpecMode",function(len,ply)
+	if (ply.zb_nextSpecMode or 0) > CurTime() then return end
+	ply.zb_nextSpecMode = CurTime() + 1
+
 	local bool = net.ReadBool()
 
 	local enable = !hook.Run("ZB_JoinSpectators", ply)
 
-	if enable and bool and ply:Team() != TEAM_SPECTATOR then if ply:Alive() then ply:Kill() end ply:SetTeam(TEAM_SPECTATOR) PrintMessage(HUD_PRINTTALK,ply:Name().." joined the spectators.") 
+	if enable and bool and ply:Team() != TEAM_SPECTATOR then if ply:Alive() then ply:Kill() end ply:SetTeam(TEAM_SPECTATOR) PrintMessage(HUD_PRINTTALK,GL("gm-core.spec_joined_spec", "%s joined the spectators.", ply:Name())) 
 	elseif ply:Team() != 1 then
-		ply:SetTeam(1) PrintMessage(HUD_PRINTTALK,ply:Name().." joined the players.")  
+		ply:SetTeam(1) PrintMessage(HUD_PRINTTALK,GL("gm-core.spec_joined_players", "%s joined the players.", ply:Name()))  
 	end
 end)
 

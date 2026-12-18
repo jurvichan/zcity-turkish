@@ -1,5 +1,20 @@
 util.AddNetworkString("HGNotificate")
 util.AddNetworkString("HGNotificateBerserk")
+util.AddNetworkString("HGNotificateL")
+
+-- msg may be a phrase object from hg.LPhrase(key, ...): the client translates it into its own language.
+local function IsPhrase(msg)
+    return hg.Lang and hg.Lang.IsPhrase(msg) or false
+end
+
+local function SendPhrase(ply, phrase, clr, berserk, garble)
+    net.Start("HGNotificateL")
+    hg.Lang.WritePhrase(phrase)
+    net.WriteColor(clr)
+    net.WriteBool(berserk)
+    net.WriteBool(garble)
+    net.Send(ply)
+end
 
 --local hg_old_notificate = ConVarExists("hg_old_notificate") and GetConVar("hg_old_notificate") or CreateConVar("hg_old_notificate",0,FCVAR_SERVER_CAN_EXECUTE,"enable old notifications (chatprints)",0,1)
 local hev_color = Color(255,125,0)
@@ -8,8 +23,9 @@ local function CreateNotification(ply, msg, delay, msgKey, showTime, func, clr)
     if ply.PlayerClassName and ply.PlayerClassName == "Gordon" and clr != hev_color then return end
     if msg == "" then return end
     if not IsValid(ply) or not ply:IsPlayer() then error("player is not valid!") return false end
-    if not msg or not isstring(msg) then error("no message or message is invalid!") return false end
-    msgKey = msgKey or msg
+    local phrase = IsPhrase(msg) and msg or nil
+    if not msg or (not isstring(msg) and not phrase) then error("no message or message is invalid!") return false end
+    msgKey = msgKey or (phrase and hg.Lang.PhraseID(phrase) or msg)
     ply.msgs = ply.msgs or {}
     if msgKey and ply.msgs[msgKey] then
         if isnumber(ply.msgs[msgKey]) then
@@ -27,7 +43,8 @@ local function CreateNotification(ply, msg, delay, msgKey, showTime, func, clr)
     --показывать один раз за промежуток времени
     --(если delay не номерок то оно пинганет в следующей жизни)
 
-    if ply.organism and ply.organism.brain > 0.1 then
+    local garble = ply.organism and ply.organism.brain > 0.1 or false
+    if garble and not phrase then
         for i = 1, utf8.len(msg) do
             if math.random(3) == 1 and msg[i] != "?" and msg[i] != "." then
                 msg = hg.replace_by_index(msg, i, (math.random(1,2) > 1 and "m" or "b") )
@@ -56,6 +73,11 @@ local function CreateNotification(ply, msg, delay, msgKey, showTime, func, clr)
             if func(ply) then return end
         end
 
+        if phrase then
+            SendPhrase(ply, phrase, clr2, false, garble)
+            return
+        end
+
         net.Start("HGNotificate")
         net.WriteString(msg)
         //net.WriteFloat(showTime or 3)
@@ -72,8 +94,9 @@ local function CreateNotificationBerserk(ply, msg, delay, msgKey, showTime, func
     if ply.PlayerClassName and ply.PlayerClassName == "Gordon" and clr != hev_color then return end
     if msg == "" then return end
     if not IsValid(ply) or not ply:IsPlayer() then error("player is not valid!") return false end
-    if not msg or not isstring(msg) then error("no message or message is invalid!") return false end
-    msgKey = msgKey or msg
+    local phrase = IsPhrase(msg) and msg or nil
+    if not msg or (not isstring(msg) and not phrase) then error("no message or message is invalid!") return false end
+    msgKey = msgKey or (phrase and hg.Lang.PhraseID(phrase) or msg)
     ply.msgs = ply.msgs or {}
     if msgKey and ply.msgs[msgKey] then
         if isnumber(ply.msgs[msgKey]) then
@@ -94,7 +117,8 @@ local function CreateNotificationBerserk(ply, msg, delay, msgKey, showTime, func
         func(ply)
     end
 
-    if ply.organism and ply.organism.brain > 0.1 then
+    local garble = ply.organism and ply.organism.brain > 0.1 or false
+    if garble and not phrase then
         for i = 1, utf8.len(msg) do
             if math.random(3) == 1 and msg[i] != "?" and msg[i] != "." then
                 msg = hg.replace_by_index(msg, i, (math.random(1,2) > 1 and "m" or "b") )
@@ -116,6 +140,11 @@ local function CreateNotificationBerserk(ply, msg, delay, msgKey, showTime, func
         end
 
         if ply.organism and ply.organism.pain > 60 and (!clr or clr.g > 250) then
+            return
+        end
+
+        if phrase then
+            SendPhrase(ply, phrase, clr2, true, garble)
             return
         end
 

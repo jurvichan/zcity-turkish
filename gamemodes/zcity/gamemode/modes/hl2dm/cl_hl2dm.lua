@@ -10,8 +10,8 @@ end)
 
 local teams = {
 	[0] = {
-		objective = "Kill all combines and survive.",
-		name = "a Rebel",
+		objective = "modes-a.rebel_goal",
+		name = "modes-a.rebel",
 		name_refugee = "the Refugee",
 		color1 = Color(230,100,5),
 		color2 = Color(210,80,0),
@@ -20,8 +20,8 @@ local teams = {
 		color_subrole = Color(180, 15, 15),
 	},
 	[1] = {
-        objective = "Destroy all rebel forces.",
-        name = "a Combine Soldier",
+        objective = "modes-a.combine_goal",
+        name = "modes-a.combine",
         name_elite = "the Elite Combine Soldier",
         name_shotgunner = "the Combine Shotgunner",
         color1 = Color(0, 200, 220), -- самый
@@ -50,34 +50,27 @@ function MODE:HUDPaint()
 
     local fade = math.Clamp(zb.ROUND_START + 8 - CurTime(), 0, 1)
     local team_id = lply:Team()
-    local role = lply:GetNWString("PlayerRole")
     local team_data = teams[team_id]
+    if not team_data then return end
 
-    draw.SimpleText("ZBattle | Half-Life 2 Deathmatch", "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0, 162, 255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    draw.SimpleText(hg.L("modes-a.hl_title"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0, 162, 255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
-	--; Любимое ООП шарика
-    local role_data = {
-        name = team_data.name,
-        color = team_data.color1,
-        objective = team_data.objective
-    }
-    
-    role_data.color.a = 255 * fade
+	team_data.color1.a = 255 * fade
 
-    draw.SimpleText("You are " .. role_data.name, "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, role_data.color, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    draw.SimpleText(hg.L("modes-a.role", hg.L(team_data.name)), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, team_data.color1, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
     local objective_color = team_data.color2
 
     objective_color.a = 255 * fade
 
-    draw.SimpleText(role_data.objective, "ZB_HomicideMedium", sw * 0.5, sh * 0.9, objective_color, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    draw.SimpleText(hg.L(team_data.objective), "ZB_HomicideMedium", sw * 0.5, sh * 0.9, objective_color, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
 	if hg.PluvTown.Active then
 		surface.SetMaterial(hg.PluvTown.PluvMadness)
 		surface.SetDrawColor(255, 255, 255, math.random(175, 255) * fade / 2)
 		surface.DrawTexturedRect(sw * 0.25, sh * 0.44 - ScreenScale(15), sw / 2, ScreenScale(30))
 
-		draw.SimpleText("SOMEWHERE IN PLUVTOWN", "ZB_ScrappersLarge", sw / 2, sh * 0.44 - ScreenScale(2), Color(0, 0, 0, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(hg.L("modes-a.pluvtown"), "ZB_ScrappersLarge", sw / 2, sh * 0.44 - ScreenScale(2), Color(0, 0, 0, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 end
 
@@ -85,13 +78,13 @@ hook.Add("radialOptions", "CMB_Airstrike", function()
      
 	local org = lply.organism
 	
-    if lply:GetNWString("PlayerRole") == "Elite" and not org.otrub then -- that's a feature apparently
+    if lply:GetNWString("PlayerRole") == "Elite" and org and not org.otrub then -- that's a feature apparently
 		local tbl = {
 			function()
 				net.Start("ZB_RequestAirStrike") 
 				net.SendToServer()
 			end,
-			"Request Airstrike"
+			hg.L("modes-a.airstrike")
 		}
 		hg.radialOptions[#hg.radialOptions + 1] = tbl
     end
@@ -116,8 +109,6 @@ local winnersounds = {
 }
 
 net.Receive("hl2dm_roundend", function()
-	local winnerteam = net.ReadInt(3)
-
 	surface.PlaySound("ambient/alarms/warningbell1.wav")
 
     CreateEndMenu()
@@ -182,9 +173,10 @@ CreateEndMenu = function()
         surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
 		surface.SetFont( "ZB_InterfaceMedium" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local lengthX, lengthY = surface.GetTextSize("Close")
+		local closeText = hg.L("modes-a.close")
+		local lengthX, lengthY = surface.GetTextSize(closeText)
 		surface.SetTextPos( lengthX - lengthX/1.1, 4)
-		surface.DrawText("Close")
+		surface.DrawText(closeText)
 	end
 
     hmcdEndMenu.Paint = function(self,w,h)
@@ -192,9 +184,10 @@ CreateEndMenu = function()
 
 		surface.SetFont( "ZB_InterfaceMediumLarge" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local lengthX, lengthY = surface.GetTextSize("Players:")
+		local heading = hg.L("modes-a.players")
+		local lengthX, lengthY = surface.GetTextSize(heading)
 		surface.SetTextPos(w / 2 - lengthX/2,20)
-		surface.DrawText("Players:")
+		surface.DrawText(heading)
 
 		surface.SetDrawColor( 255, 0, 0, 128)
         surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
@@ -218,6 +211,7 @@ CreateEndMenu = function()
 		but:DockMargin( 8, 6, 8, -1 )
 		but:SetText("")
 		but.Paint = function(self,w,h)
+            if not IsValid(ply) then return end
             local col1 = (ply:Alive() and colRed) or colGray
             local col2 = (ply:Alive() and colRedUp) or colSpect1
 			surface.SetDrawColor(col1.r,col1.g,col1.b,col1.a)
@@ -227,33 +221,34 @@ CreateEndMenu = function()
 
             local col = ply:GetPlayerColor():ToColor()
 			surface.SetFont( "ZB_InterfaceMediumLarge" )
-			local lengthX, lengthY = surface.GetTextSize( ply:GetPlayerName() or "He quited..." )
+			local lengthX, lengthY = surface.GetTextSize( ply:GetPlayerName() or hg.L("modes-a.left") )
 			
 			surface.SetTextColor(0,0,0,255)
 			surface.SetTextPos(w / 2 + 1,h/2 - lengthY/2 + 1)
-			surface.DrawText(ply:GetPlayerName() or "He quited...")
+			surface.DrawText(ply:GetPlayerName() or hg.L("modes-a.left"))
 
 			surface.SetTextColor(col.r,col.g,col.b,col.a)
 			surface.SetTextPos(w / 2,h/2 - lengthY/2)
-			surface.DrawText(ply:GetPlayerName() or "He quited...")
+			surface.DrawText(ply:GetPlayerName() or hg.L("modes-a.left"))
 
             
 			local col = colSpect2
 			surface.SetFont( "ZB_InterfaceMediumLarge" )
 			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize( ply:GetPlayerName() or "He quited..." )
+			local lengthX, lengthY = surface.GetTextSize( ply:GetPlayerName() or hg.L("modes-a.left") )
 			surface.SetTextPos(15,h/2 - lengthY/2)
-			surface.DrawText((ply:Name() .. (not ply:Alive() and " - died" or "")) or "He quited...")
+			surface.DrawText((ply:Name() .. (not ply:Alive() and hg.L("modes-a.died") or "")) or hg.L("modes-a.left"))
 
 			surface.SetFont( "ZB_InterfaceMediumLarge" )
 			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize( ply:Frags() or "He quited..." )
+			local lengthX, lengthY = surface.GetTextSize( ply:Frags() or hg.L("modes-a.left") )
 			surface.SetTextPos(w - lengthX -15,h/2 - lengthY/2)
-			surface.DrawText(ply:Frags() or "He quited...")
+			surface.DrawText(ply:Frags() or hg.L("modes-a.left"))
 		end
 
 		function but:DoClick()
-			if ply:IsBot() then chat.AddText(Color(255,0,0), "no, you can't") return end
+			if not IsValid(ply) then return end
+			if ply:IsBot() then chat.AddText(Color(255,0,0), hg.L("modes-a.bot_profile")) return end
 			gui.OpenURL("https://steamcommunity.com/profiles/"..ply:SteamID64())
 		end
 

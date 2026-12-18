@@ -1,3 +1,9 @@
+local function LT(key, en, ...)
+	if hg and hg.L then return hg.L(key, ...) end
+	if select("#", ...) > 0 then return string.format(en, ...) end
+	return en
+end
+
 --
 include("shared.lua")
 include("sh_anim.lua")
@@ -63,7 +69,7 @@ hook.Add("radialOptions", "ReloadOnFloor", function()
 			function()
 				RunConsoleCommand("hg_reloadfloorweapon")
 			end,
-			((isshotgun and lply:GetAmmoCount(ent.Primary.Ammo) <= 0 and not ent.drawBullet) and "Pump " or "Reload ") .. ent:GetPrintName()
+			(function(pump) return LT(pump and "weapons.pump_floor" or "weapons.reload_floor", pump and "Pump %s" or "Reload %s", ent:GetPrintName()) end)(isshotgun and lply:GetAmmoCount(ent.Primary.Ammo) <= 0 and not ent.drawBullet)
 		}
 		hg.radialOptions[#hg.radialOptions + 1] = tbl
 	end
@@ -82,7 +88,7 @@ hook.Add("radialOptions", "PlaceBipod", function()
 			function()
 				RunConsoleCommand("hg_place_bipod")
 			end,
-			ent:IsResting() and "Pickup bipod" or "Place bipod"
+			ent:IsResting() and LT("weapons.bipod_pickup", "Pickup bipod") or LT("weapons.bipod_place", "Place bipod")
 		}
 		hg.radialOptions[#hg.radialOptions + 1] = tbl
 	end

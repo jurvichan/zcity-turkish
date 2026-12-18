@@ -258,11 +258,12 @@ MODE.Types.standard = {
 	ChanceFunction = function() return (zb.GetWorldSize() < ZBATTLE_BIGMAP) and (zb.ModesChances["standard"] or zb.modes["hmcd"].Types.standard.Chance) or 0 end,
 	LootTable = MODE.LootTableStandard,
 	Messages = {
-		[3] = "Everyone died.",
-		[1] = "The murderer has killed everyone.",
-		[0] = "The murderer was",
+		[3] = "modes-a.everyone_died",
+		[1] = "modes-a.murderer_won",
+		[0] = "modes-a.murderer_killed",
 	},
-	Message = "The murderer was ",
+	Neutralized = "modes-a.murderer_stopped",
+	Message = "modes-a.murderer_name",
 	TraitorLoot = function(ply)
 		ply:Give("weapon_buck200knife")
 		ply:Give("weapon_hg_type59_tpik")
@@ -276,7 +277,7 @@ MODE.Types.standard = {
 		ply:Give("weapon_traitor_poison_consumable")
 		ply:Give("weapon_traitor_suit")
 		local wep = ply:Give("weapon_zoraki")
-		timer.Simple(1,function() wep:ApplyAmmoChanges(2) end)
+		timer.Simple(1,function() if IsValid(wep) then wep:ApplyAmmoChanges(2) end end)
 
 		ply.organism.stamina.range = 220
 
@@ -334,11 +335,12 @@ MODE.Types.wildwest = {
 	ChanceFunction = function() return (zb.GetWorldSize() < ZBATTLE_BIGMAP) and (zb.ModesChances["wildwest"] or zb.modes["hmcd"].Types.wildwest.Chance) or 0 end,
 	LootTable = MODE.LootTableStandard,
 	Messages = {
-		[3] = "The dead silence fills the empty city...",
-		[1] = "The town has fallen into the hands of crime.",
-		[0] = "The law was settled once again. The bastard is",
+		[3] = "modes-a.west_draw",
+		[1] = "modes-a.west_lost",
+		[0] = "modes-a.outlaw_killed",
 	},
-	Message = "The criminal was ",
+	Neutralized = "modes-a.outlaw_stopped",
+	Message = "modes-a.outlaw_name",
 	TraitorLoot = function(ply)
 		ply:Give("weapon_sogknife")
 		ply:Give("weapon_hg_type59_tpik")
@@ -381,6 +383,7 @@ MODE.Types.wildwest = {
 	GunManLoot = function(ply)
 		for k,v in player.Iterator() do
 			timer.Simple(1,function()
+				if not IsValid(v) or not v.CurAppearance or not v.CurAppearance.AClothes then return end
 				local Appearance = v:GetNetVar("Accessories",{"none"})
 				if istable(Appearance) then
 					Appearance[1] = "stetson"
@@ -470,11 +473,12 @@ MODE.Types.gunfreezone = {
 	ChanceFunction = function() return (zb.GetWorldSize() < ZBATTLE_BIGMAP) and (zb.ModesChances["gunfreezone"] or zb.modes["hmcd"].Types.gunfreezone.Chance) or 0 end,
 	LootTable = MODE.LootTableStandard,
 	Messages = {
-		[3] = "Everyone died.",
-		[1] = "The murderer has killed everyone.",
-		[0] = "The murderer was",
+		[3] = "modes-a.everyone_died",
+		[1] = "modes-a.murderer_won",
+		[0] = "modes-a.murderer_killed",
 	},
-	Message = "The murderer was ",
+	Neutralized = "modes-a.murderer_stopped",
+	Message = "modes-a.murderer_name",
 	TraitorLoot = function(ply)
 		ply:Give("weapon_buck200knife")
 		ply:Give("weapon_hg_type59_tpik")
@@ -489,7 +493,7 @@ MODE.Types.gunfreezone = {
 		ply:Give("weapon_traitor_suit")
 
 		local wep = ply:Give("weapon_zoraki")
-		timer.Simple(1,function() wep:ApplyAmmoChanges(2) end)
+		timer.Simple(1,function() if IsValid(wep) then wep:ApplyAmmoChanges(2) end end)
 
 		ply.organism.stamina.range = 220
 
@@ -546,11 +550,12 @@ MODE.Types.soe = {
 	ChanceFunction = function() return (zb.GetWorldSize() >= ZBATTLE_BIGMAP) and (zb.ModesChances["soe"] or zb.modes["hmcd"].Types.soe.Chance) or 0 end,
 	LootTable = MODE.LootTable,
 	Messages = {
-		[3] = "Everyone died.",
-		[1] = "The traitor has killed everyone.",
-		[0] = "The traitor was",
+		[3] = "modes-a.everyone_died",
+		[1] = "modes-a.traitor_won",
+		[0] = "modes-a.traitor_killed",
 	},
-	Message = "The traitor was ",
+	Neutralized = "modes-a.traitor_stopped",
+	Message = "modes-a.traitor_name",
 	TraitorLoot = function(ply)
 		local p22 = ply:Give("weapon_p22")
 		hg.AddAttachmentForce(ply,p22,"supressor4")
@@ -625,7 +630,7 @@ MODE.Types.soe = {
 		zb.GiveRole(ply, "National Guard", Color(55, 85, 0))
 		ply:SetNetVar("CurPluv", "pluvberet")
 	end,
-	PoliceText = "National guards have arrived.",
+	PoliceText = "modes-a.guards",
 	PoliceSound = "snd_jack_hmcd_heli2.mp3"
 }
 
@@ -943,7 +948,7 @@ function MODE:RoundThink()
 	
 			if spawned > 0 then
 				self.PoliceSpawned = true
-				PrintMessage(HUD_PRINTTALK, "Police have arrived.")
+				PrintMessage(HUD_PRINTTALK, hg.L("modes-a.police"))
 				EmitSound("snd_jack_hmcd_policesiren.wav", vector_origin, 0, CHAN_AUTO, 1, 125, 0, 100)
 			end
 		end
@@ -965,7 +970,7 @@ function MODE:RoundThink()
 			local count = math.min(#available, 5)
 	
 			if count > 0 then
-				PrintMessage(HUD_PRINTTALK, "SWAT team incoming!")
+				PrintMessage(HUD_PRINTTALK, hg.L("modes-a.swat"))
 				EmitSound("snd_jack_hmcd_heli2.mp3", vector_origin, 0, CHAN_AUTO, 1, 125, 0, 100)
 				MODE:SpawnForce("swat", count)
 			end
@@ -980,7 +985,7 @@ function MODE:RoundThink()
 			local spawned = self:SpawnForce("nationalguard", count)
 			if spawned > 0 then
 				self.PoliceSpawned = true
-				PrintMessage(HUD_PRINTTALK, self.Types[self.Type].PoliceText or "National Guard have arrived.")
+				PrintMessage(HUD_PRINTTALK, hg.L(self.Types[self.Type].PoliceText or "modes-a.guard"))
 				EmitSound(self.Types[self.Type].PoliceSound or "snd_jack_hmcd_heli2.mp3", vector_origin, 0, CHAN_AUTO, 1, 125, 0, 100)
 			end
 		end
@@ -1137,6 +1142,8 @@ function MODE.StartPlayersRoleSelection()
 end
 
 net.Receive("HMCD(StartPlayersRoleSelection)", function(len, ply)
+	if len ~= 0 or not IsValid(ply) or not ply:IsPlayer() then return end
+	if not MODE.RoleChooseRound or not ply.isTraitor or not ply.MainTraitor then return end
 	if(MODE.ChoosingPlayersList[ply])then
 		MODE.ChoosingPlayersList[ply] = nil
 
@@ -1153,7 +1160,7 @@ util.AddNetworkString("HMCD_RequestTraitorStatuses")
 
 
 function MODE:SendTraitorDeathState(traitor, is_alive)
-    if not traitor.CurAppearance then return end
+    if not traitor.CurAppearance or not isstring(traitor.CurAppearance.AName) then return end
     local name = traitor.CurAppearance.AName
     
 
@@ -1189,17 +1196,20 @@ hook.Add("PlayerCanPickupWeapon", "HMCD_TraitorRadioPickup", function( ply, weap
         if ply:HasWeapon("weapon_walkie_talkie") then
             weapon:Remove()
 			ply:SetActiveWeapon("weapon_walkie_talkie")
-			ply:ChatPrint("You hide the additional walkie talkie.")
+			ply:ChatPrint(hg.L("modes-a.radio_hide"))
         end
     end
 end)
 
 net.Receive("HMCD_RequestTraitorStatuses", function(len, ply)
+    if len ~= 0 or not IsValid(ply) or not ply:IsPlayer() then return end
     if not ply.isTraitor or not ply.MainTraitor then return end
+    if (ply.nextHMCDStatus or 0) > CurTime() then return end
+    ply.nextHMCDStatus = CurTime() + 1
     
 
     for _, other_ply in player.Iterator() do
-        if other_ply.isTraitor and other_ply.CurAppearance then
+        if other_ply.isTraitor and other_ply.CurAppearance and isstring(other_ply.CurAppearance.AName) then
             local is_alive = other_ply:Alive() and (not other_ply.organism or not other_ply.organism.incapacitated)
             
             net.Start("HMCD_TraitorDeathState")
@@ -1257,7 +1267,7 @@ function MODE:RoundStart()
 	
 	if(roles_choose)then
 		MODE.StartPlayersRoleSelection()
-		PrintMessage(HUD_PRINTTALK, "Traitor is choosing roles for " .. MODE.RoleChooseRoundStartTime ..  " seconds")
+		PrintMessage(HUD_PRINTTALK, hg.L("modes-a.choosing", MODE.RoleChooseRoundStartTime))
 	else
 		MODE.ChoosingPlayersList = {}
 
@@ -1334,7 +1344,7 @@ function MODE:EndRound()
 	if self.Type then
 		if(MODE.RoleChooseRound)then
 			if(winner ~= 1)then
-				PrintMessage(HUD_PRINTTALK, "All traitors were stopped.")
+				PrintMessage(HUD_PRINTTALK, hg.L("modes-a.traitors_stopped"))
 				
 				for _, traitor in ipairs(traitors) do
 					net.Start("hmcd_announce_traitor_lose")
@@ -1354,27 +1364,30 @@ function MODE:EndRound()
 					traitor:GiveSkill( math.Rand(0.1,0.3) )
 					traitor:SetPData("zb_hmcd_t_wins",traitor:GetPData("zb_hmcd_t_wins",0) + 1)
 				end
-				PrintMessage(HUD_PRINTTALK, "Every innocent was murdered.")
+				PrintMessage(HUD_PRINTTALK, hg.L("modes-a.innocents_dead"))
 			end
 			
 			timer.Simple(2, function()
 				if(players_alive == 0)then
-					PrintMessage(HUD_PRINTTALK, "No one survived.")
+					PrintMessage(HUD_PRINTTALK, hg.L("modes-a.none_alive"))
 				else
 					if(players_alive == 1)then
-						PrintMessage(HUD_PRINTTALK, "Only 1 survivor left in the city.")
+						PrintMessage(HUD_PRINTTALK, hg.L("modes-a.one_alive"))
 					else
-						PrintMessage(HUD_PRINTTALK, players_alive .. " survivors left in the city.")
+						PrintMessage(HUD_PRINTTALK, hg.L("modes-a.alive", players_alive))
 					end
 				end
 			end)
 		else
 			if traitor and IsValid(traitor) then
 				--local CheckAlive = #self:CheckAlivePlayers()[1]
-				PrintMessage(HUD_PRINTTALK, self.Types[self.Type].Messages[winner]..(winner == 0 and (traitor:Alive() and " neutralized." or " killed.") or ""))
+				local mode = self.Types[self.Type]
+				local result = winner == 0 and traitor:Alive() and mode.Neutralized or mode.Messages[winner]
+				PrintMessage(HUD_PRINTTALK, hg.L(result))
 				
+				local reveal = hg.L(mode.Message, traitor:Name())
 				timer.Simple(2, function()
-					PrintMessage(HUD_PRINTTALK, self.Types[self.Type].Message..traitor:Name())
+					PrintMessage(HUD_PRINTTALK, reveal)
 				end)
 
 				if winner == 1 then
@@ -1387,7 +1400,7 @@ function MODE:EndRound()
 				
 				hook.Run("ZB_TraitorWinOrNot", traitor, winner)
 			else
-				PrintMessage(HUD_PRINTTALK, self.Types[self.Type].Messages[winner]..(winner == 0 and (" killed.") or ""))
+				PrintMessage(HUD_PRINTTALK, hg.L(self.Types[self.Type].Messages[winner]))
 				for _, traitor in ipairs(traitors) do
 					net.Start("hmcd_announce_traitor_lose")
 						net.WriteEntity(traitor)
@@ -1427,8 +1440,9 @@ hook.Add("Player_Death", "HMCD_PlayerDeath", function(ply, _)
 	end
 
 	timer.Simple(.1,function()
+		if not IsValid(ply) then return end
 		for attacker,attacker_harm in pairs(zb.HarmDone[ply] or {}) do
-			if not IsValid(attacker) then continue end
+			if not IsValid(attacker) or not attacker:IsPlayer() then continue end
 			if most_harm < attacker_harm then
 				most_harm = attacker_harm
 				biggest_attacker = attacker:Name()
@@ -1477,11 +1491,11 @@ hook.Add("Player_Death", "HMCD_PlayerDeath", function(ply, _)
 			if not biggest_attacker or not IsValid(ply) then return end
 			
 			if biggest_attacker == ply:Name() then
-				ply:ChatPrint("You suicided.")
+				ply:ChatPrint(hg.L("modes-a.suicide"))
 			elseif not biggest_attacker then
-				ply:ChatPrint("You have died.")
+				ply:ChatPrint(hg.L("modes-a.death"))
 			else
-				ply:ChatPrint("You were killed by "..biggest_attacker..".")
+				ply:ChatPrint(hg.L("modes-a.killed_by", biggest_attacker))
 			end
 		end
 	end)
@@ -1642,7 +1656,7 @@ function MODE.SpawnPlayers(spawn_with_subroles)
 					if walkie_talkie.Frequencies then
 						MODE.TraitorFrequency = MODE.TraitorFrequency or math.random(1, #walkie_talkie.Frequencies)
 						walkie_talkie.Frequency = MODE.TraitorFrequency
-						current_ply:ChatPrint("Walkie-Talkie Frequency = " .. walkie_talkie.Frequencies[MODE.TraitorFrequency])
+						current_ply:ChatPrint(hg.L("modes-a.frequency", walkie_talkie.Frequencies[MODE.TraitorFrequency]))
 					end
                 end
             end
@@ -1679,8 +1693,8 @@ function MODE.SpawnPlayers(spawn_with_subroles)
                             traitor_amt = traitor_amt + 1
                             
 
-                            if this_player.MainTraitor and other_ply.CurAppearance then
-                                local Appearance = other_ply.CurAppearance
+                            if this_player.MainTraitor then
+                                local Appearance = other_ply.CurAppearance or {}
                                 local color = Appearance.AColor or color_white
                                 local name = Appearance.AName or "error"
                                 local steamID = other_ply:SteamID() or ""

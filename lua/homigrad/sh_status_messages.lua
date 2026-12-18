@@ -7,22 +7,31 @@ local allowedchars = {
 	"AHHH",
 }
 
-local audible_pain = {
-	"AAAAAGH..FUCK.. IT HURTS.",
-	"I CAN'T TAKE THIS ANYMORE!",
-    "Make it STOP make it STOP MAKE IT STOP",
-    "Why won't IT STOP",
-    "Make me unconscious. PLEASE",
-    "Why was I born to feel this why...",
-    "I'd do anything for it to stop... ANYTHING.",
-    "This isn't living this is being TORTURED",
-    "I don't care anymore just STOP the PAIN",
-    "Nothing matters EXCEPT MAKING IT STOP...",
-    "Every second is an eternity of FIRE.",
-    "DEATH WOULD BE MERCY NOW...",
-    "Just one moment without the pain..",
-	"I WISH I HAD SOME PAINKILLERS NOW. FUCK.",
-}
+-- Character thoughts are phrase keys (lua/homigrad/lang/<code>/core.lua): core.thought_<name>_<n>.
+-- A key listed twice keeps the original weighting of duplicated lines.
+local function Thoughts(name, count, ...)
+	local list = {}
+
+	for i = 1, count do
+		list[i] = "core.thought_" .. name .. "_" .. i
+	end
+
+	for _, i in ipairs({...}) do
+		list[#list + 1] = "core.thought_" .. name .. "_" .. i
+	end
+
+	return list
+end
+
+-- Server: a phrase object, so Notify lets each client translate it into its own language.
+-- Client: the translated string.
+local function LocalizeThought(key)
+	if SERVER then return hg.LPhrase(key) end
+
+	return hg.L(key)
+end
+
+local audible_pain = Thoughts("pain", 14)
 
 local sharp_pain = {
 	"AAAHH",
@@ -60,241 +69,43 @@ local sharp_pain = {
 
 hg.sharp_pain = sharp_pain
 
-local random_phrase = {
-	"It's kinda chilly in here...",
-	"Everything seems too quiet...",
-	"Breathing feels oddly satisfying right now.",
-	"What if this quiet lasts forever?",
-	"Why isn't anything happening?",
-	"I can hear my own heartbeat...",
-	"The silence is almost deafening.",
-	"Time feels... different somehow.",
-	"Is anyone even out there?",
-	"How long have I been standing here?",
-	"The air tastes stale.",
-	"I don't remember how I got here.",
-	"Nothing ever changes, does it?",
-	"Am I awake right now?",
-	"The shadows seem deeper than usual.",
-	"My thoughts are so loud in this silence.",
-	"When did it get so dark?",
-	"I feel like I'm being watched.",
-	"Everything's exactly where it was before.",
-	"Does anyone know I'm here?",
-	"The walls feel closer somehow.",
-	"What was I thinking about?",
-	"Time moves so strangely here.",
-	"I can't remember the last time anything changed.",
-	"The quiet is starting to feel alive.",
-}
+local random_phrase = Thoughts("idle", 25)
 
+local fear_hurt_ironic = Thoughts("fear_ironic", 13)
 
-local fear_hurt_ironic = {
-	"I bet there's a lesson in this... if I survive.",
-	"My future biographer won't believe this part.",
-	"Well, this is a stupid way to go.",
-	"At least my life wasn't boring.",
-	"Note to self: Never do this again.",
-	"This isn't the worst day to die.",
-	"This is fine. Everything's fine.",
-	"At least I'll die knowing I was right.",
-	"Guess I'm getting what I deserved.",
-	"Well, I asked for an adventure.",
-	"They'll probably laugh at this funeral.",
-	"At least it'll make a good story... if anyone lives to hear it.",
-	"I've survived worse... probably.",
-}
+local fear_phrases = Thoughts("fear", 17, 2, 3)
 
-local fear_phrases = {
-	"It's not that bad... right?",
-	"I don't want to die like this.",
-	"Is this really how it ends?",
-	"This isn't good.",
-	"Is this really how it ends?",
-	"I don't want to die like this.",
-	"I wish I had a way out.",
-	"I regret so many things.",
-	"This can't be it.",
-	"I can't believe this is happening to me.",
-	"I should've taken this more seriously.",
-	"What if I don't make it..?",
-	"This is worse than I thought.",
-	"This is so unfair.",
-	"I can't give up yet.",
-	"I never thought it would be like this.",
-	"I should've listened to my instincts.",
-	"Breathe. Just breathe.",
-	"Cold hands. Steady hands.",
-}
+local is_aimed_at_phrases = Thoughts("aimed_at", 13)
 
-local is_aimed_at_phrases = {
-    "Oh God. This is it.",
-    "Don't. move.",
-    "Is this really how I die?",
-    "I should've run. Why didn't I run?",
-    "Please don't pull the trigger. Please.",
-    "I can see their finger on the trigger.",
-    "I don't want to die. Not like this.",
-    "If I beg, will it make it worse?",
-    "This can't be real. This can't be real.",
-    "Someone help me. Please. Someone.",
-    "I don't want to die in a place like this.",
-    "I don't want my last thought to be fear.",
-    "I don't want to die.",
-}
+local near_death_poetic = Thoughts("dying", 11)
 
-local near_death_poetic = {
-	"Trying to stand... but I just can't...",
-	"Breathing's just shallow sips of nothing...",
-	"Can't tell if my eyes are open or not anymore...",
-	"Last thing I'll taste is my own blood and copper.",
-	"Eyes keep sliding off things.",
-	"Can't remember how standing works.",
-	"Everything echoes inside my skull.",
-	"Blinking takes too long to come back.",
-	"Fingers won't close around anything.",
-	"Lungs refuse to be full.",
-	"Regrets are pointless now.",
-}
+local near_death_positive = Thoughts("dying_hope", 14)
 
-local near_death_positive = {
-	"I don't want to die.",
-	"I have to survive.",
-	"There's still a chance.",
-	"I can't let fear win.",
-	"Just one more try.",
-	"I refuse to die here.",
-	"Alright... think this through.",
-	"Just stay still. Moving makes it worse.",
-	"Breathe slow. Panic won't help.",
-	"It's not over until it's over.",
-	"Pain is just a signal. Ignore it.",
-	"If this is it... at least it's gonna be quick.",
-	"I've survived worse. Probably.",
-	"This isn't how I pictured it.",
-}
+local broken_limb = Thoughts("broken", 7)
 
-local broken_limb = {
-	"FUCK. FUCK. ITS DEFINITELY BROKEN!",
-	"I CAN FEEL THE BONE PIECES MOVING!",
-	"IT'S FUCKING BROKEN. I THINK..",
-	"It hurts just thinking about it. Definitely broken.",
-	"I don't think it should bend here.",
-	"Oh fuck. It is snapped.",
-	"I don't see any open fracture, but I feel like I broke something",
-}
+local dislocated_limb = Thoughts("dislocated", 5)
 
-local dislocated_limb = {
-	"Yeah that shouldn't be bending like that.",
-	"I have to get this bone back in.",
-	"No... I have to move it back in place.",
-	"It just hurts so much there. I might need a check up.",
-	"My limb is out of place.",
-}
+local hungry_a_bit = Thoughts("hungry", 4)
 
-local hungry_a_bit = {
-    "Mgh, I'm hungry...",
-    "Some food would be great...",
-    "I'm hungry...",
-    "I should eat something.",
-}
+local very_hungry = Thoughts("starving", 3)
 
-local very_hungry = {
-    "My stomach... Ugh...",
-    "If I don't eat, I'll feel even worse...",
-    "Stomach... Damn it... I feel sick",
-}
+local after_unconscious = Thoughts("wake", 11)
 
-local after_unconscious = {
-    "What happened? It hurts...",
-	"Where am I? Why does it hurt...",
-	"I-I thought I was going to die...",
-	"My head... What happened?",
-	"Did I almost die a second ago?",
-	"It felt like I died.",
-	"The heavens didn't take me?",
-	"Ohh-fuck... my head is aching...",
-	"Oh it's gonna be hard to get up right now... but I have to...",
-	"I don't recognize this place at all... or do I?",
-	"I don't want to experience this EVER AGAIN!",
-}
+local slight_braindamage_phraselist = Thoughts("confused", 8)
 
-local slight_braindamage_phraselist = {
-	"I don't understand...",
-	"It doesn't make sense...",
-	"Where am I?",
-	"Huh? What is this..?",
-	"I don't know what is happening...",
-	"Hello?",
-	"Ughhh ohhhh...      huh...",
-	"What... is happening?",
-}
+local braindamage_phraselist = Thoughts("braindamage", 11)
 
-local braindamage_phraselist = {
-	"Bbbee.. wheea mgh?!",
-	"Bmmeee... mehk...",
-	"Mm--hhhh. Mmm?",
-	"Ghmgh whhh...",
-	"Ahgg...mg?",
-	"Hgghh... D-Dmmh.",
-	"Lmmmphf, mp-hf!",
-	"Heeelllhhpphp...",
-	"Nghh... Gmh?",
-	"Ggg... Bgh..",
-	"Bhrhraihin.",
-}
+local cold_phraselist = Thoughts("cold", 7)
 
-local cold_phraselist = {
-	"It's getting very cold..",
-	"Too cold for me.",
-	"I'm shivering, fucking hell, man.",
-	"Extremely chilly out here..",
-	"Need something to heat up...",
-	"I feel pretty cold...",
-	"I feel sick from that cold, fuck."
-}
+local freezing_phraselist = Thoughts("freezing", 6)
 
-local freezing_phraselist = {
-	"I.. ca.. can't feel m-my b-body..",
-	"I can't.. f-feel my legs...",
-	"I'm f-fuck-king fre-ezing..",
-	"I-I think-k my face is num-mb..",
-	"Cold-d..",
-	"I.. can't feel any-ythi-ing..",
-}
+local numb_phraselist = Thoughts("numb", 6)
 
-local numb_phraselist = {
-	"It's not.. cold anymore..",
-	"Why... does it feel warm..?",
-	"I think I'm okay... I think...",
-	"Finally some warmth...",
-	"I'm warm again... Somehow...",
-	"I was just freezing... Where did this heat come from..?",
-}
+local hot_phraselist = Thoughts("hot", 7)
 
-local hot_phraselist = {
-	"I'm so sweaty..",
-	"This heat is killing me..",
-	"My clothing is covered in sweat, fuck.",
-	"My sweat fucking reeks. I should really cool down...",
-	"It's a bit too hot, fuck, man.",
-	"I'm heating up real bad...",
-	"Why is it so hot in here?",
-}
+local heatstroke_phraselist = Thoughts("heatstroke", 5)
 
-local heatstroke_phraselist = {
-	"I NEED WATER!!",
-	"Please... water...",
-	"I feel dizzy... Fuuck-",
-	"MY HEAD!- It hurts..",
-	"My head is aching..",
-}
-
-local heatvomit_phraselist = {
-	"That heat..- I'm gonna vomit-",
-	"Ugghhh... I'm about to puke-",
-	"Fuuck.. Oughhh.. I don't feel-"
-}
+local heatvomit_phraselist = Thoughts("heatvomit", 3)
 
 local hg_showthoughts = ConVarExists("hg_showthoughts") and GetConVar("hg_showthoughts") or CreateClientConVar("hg_showthoughts", "1", true, true, "Toggle thoughts of your character", 0, 1)
 
@@ -445,7 +256,10 @@ local function get_status_message(ply)
 	if most_wanted_phraselist then
 		str = most_wanted_phraselist[math.random(#most_wanted_phraselist)]
 
-		return str
+		-- sharp_pain screams are not phrase keys
+		if most_wanted_phraselist == sharp_pain then return str end
+
+		return LocalizeThought(str)
 	else
 		return ""
 	end
@@ -477,7 +291,7 @@ function hg.get_phraselist(ply, type)
 	local needed_list = allowedlist_types[type]
 
 	local str = needed_list[math.random(#needed_list)]
-	return str
+	return LocalizeThought(str)
 end
 
 function hg.get_status_message(ply)

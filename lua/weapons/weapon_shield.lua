@@ -1,7 +1,7 @@
 if true then return end
 if SERVER then AddCSLuaFile() end
-SWEP.PrintName = "Ballistic shield"
-SWEP.Instructions = "A ballistic shield"
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.shield.name")) or "Ballistic shield"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.shield.desc")) or "A ballistic shield"
 SWEP.Category = "ZCity Other"
 SWEP.Instructions = ""
 SWEP.Spawnable = false

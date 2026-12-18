@@ -52,7 +52,7 @@ hook.Add("HUDPaint", "HMCD_SubRoles_Abilities", function()
 	if(ply:Alive())then
 		if(ply.isTraitor)then
 			if(ply.SubRole == "traitor_infiltrator" or ply.SubRole == "traitor_infiltrator_soe")then
-				local text = "(HOLD)[ALT + E] Break Neck"
+				local text = hg.L("modes-a.neck")
 				local tw, th = surface.GetTextSize(text)
 				local cx, cy = trace.HitPos:ToScreen().x, trace.HitPos:ToScreen().y
 				cy = cy + y_offset
@@ -72,7 +72,7 @@ hook.Add("HUDPaint", "HMCD_SubRoles_Abilities", function()
 				
 				if(IsValid(aim_ent))then
 					if(aim_ent:IsRagdoll())then
-						local text = "[ALT + R] Exchange Appearances"
+						local text = hg.L("modes-a.disguise")
 						local tw, th = surface.GetTextSize(text)
 						local cx, cy = trace.HitPos:ToScreen().x, trace.HitPos:ToScreen().y
 						
@@ -85,7 +85,7 @@ hook.Add("HUDPaint", "HMCD_SubRoles_Abilities", function()
 			
 			if(ply.SubRole == "traitor_assasin" or ply.SubRole == "traitor_assasin_soe" or ply.PlayerClassName == "sc_infiltrator")then
 				local aim_ent, other_ply, trace = MODE.GetPlayerTraceToOther(ply, nil, MODE.DisarmReach)
-				local text = "(HOLD)[ALT + E] Disarm"
+				local text = hg.L("modes-a.disarm")
 				local tw, th = surface.GetTextSize(text)
 				local cx, cy = trace.HitPos:ToScreen().x, trace.HitPos:ToScreen().y
 				cy = cy + y_offset
@@ -199,13 +199,17 @@ local traitor_panel = {
     assistant_status_cache = {},
     assistant_avatars = {}, 
     avatar_materials = {}, 
+    playersByName = {},
     colors = {
         bg = Color(30, 0, 0, 230),
         border = Color(180, 0, 0, 255),
         border_inner = Color(90, 0, 0, 150),
         title = Color(255, 255, 255, 255),
         words = Color(255, 80, 80, 255),
-        assistant = Color(200, 70, 70, 255)
+        assistant = Color(200, 70, 70, 255),
+        hint = Color(180, 180, 180, 220),
+        label = Color(220, 220, 220),
+        inactive = Color(150, 150, 150)
     }
 }
 
@@ -318,7 +322,7 @@ hook.Add("HUDPaint", "DrawTraitorPanel", function()
     surface.DrawOutlinedRect(x, y, traitor_panel.width, height, 2)
     
 
-    local title = is_main and "MAIN TRAITOR" or "TRAITOR'S ASSISTANT"
+    local title = is_main and hg.L("modes-a.main_traitor") or hg.L("modes-a.helper")
     draw.SimpleText(title, "TraitorPanelTitle", x + traitor_panel.width/2, y + 15, 
                     traitor_panel.colors.title, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     
@@ -327,12 +331,12 @@ hook.Add("HUDPaint", "DrawTraitorPanel", function()
     surface.DrawLine(x + 15, y + 30, x + traitor_panel.width - 15, y + 30)
     
 
-    draw.SimpleText("Press F4 to toggle panel", "TraitorPanelText", x + traitor_panel.width/2, y + 42, 
-                    Color(180, 180, 180, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    draw.SimpleText(hg.L("modes-a.toggle"), "TraitorPanelText", x + traitor_panel.width/2, y + 42,
+                    traitor_panel.colors.hint, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     
     local word_y = y + 65
-    draw.SimpleText("Secret Words:", "TraitorPanelText", x + traitor_panel.width/2, word_y, 
-                    Color(220, 220, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    draw.SimpleText(hg.L("modes-a.passwords"), "TraitorPanelText", x + traitor_panel.width/2, word_y,
+                    traitor_panel.colors.label, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     
     word_y = word_y + 25
     local word1 = MODE.TraitorWord or "???"
@@ -362,11 +366,18 @@ hook.Add("HUDPaint", "DrawTraitorPanel", function()
         end
         
         if has_assistants then
-            draw.SimpleText("Your Assistants:", "TraitorPanelText", x + traitor_panel.width/2, assist_y, 
-                            Color(220, 220, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            draw.SimpleText(hg.L("modes-a.helpers"), "TraitorPanelText", x + traitor_panel.width/2, assist_y,
+                            traitor_panel.colors.label, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
             
             assist_y = assist_y + 25   
             
+            local byName = traitor_panel.playersByName
+            table.Empty(byName)
+            for _, v in player.Iterator() do
+                local name = v.isTraitor and v.CurAppearance and v.CurAppearance.AName
+                if name and not byName[name] then byName[name] = v end
+            end
+
             for _, traitor_info in ipairs(MODE.TraitorsLocal) do
                 if not traitor_info or #traitor_info < 2 then continue end
                 
@@ -378,13 +389,7 @@ hook.Add("HUDPaint", "DrawTraitorPanel", function()
                 local name = traitor_info[2]
                 local steamID = traitor_info[3] or ""
                 
-                local player_found = nil
-                for _, v in player.Iterator() do
-                    if v.isTraitor and v.CurAppearance and v.CurAppearance.AName == name then
-                        player_found = v
-                        break
-                    end
-                end
+                local player_found = byName[name]
                 
                 local is_alive = true
                 if traitor_panel.assistant_status_cache[name] == false then
@@ -406,10 +411,10 @@ hook.Add("HUDPaint", "DrawTraitorPanel", function()
                 end
                 
                 local alpha = traitor_panel.dead_anim[name] or 255
-                local display_color = is_alive and color or Color(150, 150, 150)
+                local display_color = is_alive and color or traitor_panel.colors.inactive
                 display_color = Color(display_color.r, display_color.g, display_color.b, alpha)
                 
-                local status = is_alive and "" or " [DEAD]"
+                local status = is_alive and "" or hg.L("modes-a.dead")
 
 
                 local display_name = name
@@ -449,8 +454,8 @@ hook.Add("HUDPaint", "DrawTraitorPanel", function()
             end
         else
 
-            draw.SimpleText("No assistants available", "TraitorPanelText", x + traitor_panel.width/2, assist_y, 
-                            Color(150, 150, 150), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            draw.SimpleText(hg.L("modes-a.no_helpers"), "TraitorPanelText", x + traitor_panel.width/2, assist_y,
+                            traitor_panel.colors.inactive, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
     else
 

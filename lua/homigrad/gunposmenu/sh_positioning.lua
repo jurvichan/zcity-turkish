@@ -33,7 +33,7 @@ if SERVER then
             local v1 = math.Clamp(ply:GetInfoNum("hg_gunorigin_x",0),-4,4)
             local v2 = math.Clamp(ply:GetInfoNum("hg_gunorigin_y",0),-4,4)
             local v3 = math.Clamp(ply:GetInfoNum("hg_gunorigin_z",0),-4,4)
-            local changedtable = hg.GunPositions[ply].ChangedTable or {}
+            local changedtable = hg.GunPositions[ply] and hg.GunPositions[ply].ChangedTable or {}
             local gunpostable = {v1,v2,v3,ChangedTable = changedtable}
             hg.GunPositions[ply] = gunpostable
             
@@ -45,6 +45,8 @@ if SERVER then
                 NetworkingTable[ply] = hg.GunPositions[ply]
             end
         end
+
+        if next(NetworkingTable) == nil then return end
 
         net.Start("send_positioning",true)
             net.WriteTable(NetworkingTable)
