@@ -2453,7 +2453,7 @@ function SWEP:PlayAnim(anim, data, cycling, callback, reverse, sendtoclient, cur
 		self.callback = callback
 		--print(self.callback)
 		timer.Create("AnimCallback"..self:EntIndex(), time - callbackAdjust or 0, 1, function()
-			if not self.callback then return end
+			if not IsValid(self) or not self.callback then return end
 			self.callback(self)
 			--self.callback = nil
 		end)
