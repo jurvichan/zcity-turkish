@@ -72,29 +72,27 @@ if SERVER then
 	local time2 = CurTime()
 	local ents_FindInSphere = ents.FindInSphere
 	hook.Add("Think", "path_think", function()
-		if time2 > CurTime() then return end
+		local now = CurTime()
+		if time2 > now then return end
 		time2 = time2 + 1
 
 		for i, tbl in ipairs(hg.gasolinePath) do
 			local pos, ignited = tbl[1], tbl[2]
 			
-			if isnumber(ignited) and (ignited + 60) < CurTime() then tbl[2] = true continue end
+			if isnumber(ignited) and (ignited + 60) < now then tbl[2] = true continue end
 			
 			if isnumber(ignited) then
-				local something_ignited = false
-				
-				for i, tbl2 in ipairs(hg.gasolinePath) do
-					if not tbl2[2] and (tbl[1] - tbl2[1]):LengthSqr() < 2048 then
-						tbl2[2] = CurTime()
+				for _, tbl2 in ipairs(hg.gasolinePath) do
+					if not tbl2[2] and pos:DistToSqr(tbl2[1]) < 2048 then
+						tbl2[2] = now
 						tbl2[3] = tbl[3] or tbl2[3]
-						something_ignited = true
 					end
 				end
 			
 				for i, obj in ipairs(ents_FindInSphere(pos, 32)) do
-					if obj:GetMoveType() == MOVETYPE_NONE then continue end
+					if not IsValid(obj) or obj:GetMoveType() == MOVETYPE_NONE then continue end
 					
-					if IsValid(obj) and (((not obj:IsPlayer()) or (obj:Alive() and obj:GetMoveType() != MOVETYPE_NOCLIP and !IsValid(obj.FakeRagdoll))) and not obj:IsOnFire() and obj:WaterLevel() < 1)  then
+					if (((not obj:IsPlayer()) or (obj:Alive() and obj:GetMoveType() != MOVETYPE_NOCLIP and !IsValid(obj.FakeRagdoll))) and not obj:IsOnFire() and obj:WaterLevel() < 1)  then
 						--obj:Ignite(30 * ((obj.shouldburn or 0) + 1))
 						CreateVFire(obj, obj:GetPos(), -vector_up, 100, tbl[3])
 						--CreateVFire(parent, pos, normal, newFeed, spreader)
@@ -126,13 +124,13 @@ if SERVER then
 		end
 
 		local pos = ent:GetPos()
-		local maxs, mins, center = ent:OBBMaxs(), ent:OBBMins(), ent:OBBCenter()
+		local velocity = ent:GetVelocity()
 		
-		ent.lastvel = ent.lastvel or ent:GetVelocity()
+		ent.lastvel = ent.lastvel or velocity
 
-		local diff = ent.lastvel:LengthSqr() - ent:GetVelocity():LengthSqr()
+		local diff = ent.lastvel:LengthSqr() - velocity:LengthSqr()
 		if math.abs(diff) > 75 * 75 and drum.Volume > 1 then
-			ent.lastvel = ent:GetVelocity()
+			ent.lastvel = velocity
 
 			ent:EmitSound("player/footsteps/wade3.wav", 65, math.random(55, 75) * math.Clamp(2 - drum.Volume * 0.1, 1, 2))
 		--elseif diff > 0 then
@@ -152,7 +150,7 @@ if SERVER then
 			vecTemp[3] = drum.Volume / dot - ent:OBBCenter()[3]
 			
 			local volumePos = center + vecTemp
-			volumePos:Add(ent:GetVelocity() / 8)
+			volumePos:Add(velocity / 8)
 			
 			if math_Round(high_point[3], 1) < math_Round(volumePos[3], 1) + 1 then
 				drum.Volume = math_max(drum.Volume - 0.1, 0)
@@ -173,13 +171,13 @@ if SERVER then
 
 						table.insert(hg.gasolinePath, {tr.HitPos, false})
 					end
-				elseif tr.Entity != Entity(0) then
+				elseif IsValid(tr.Entity) and tr.Entity != Entity(0) then
 					tr.Entity.shouldburn = tr.Entity.shouldburn and tr.Entity.shouldburn + 1 or 1
 				end
 
 				net.Start("gas particle")
 				net.WriteVector(pos + high_point)
-				net.WriteVector(vector_up * 0 + ent:GetVelocity() + VectorRand(-15, 15) + (pos + high_point - (center + ent:GetPos())):GetNormalized() * 60)
+				net.WriteVector(velocity + VectorRand(-15, 15) + (pos + high_point - (center + pos)):GetNormalized() * 60)
 				net.WriteEntity(ent)
 				net.Broadcast()
 			else
@@ -206,8 +204,10 @@ if SERVER then
 	end)
 
 	hook.Add("EntityRemoved", "drum_removed", function(ent)
-		local drum = hg.drums[ent:EntIndex()]
-		if drum then
+		local index = ent:EntIndex()
+		local drum = hg.drums[index]
+		if drum and drum.Entity == ent then
+			hg.drums[index] = nil
 			if drum.loopsound then
 				drum.loopsound:Stop()
 				drum.loopsound = nil
@@ -237,14 +237,12 @@ else
 
 	hg.effparticles = hg.effparticles or {}
 
-	local oldgas = {}
 	net.Receive("gasoline_path", function()
-		table.CopyFromTo(hg.gasolinePath, oldgas)
-
 		hg.gasolinePath = net.ReadTable()
 
 		for i, eff in pairs(hg.effparticles) do
 			if hg.gasolinePath[i] then continue end
+			hg.effparticles[i] = nil
 
 			if eff and eff:IsValid() then
 				eff:StopEmissionAndDestroyImmediately()
