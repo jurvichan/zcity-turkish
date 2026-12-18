@@ -437,9 +437,13 @@ SWEP.StaminaReloadMul = 1
 net.Receive("hgwep reload", function()
 	local self = net.ReadEntity()
 	local time = net.ReadFloat()
-	if self and self.SetClip1 then self:SetClip1(net.ReadInt(10)) end
-	self.StaminaReloadTime = net.ReadFloat()
-	self.StaminaReloadMul = net.ReadFloat()
+	local clip = net.ReadInt(10)
+	local staminaTime = net.ReadFloat()
+	local staminaMul = net.ReadFloat()
+	if not IsValid(self) then return end
+	if self.SetClip1 then self:SetClip1(clip) end
+	self.StaminaReloadTime = staminaTime
+	self.StaminaReloadMul = staminaMul
 	if self.Reload then self:Reload(time) end
 end)
 

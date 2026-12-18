@@ -12,7 +12,9 @@ if CLIENT then
 
 	concommand.Add("hg_change_ammotype", function(ply, cmd, args)
 	    local wep = ply:GetActiveWeapon()
-	    local type_ = math.Round(args[1])
+	    local type_ = tonumber(args[1])
+	    if not type_ then return end
+	    type_ = math.Round(type_)
 	    if wep and ishgweapon(wep) and (wep:Clip1() == 0 or wep.AllwaysChangeAmmo) and wep:CanUse() and wep.AmmoTypes and wep.AmmoTypes[type_] then
 	        ply:ChatPrint("Changed ammotype to: " .. wep.AmmoTypes[type_][1])
 	        net.Start("changeAmmoType")
@@ -24,6 +26,7 @@ if CLIENT then
 
 	net.Receive("unload_ammo",function()
 		local wep = net.ReadEntity()
+		if not IsValid(wep) or not wep.AnimList then return end
 		if wep.AnimList["unload"] then
 			wep:PlayAnim("unload", wep.UnloadAnimTime)
 		else
@@ -39,9 +42,11 @@ else
 
 	net.Receive("unload_ammo", function(len, ply)
 		local wep = net.ReadEntity()
+        if not IsValid(ply) or not IsValid(wep) then return end
         if ply:GetNWFloat("willsuicide", 0) > 0 then return end -- you cant escape.
+        if wep:GetOwner() ~= ply then return end
         wep.drawBullet = nil
-        if wep and wep:GetOwner() == ply and ishgweapon(wep) and wep:Clip1() > 0 and wep:CanUse() then
+        if ishgweapon(wep) and wep:Clip1() > 0 and wep:CanUse() then
 			ply:GiveAmmo(wep:Clip1(), wep:GetPrimaryAmmoType(), true)
 			wep:SetClip1(0)
 			if wep.Unload then
