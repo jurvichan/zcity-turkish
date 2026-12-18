@@ -121,15 +121,15 @@ hg.settings:AddOpt("Sound","hg_quietshots", "player-ui.setting_quietshots")
 
 
 local categoryKeys = {
-	["Gameplay"] = "player-ui.category_gameplay",
-	["Server-side settings"] = "player-ui.category_server_side_settings",
-	["Debug"] = "player-ui.category_debug",
-	["Optimization"] = "player-ui.category_optimization",
-	["Blood"] = "player-ui.category_blood",
-	["UI"] = "player-ui.category_ui",
-	["Weapons"] = "player-ui.category_weapons",
-	["View"] = "player-ui.category_view",
-	["Sound"] = "player-ui.category_sound",
+    ["Gameplay"] = "player-ui.category_gameplay",
+    ["Server-side settings"] = "player-ui.category_server_side_settings",
+    ["Debug"] = "player-ui.category_debug",
+    ["Optimization"] = "player-ui.category_optimization",
+    ["Blood"] = "player-ui.category_blood",
+    ["UI"] = "player-ui.category_ui",
+    ["Weapons"] = "player-ui.category_weapons",
+    ["View"] = "player-ui.category_view",
+    ["Sound"] = "player-ui.category_sound",
 }
 
 function hg.CreateCategory(ctgName, ParentPanel, yPos)

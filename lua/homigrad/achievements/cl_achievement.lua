@@ -78,7 +78,8 @@ local function createButton_2(frame, ach, text, func, y)
     if ach.showpercent then base = base .. " | " .. (value / ach.needed_value * 100) .. "%" end
     local upper = string.upper(base)
     if hg.Lang.Get() == "tr" then
-        upper = string.upper((base:gsub(utf8.charpattern, upperTR)))
+        local mapped = base:gsub(utf8.charpattern, upperTR)
+        upper = string.upper(mapped)
     end
     local length = utf8.len(base)
     local result, lastCount = base, 0
@@ -227,7 +228,8 @@ function hg.DrawAchievmentsMenu(ParentPanel)
             surface.SetFont("ZCity_Tiny")
             local desc = hg.L(curent_panel_ach.description)
             local res2 = utf8.sub(desc, 1, math.ceil(utf8.len(desc) * self.HoverLerp))
-            local lines = string.Explode("\n", (res2:gsub("\\n", "\n")))
+            local revealed = res2:gsub("\\n", "\n")
+            local lines = string.Explode("\n", revealed)
             surface.SetTextColor(170,170,170)
             local lnh=ht/2
             for i,line in ipairs(lines) do

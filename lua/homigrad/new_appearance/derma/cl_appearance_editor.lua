@@ -21,10 +21,11 @@ local presetsDir = "zcity/appearances/presets/"
 
 local function cleanPresetName(name)
     -- Keep Turkish letters intact while excluding path separators and punctuation.
-    return string.Trim((name:gsub(utf8.charpattern, function(char)
+    local cleaned = name:gsub(utf8.charpattern, function(char)
         if char:match("^[%w _-]$") or string.find("çğıöşüÇĞİÖŞÜ", char, 1, true) then return char end
         return ""
-    end)))
+    end)
+    return string.Trim(cleaned)
 end
 
 local function SavePreset(strName, tblAppearance)
@@ -660,7 +661,7 @@ function PANEL:PostInit()
     end
     function deletePresetBtn:DoClick()
         local presetName = string.Trim(presetNameEntry:GetValue())
-        if presetName == "" or cleanPresetName(presetName) ~= presetName then
+        if presetName == "" or cleanPresetName(presetName) != presetName then
             surface.PlaySound("buttons/button10.wav")
             notification.AddLegacy(hg.L("player-ui.preset_delete_name"), NOTIFY_ERROR, 3)
             return
