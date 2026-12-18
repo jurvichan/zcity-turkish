@@ -88,6 +88,7 @@ end
 --atlaschat.coolvetica
 surface.CreateFont("HomigradFont", {
 	font = font(),
+	extended = true,
 	size = ScreenScale(10),
 	weight = 1100,
 	outline = false
@@ -102,6 +103,7 @@ surface.CreateFont("ScoreboardPlayer", {
 
 surface.CreateFont("HomigradFontBig", {
 	font = font(),
+	extended = true,
 	size = ScreenScale(12),
 	weight = 1100,
 	outline = false,
