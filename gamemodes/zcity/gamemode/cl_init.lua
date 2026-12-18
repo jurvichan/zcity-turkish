@@ -4,6 +4,43 @@ local function GL(key, fallback, ...)
 end
 
 zb = zb or {}
+-- Refresh only the translated controls. Reopening a frame can resend requests or lose edits.
+function zb.BindMenuLanguage(panel, refresh)
+	local onRemove = panel.OnRemove
+	panel.OnRemove = function(self)
+		hook.Remove("HG_LanguageChanged", self)
+		if onRemove then onRemove(self) end
+	end
+	hook.Add("HG_LanguageChanged", panel, refresh)
+	refresh(panel)
+end
+
+-- Cache one measured line per label, including changing player names and available width.
+function zb.MenuTextFitter(font)
+	local previous, width, fitted
+	return function(text, available)
+		if text == previous and available == width then return fitted end
+		previous, width = text, available
+		surface.SetFont(font)
+		fitted = text
+		if surface.GetTextSize(text) <= available then return fitted end
+
+		text = utf8.force(text)
+		local low, high = 0, utf8.len(text)
+		fitted = surface.GetTextSize("...") <= available and "..." or ""
+		while low < high do
+			local mid = math.ceil((low + high) / 2)
+			local candidate = utf8.sub(text, 1, mid) .. "..."
+			if surface.GetTextSize(candidate) <= available then
+				low, fitted = mid, candidate
+			else
+				high = mid - 1
+			end
+		end
+		return fitted
+	end
+end
+
 include("shared.lua")
 include("loader.lua")
 
@@ -75,7 +112,7 @@ function hg.DrawBlur(panel, amount, passes, alpha)
 			surface.DrawTexturedRect(x * -1, y * -1, ScrW(), ScrH())
 			return
 		end
-		blursettings = {amount, passes}
+		blursettings[1], blursettings[2] = amount, passes
 		for i = -(passes or 0.2), 1, 0.2 do
 			blur:SetFloat("$blur", i * amount)
 			blur:Recompute()
@@ -103,6 +140,8 @@ end
 
 BlurBackground = BlurBackground or hg.DrawBlur
 
+local fitSpectator = zb.MenuTextFitter("HomigradFont")
+local fitCharacter = zb.MenuTextFitter("HomigradFont")
 local keydownattack
 local keydownattack2
 local keydownreload
@@ -115,14 +154,15 @@ hook.Add("HUDPaint","FUCKINGSAMENAMEUSEDINHOOKFUCKME",function()
 	
 	surface.SetFont("HomigradFont")
 	surface.SetTextColor(255, 255, 255, 255)
-	local txt = GL("gm-core.hud_spectating", "Spectating player: %s", spect:Name())
-	local w, h = surface.GetTextSize(txt)
-	surface.SetTextPos(ScrW() / 2 - w / 2, ScrH() / 8 * 7)
-	surface.DrawText(txt)
-	local txt = GL("gm-core.hud_ingame_name", "In-game name: %s", spect:GetPlayerName())
-	local w, h = surface.GetTextSize(txt)
-	surface.SetTextPos(ScrW() / 2 - w / 2, ScrH() / 8 * 7 + h)
-	surface.DrawText(txt)
+	local width = ScrW() * 0.96
+	local playerName = fitSpectator(GL("gm-core.hud_spectating", "Spectating player: %s", spect:Name()), width)
+	local character = fitCharacter(GL("gm-core.hud_ingame_name", "In-game name: %s", spect:GetPlayerName()), width)
+	local w, h = surface.GetTextSize(playerName)
+	local y = math.min(ScrH() * 0.875, ScrH() * 0.93 - 2 * h)
+	surface.SetTextPos((ScrW() - w) / 2, y)
+	surface.DrawText(playerName)
+	surface.SetTextPos((ScrW() - surface.GetTextSize(character)) / 2, y + h)
+	surface.DrawText(character)
 end)
 
 hook.Add("HG_CalcView", "zzzzzzzUwU", function(ply, pos, angles, fov)
@@ -331,6 +371,7 @@ end
 
 surface.CreateFont("ZB_InterfaceSmall", {
     font = font(),
+    extended = true,
     size = ScreenScale(6),
     weight = 400,
     antialias = true
@@ -338,6 +379,7 @@ surface.CreateFont("ZB_InterfaceSmall", {
 
 surface.CreateFont("ZB_InterfaceMedium", {
     font = font(),
+    extended = true,
     size = ScreenScale(10),
     weight = 400,
     antialias = true
@@ -345,6 +387,7 @@ surface.CreateFont("ZB_InterfaceMedium", {
 
 surface.CreateFont("ZB_ScrappersMedium", {
     font = font(),
+    extended = true,
     size = ScreenScale(10),
     weight = 400,
     antialias = true
@@ -352,13 +395,15 @@ surface.CreateFont("ZB_ScrappersMedium", {
 
 surface.CreateFont("ZB_InterfaceMediumLarge", {
     font = font(),
-    size = 35,
+    extended = true,
+    size = math.max(16, math.Round(35 * math.min(ScrW() / 1920, ScrH() / 1080))),
     weight = 400,
     antialias = true
 })
 
 surface.CreateFont("ZB_InterfaceLarge", {
     font = font(),
+    extended = true,
     size = ScreenScale(20),
     weight = 400,
     antialias = true
@@ -366,7 +411,8 @@ surface.CreateFont("ZB_InterfaceLarge", {
 
 surface.CreateFont("ZB_InterfaceHumongous", {
     font = font(),
-    size = 200,
+    extended = true,
+    size = math.min(255, math.Round(200 * ScrH() / 1080)),
     weight = 400,
     antialias = true
 })
@@ -439,12 +485,14 @@ local colorBGBlacky = Color(40,40,40,255)
 hg.muteall = false
 hg.mutespect = false
 
+local sliderRed = Color(255, 0, 0)
+
 local function OpenPlayerSoundSettings(selfa, ply)
 	local Menu = DermaMenu()
 	
 	if not hg.playerInfo[ply:SteamID()] or not istable(hg.playerInfo[ply:SteamID()]) then addToPlayerInfo(ply, false, 1) end
 
-	local mute = Menu:AddOption( "Mute", function(self)
+	local mute = Menu:AddOption("", function(self)
 		if hg.muteall || hg.mutespect then return end
 		
 		self:SetChecked(not ply:IsMuted())
@@ -453,6 +501,10 @@ local function OpenPlayerSoundSettings(selfa, ply)
 		addToPlayerInfo(ply, ply:IsMuted(), hg.playerInfo[ply:SteamID()][2])
 	end ) -- get your stupid one line ass outta here
 
+	zb.BindMenuLanguage(Menu, function(self)
+		mute:SetText(GL("ui-menus.mute", "Mute"))
+		self:InvalidateLayout()
+	end)
 	mute:SetIsCheckable( true )
 	mute:SetChecked( ply:IsMuted() )
 	local volumeSlider = vgui.Create("DSlider", Menu)
@@ -468,8 +520,8 @@ local function OpenPlayerSoundSettings(selfa, ply)
 	end
 
 	function volumeSlider:Paint(w,h)
-		draw.RoundedBox( 0, 0, 0, w, h, Color( 0, 0, 0 ) )
-		draw.RoundedBox( 0, 0, 0, w*self:GetSlideX(), h, Color( 255, 0, 0 ) )
+		draw.RoundedBox( 0, 0, 0, w, h, color_black )
+		draw.RoundedBox( 0, 0, 0, w*self:GetSlideX(), h, sliderRed )
 		draw.DrawText( ( math.Round( 100*self:GetSlideX(), 0 ) ).."%", "DermaDefault", w/2, h/4, color_white, TEXT_ALIGN_CENTER )
 	end
 	function volumeSlider.Knob.Paint(self) end
@@ -509,6 +561,62 @@ hook.Add("Player_Death", "fixSpectatorVoiceEffect", function(ply)
 	end
 end)
 
+local function OpenPlayerOptions(ply)
+	local menu = DermaMenu()
+	local account = menu:AddOption("", function()
+		zb.Experience.AccountMenu(ply)
+	end)
+	local copy = menu:AddOption("", function()
+		SetClipboardText(ply:SteamID())
+	end)
+	zb.BindMenuLanguage(menu, function(self)
+		account:SetText(GL("ui-menus.account", "Account"))
+		copy:SetText(GL("ui-menus.copy_steam_id", "Copy SteamID"))
+		self:InvalidateLayout()
+	end)
+	menu:Open()
+end
+
+local function SetupScoreRow(row, sound, ply, top, bottom)
+	local fitName = zb.MenuTextFitter("ZB_InterfaceMediumLarge")
+	local gap = math.max(4, ScreenScale(3))
+	surface.SetFont("ZB_InterfaceMediumLarge")
+	local _, height = surface.GetTextSize("Ğş")
+	row:SetTall(math.max(ScreenScaleH(22), height + gap))
+	row:DockMargin(gap, gap / 2, gap, 0)
+	local icon = math.min(row:GetTall() - gap, math.max(16, ScreenScale(10)))
+	local inset = (row:GetTall() - icon) / 2
+	sound:SetWide(icon)
+
+	function row:Paint(w, h)
+		if not IsValid(ply) then return end
+		surface.SetDrawColor(top)
+		surface.DrawRect(0, 0, w, h)
+		surface.SetDrawColor(bottom)
+		surface.DrawRect(0, h / 2, w, h / 2)
+
+		local ping = tostring(ply:Ping() or GL("gm-core.sb_quited", "He quited..."))
+		surface.SetFont("ZB_InterfaceMediumLarge")
+		local pingWidth = surface.GetTextSize(ping)
+		if self.pingWidth ~= pingWidth then
+			self.pingWidth = pingWidth
+			sound:DockMargin(gap, inset, pingWidth + 2 * gap, inset)
+			self:InvalidateLayout()
+		end
+		local name = ply:Name() or GL("gm-core.sb_quited", "He quited...")
+		if self.fullName ~= name then
+			self.fullName = name
+			self:SetTooltip(name)
+		end
+		local displayName = fitName(name, w - pingWidth - icon - 4 * gap)
+		surface.SetTextColor(col)
+		surface.SetTextPos(gap, (h - height) / 2)
+		surface.DrawText(displayName)
+		surface.SetTextPos(w - gap - pingWidth, (h - height) / 2)
+		surface.DrawText(ping)
+	end
+end
+
 function GM:ScoreboardShow()
 	if IsValid(scoreBoardMenu) then
 		scoreBoardMenu:Remove()
@@ -527,11 +635,7 @@ function GM:ScoreboardShow()
 	scoreBoardMenu:ShowCloseButton( false )
 
 	local muteallbut = vgui.Create("DButton", scoreBoardMenu)
-	local w, h = ScreenScale(30),ScreenScale(6)
-	muteallbut:SetPos(scoreBoardMenu:GetWide()-w*2.3,scoreBoardMenu:GetTall() - h * 1.5)
-	muteallbut:SetSize(w, h)
-	muteallbut:SetText(GL("gm-core.sb_mute_all", "Mute all"))
-	
+	muteallbut:SetFont("DermaDefault")
 	muteallbut.Paint = function(self,w,h)
 		surface.SetDrawColor( not hg.muteall and 255 or 0, hg.muteall and 255 or 0, 0, 128)
         surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
@@ -560,11 +664,7 @@ function GM:ScoreboardShow()
 	end
 
 	local mutespectbut = vgui.Create("DButton", scoreBoardMenu)
-	local w, h = ScreenScale(30),ScreenScale(6)
-	mutespectbut:SetPos(scoreBoardMenu:GetWide()-w*1.2,scoreBoardMenu:GetTall() - h * 1.5)
-	mutespectbut:SetSize(w, h)
-	mutespectbut:SetText(GL("gm-core.sb_mute_spect", "Mute spectators"))
-	
+	mutespectbut:SetFont("DermaDefault")
 	mutespectbut.Paint = function(self,w,h)
 		surface.SetDrawColor( not hg.mutespect and 255 or 0, hg.mutespect and 255 or 0, 0, 128)
         surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
@@ -595,101 +695,81 @@ function GM:ScoreboardShow()
 		end 
 	end
 
-	local ServerName = GetHostName() or "ZCity | Developer Server | #01"
-	local tick
-	scoreBoardMenu.PaintOver = function(self,w,h)
-		surface.SetDrawColor( 255, 0, 0, 128)
-        surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
-
-		surface.SetFont( "ZB_InterfaceLarge" )
-		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local lengthX, lengthY = surface.GetTextSize(ServerName)
-		surface.SetTextPos(w / 2 - lengthX/2,10)
-		surface.DrawText(ServerName)
-
-		surface.SetFont( "ZB_InterfaceSmall" )
-		surface.SetTextColor(col.r,col.g,col.b,col.a*0.1)
-		local txt = "ZC Version: "..hg.Version
-		local lengthX, lengthY = surface.GetTextSize(txt)
-		surface.SetTextPos(w*0.01,h - lengthY - h*0.01)
-		surface.DrawText(txt)
-
-		surface.SetFont( "ZB_InterfaceMediumLarge" )
-		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local lengthX, lengthY = surface.GetTextSize(GL("gm-core.sb_players", "Players:"))
-		surface.SetTextPos(w / 4 - lengthX/2,ScreenScale(25))
-		surface.DrawText(GL("gm-core.sb_players", "Players:"))
-
-		surface.SetFont( "ZB_InterfaceMediumLarge" )
-		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local lengthX, lengthY = surface.GetTextSize(GL("gm-core.sb_spectators", "Spectators:"))
-		surface.SetTextPos(w * 0.75 - lengthX/2,ScreenScale(25))
-		surface.DrawText(GL("gm-core.sb_spectators", "Spectators:"))
-		tick = math.Round(1 / engine.ServerFrameTime())
-		local txt = "SV Tick: " .. tick
-		local lengthX, lengthY = surface.GetTextSize(txt)
-		surface.SetTextPos(w * 0.5 - lengthX/2,ScreenScale(25))
-		surface.DrawText(txt)
+	local gap = math.max(4, ScreenScale(3))
+	local join = vgui.Create("DButton", scoreBoardMenu)
+	local joinSpectators = LocalPlayer():Team() ~= TEAM_SPECTATOR
+	join:SetFont("ZB_InterfaceMedium")
+	join:SetTextColor(col)
+	join.Paint = function(self, w, h)
+		surface.SetDrawColor(255, 0, 0, 128)
+		surface.DrawOutlinedRect(0, 0, w, h, 2.5)
 	end
-	-- TEAMSELECTION
-	if LocalPlayer():Team() ~= TEAM_SPECTATOR then
-		local SPECTATE = vgui.Create("DButton",scoreBoardMenu)
-		SPECTATE:SetPos(sizeX * 0.925,sizeY * 0.095)
-		SPECTATE:SetSize(ScrW() / 20,ScrH() / 30)
-		SPECTATE:SetText("")
-		
-		SPECTATE.DoClick = function()
-			net.Start("ZB_SpecMode")
-				net.WriteBool(true)
-			net.SendToServer()
-			scoreBoardMenu:Remove()
-			scoreBoardMenu = nil
-		end
-
-		SPECTATE.Paint = function(self,w,h)
-			surface.SetDrawColor( 255, 0, 0, 128)
-			surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
-			surface.SetFont( "ZB_InterfaceMedium" )
-			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize(GL("gm-core.sb_join", "Join"))
-			surface.SetTextPos( lengthX - lengthX/2, 2)
-			surface.DrawText(GL("gm-core.sb_join", "Join"))
-		end
+	join.DoClick = function()
+		net.Start("ZB_SpecMode")
+			net.WriteBool(joinSpectators)
+		net.SendToServer()
+		scoreBoardMenu:Remove()
+		scoreBoardMenu = nil
 	end
 
-	if LocalPlayer():Team() == TEAM_SPECTATOR then
-		local PLAYING = vgui.Create("DButton",scoreBoardMenu)
-		PLAYING:SetPos(sizeX * 0.010,sizeY * 0.095)
-		PLAYING:SetSize(ScrW() / 20,ScrH() / 30)
-		PLAYING:SetText("")
-		
-		PLAYING.DoClick = function()
-			net.Start("ZB_SpecMode")
-				net.WriteBool(false)
-			net.SendToServer()
-			scoreBoardMenu:Remove()
-			scoreBoardMenu = nil
-		end
+	local players, spectators, version, serverName
+	local fitServer = zb.MenuTextFitter("ZB_InterfaceLarge")
+	local fitVersion = zb.MenuTextFitter("ZB_InterfaceSmall")
+	local playersList = vgui.Create("DScrollPanel", scoreBoardMenu)
+	local spectatorsList = vgui.Create("DScrollPanel", scoreBoardMenu)
+	local headingY, footerY
+	zb.BindMenuLanguage(scoreBoardMenu, function(self)
+		players = GL("gm-core.sb_players", "Players:")
+		spectators = GL("gm-core.sb_spectators", "Spectators:")
+		serverName = fitServer(GetHostName() or GL("ui-menus.server", "ZCity | Developer Server | #01"), sizeX - 2 * gap)
+		surface.SetFont("ZB_InterfaceLarge")
+		local _, titleH = surface.GetTextSize(serverName)
+		surface.SetFont("ZB_InterfaceMediumLarge")
+		local _, headingH = surface.GetTextSize(players)
+		join:SetText(GL("gm-core.sb_join", "Join"))
+		join:SizeToContentsX(gap * 2)
+		join:SizeToContentsY(gap)
+		local headerH = math.max(join:GetTall(), headingH)
+		headingY = titleH + 2 * gap + headerH / 2
+		join:SetPos(joinSpectators and sizeX - gap - join:GetWide() or gap, headingY - join:GetTall() / 2)
 
-		PLAYING.Paint = function(self,w,h)
-			surface.SetDrawColor( 255, 0, 0, 128)
-			surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
-			surface.SetFont( "ZB_InterfaceMedium" )
-			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize(GL("gm-core.sb_join", "Join"))
-			surface.SetTextPos( lengthX - lengthX/2, 2)
-			surface.DrawText(GL("gm-core.sb_join", "Join"))
-		end
+		muteallbut:SetText(GL("gm-core.sb_mute_all", "Mute all"))
+		mutespectbut:SetText(GL("gm-core.sb_mute_spect", "Mute spectators"))
+		muteallbut:SizeToContentsX(2 * gap)
+		mutespectbut:SizeToContentsX(2 * gap)
+		muteallbut:SizeToContentsY(gap)
+		local footerH = math.max(muteallbut:GetTall(), ScreenScale(6))
+		muteallbut:SetTall(footerH)
+		mutespectbut:SetTall(footerH)
+		footerY = sizeY - gap - footerH
+		local right = sizeX - gap - mutespectbut:GetWide()
+		mutespectbut:SetPos(right, footerY)
+		local left = right - gap - muteallbut:GetWide()
+		muteallbut:SetPos(left, footerY)
+		version = fitVersion(GL("ui-menus.version", "ZC Version: %s", hg.Version), left - 2 * gap)
+
+		local listY = math.max(ScreenScaleH(58), headingY + headerH / 2 + gap)
+		local listW = (sizeX - 3 * gap) / 2
+		playersList:SetPos(gap, listY)
+		spectatorsList:SetPos(2 * gap + listW, listY)
+		playersList:SetSize(listW, footerY - gap - listY)
+		spectatorsList:SetSize(listW, footerY - gap - listY)
+	end)
+
+	local versionColor = Color(255, 255, 255, 26)
+	scoreBoardMenu.PaintOver = function(self, w, h)
+		surface.SetDrawColor(255, 0, 0, 128)
+		surface.DrawOutlinedRect(0, 0, w, h, 2.5)
+		draw.SimpleText(serverName, "ZB_InterfaceLarge", w / 2, gap, col, TEXT_ALIGN_CENTER)
+		draw.SimpleText(version, "ZB_InterfaceSmall", gap, footerY, versionColor)
+		draw.SimpleText(players, "ZB_InterfaceMediumLarge", w / 4, headingY, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(spectators, "ZB_InterfaceMediumLarge", w * 0.75, headingY, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		local tick = math.Round(1 / engine.ServerFrameTime())
+		draw.SimpleText(GL("ui-menus.tick", "SV Tick: %s", tick), "ZB_InterfaceMediumLarge", w / 2, headingY, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
-
 	--без матов
 
-	local DScrollPanel = vgui.Create("DScrollPanel", scoreBoardMenu)
-	DScrollPanel:SetPos(10, ScreenScaleH(58))
-	DScrollPanel:SetSize(sizeX/2 - 10, sizeY - ScreenScaleH(72))
-	function DScrollPanel:Paint( w, h )
-		-- BlurBackground(self)
-
+	function playersList:Paint(w, h)
 		surface.SetDrawColor(0, 0, 0, 125)
 		surface.DrawRect(0, 0, w, h)
 
@@ -703,118 +783,50 @@ function GM:ScoreboardShow()
 		if CurrentRound().name == "fear" and !ply:Alive() then continue end
 		if disappearance and ply != lply then continue end
 
-		local but = vgui.Create("DButton", DScrollPanel)
-		but:SetSize(100, ScreenScaleH(22))
+		local but = vgui.Create("DButton", playersList)
 		but:Dock(TOP)
-		but:DockMargin(8, 6, 8, -1)
 		but:SetText("")
 		
 		local soundButton = vgui.Create("DImageButton", but)
 		soundButton:Dock(RIGHT)
-		soundButton:SetSize( 30, 0 )
-		soundButton:DockMargin(5,10,45,10)
-		
+		SetupScoreRow(but, soundButton, ply, colBlueUp, colBlue)
 		soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png") 
 		soundButton.DoClick = function(self)
 			OpenPlayerSoundSettings(self, ply) 
 		end
 		ply.soundButton = soundButton
 	
-		but.Paint = function(self, w, h)
-			if not IsValid(ply) then return end
-			surface.SetDrawColor(colBlueUp.r, colBlueUp.g, colBlueUp.b, colBlueUp.a)
-			surface.DrawRect(0, 0, w, h)
-			surface.SetDrawColor(colBlue.r, colBlue.g, colBlue.b, colBlue.a)
-			surface.DrawRect(0, h / 2, w, h / 2)
-	
-			surface.SetFont("ZB_InterfaceMediumLarge")
-			surface.SetTextColor(col.r, col.g, col.b, col.a)
-			local lengthX, lengthY = surface.GetTextSize(ply:Name() or "He quited...")
-			surface.SetTextPos(15, h / 2 - lengthY / 2)
-			surface.DrawText(ply:Name() or "He quited...")
-	
-			surface.SetFont("ZB_InterfaceMediumLarge")
-			surface.SetTextColor(col.r, col.g, col.b, col.a)
-			local lengthX, lengthY = surface.GetTextSize(ply:Ping() or "He quited...")
-			surface.SetTextPos(w - lengthX - 15, h / 2 - lengthY / 2)
-			surface.DrawText(ply:Ping() or "He quited...")
-		end
-
 		function but:DoClick()
 			if ply:IsBot() then chat.AddText(Color(255,0,0), GL("gm-core.sb_no_bot", "no, you can't")) return end
 			gui.OpenURL("https://steamcommunity.com/profiles/"..ply:SteamID64())
 		end
 
 		function but:DoRightClick()
-			--if ply:IsBot() then chat.AddText(Color(255,0,0), "no, you can't") return end
-			local Menu = DermaMenu()
-			Menu:AddOption( "Account", function(self)
-				zb.Experience.AccountMenu( ply )
-			end)
-			Menu:AddOption( "Copy SteamID", function(self)
-				SetClipboardText(ply:SteamID())
-			end)
-
-			Menu:Open()
+			OpenPlayerOptions(ply)
 		end
-	
-		DScrollPanel:AddItem(but)
+
+		playersList:AddItem(but)
 	end
 	-- SPECTATORS
-	local DScrollPanel = vgui.Create("DScrollPanel", scoreBoardMenu)
-	DScrollPanel:SetPos(sizeX/2 + 5, ScreenScaleH(58))
-	DScrollPanel:SetSize(sizeX/2 - 15, sizeY - ScreenScaleH(72))
-	function DScrollPanel:Paint( w, h )
-		-- BlurBackground(self)
-
-		surface.SetDrawColor(0, 0, 0, 125)
-		surface.DrawRect(0, 0, w, h)
-
-		surface.SetDrawColor( 255, 0, 0, 128)
-        surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
-	end
+	spectatorsList.Paint = playersList.Paint
 
 	for i, ply in player.Iterator() do
 		if ply:Team() ~= TEAM_SPECTATOR then continue end
 		if CurrentRound().name == "fear" and !ply:Alive() then continue end
 		if disappearance and ply != lply then continue end
 
-		local but = vgui.Create("DButton", DScrollPanel)
-		but:SetSize(100, ScreenScaleH(22))
+		local but = vgui.Create("DButton", spectatorsList)
 		but:Dock(TOP)
-		but:DockMargin( 8, 6, 8, -1 )
 		but:SetText("")
 
 		local soundButton = vgui.Create("DImageButton", but)
 		soundButton:Dock(RIGHT)
-		soundButton:SetSize( 30, 0 )
-		soundButton:DockMargin(5,10,45,10)
-		
+		SetupScoreRow(but, soundButton, ply, colSpect2, colSpect1)
 		soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png") 
 		soundButton.DoClick = function(self)
 			OpenPlayerSoundSettings(self, ply)
 		end
 		ply.soundButton = soundButton
-
-		but.Paint = function(self,w,h)
-			if not IsValid(ply) then return end
-			surface.SetDrawColor(colSpect2.r,colSpect2.g,colSpect2.b,colSpect2.a)
-			surface.DrawRect(0,0,w,h)
-			surface.SetDrawColor(colSpect1.r,colSpect1.g,colSpect1.b,colSpect1.a)
-			surface.DrawRect(0,h/2,w,h/2)
-
-			surface.SetFont( "ZB_InterfaceMediumLarge" )
-			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize( ply:Name() or "He quited..." )
-			surface.SetTextPos(15,h/2 - lengthY/2)
-			surface.DrawText(ply:Name() or "He quited...")
-
-			surface.SetFont( "ZB_InterfaceMediumLarge" )
-			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize( ply:Ping() or "He quited..." )
-			surface.SetTextPos(w - lengthX -15,h/2 - lengthY/2)
-			surface.DrawText(ply:Ping() or "He quited...")
-		end
 
 		function but:DoClick()
 			if ply:IsBot() then chat.AddText(GL("gm-core.sb_that_bot", "That bot.")) return end
@@ -822,25 +834,10 @@ function GM:ScoreboardShow()
 		end
 
 		function but:DoRightClick()
-			--if ply:IsBot() then chat.AddText(Color(255,0,0), "no, you can't") return end
-			local Menu = DermaMenu()
-			Menu:AddOption( "Account", function(self)
-				zb.Experience.AccountMenu( ply )
-			end)
-			Menu:AddOption( "Copy SteamID", function(self)
-				SetClipboardText(ply:SteamID())
-			end)
-			--Menu:AddOption( "Medal", function(self) 
-			--	zb.Experience.OpenMenu(ply)
-			--	timer.Simple( .1, function()
-			--		zb.Experience.Menu(ply)
-			--	end)
-			--end) 
-
-			Menu:Open()
+			OpenPlayerOptions(ply)
 		end
 
-		DScrollPanel:AddItem(but)
+		spectatorsList:AddItem(but)
 	end
 
 	return true
@@ -923,7 +920,7 @@ net.Receive("AnotherLightningEffect", function()
         render.SetMaterial(lightningMaterial)
         render.StartBeam(27)
         for i = 1, 27 do
-            render.AddBeam(points[i], 20, uv * i, Color(255,255,255,255))
+            render.AddBeam(points[i], 20, uv * i, color_white)
         end
         render.EndBeam()
         render.OverrideBlend( false )
@@ -946,7 +943,9 @@ concommand.Add("zb_snake", function() -- вот как здесь!
     end
 
     local frame = vgui.Create("ZFrame")
-    frame:SetTitle("Snake Game")
+    zb.BindMenuLanguage(frame, function(self)
+        self:SetTitle(GL("ui-menus.snake", "Snake Game"))
+    end)
     frame:SetSize(400, 400)
     frame:Center()
     frame:MakePopup()
@@ -1073,10 +1072,10 @@ concommand.Add("zb_snake", function() -- вот как здесь!
             drawSnake()
             drawFood()
         else
-            draw.SimpleText("Game Over! Press R to restart", "DermaDefault", w / 2, h / 2, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            draw.SimpleText(GL("ui-menus.game_over", "Game Over! Press R to restart"), "DermaDefault", w / 2, h / 2, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
 
-        draw.SimpleText("Score: " .. score, "DermaDefault", 10, 10, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+        draw.SimpleText(GL("ui-menus.score", "Score: %s", score), "DermaDefault", 10, 10, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
     end
 
 
