@@ -234,8 +234,8 @@ util.AddNetworkString("hg_pointshop_send_notificate")
 
 function PLUGIN:NET_BuyItem( ply, uid )
     if not util.IsBinaryModuleInstalled("mysqloo") then return end
+    if not isstring(uid) or not hg.PointShop.Items[uid] then print(ply, "[PS-ZCity] The player is trying to buy invalid item.", "UID: "..tostring(uid) ) return end
     if hg.PointShop.Items[uid].ISDONATE then return end
-    if not hg.PointShop.Items[uid] then print(ply, "[PS-ZCity] The player is trying to buy invalid item.", "UID: "..uid ) return end
     if ply:PS_HasItem( uid ) then PLUGIN:NET_SendPointShopVars( ply ) return end
 
     local yes = false
@@ -259,14 +259,19 @@ function PLUGIN:NET_GetBuyedItems( ply )
 end
 
 net.Receive("hg_pointshop_net",function( _, ply )
+    if not IsValid(ply) then return end
     if ply.PSNetCD and ply.PSNetCD > CurTime() then return end
 
     ply.PSNetCD = CurTime() + 0.01
 
+    -- every request can reach the database: allow a few quick ones (shop + appearance editor), not a flood
+    local NG = hg.NetGuard
+    if NG and not NG.Allow(ply, "hg_pointshop_net", 0.5, 3) then return end
+
     local str = net.ReadString()
     local funcstring = PLUGIN[ "NET_" .. str ]
 
-    if not funcstring then print(ply, "[PS-ZCity] Player trying to call an invalid function!", "NAME: "..str ) return end
+    if not isfunction(funcstring) then print(ply, "[PS-ZCity] Player trying to call an invalid function!", "NAME: "..str ) return end
     local vars = net.ReadTable()
     if table.Count(vars) > 5 then print(ply, "[PS-ZCity] The player is trying to send a bunch of vars to the net.", "NAME: "..str ) return end
 
