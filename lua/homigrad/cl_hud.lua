@@ -625,6 +625,17 @@ end
 	--CopyRight("ЖДИ ДОКС ЖДИ СВАТ","HomigradFontBig",ScrW()/2 +(math.cos(CurTime()*1)*15*i),ScrH()/2+(math.sin(CurTime()*1)*55*i)+15,Color(255,255,255),math.cos(CurTime()*1)*1,2+math.sin(CurTime()*1)*0.5)
 --end)
 
+-- Identifier and EntHints use the same default trace during HUDPaint.
+local traceFrame, tracePlayer, hudTrace
+local function getHudTrace(ply)
+	local frame = FrameNumber()
+	if frame ~= traceFrame or ply ~= tracePlayer then
+		hudTrace = hg.eyeTrace(ply)
+		traceFrame, tracePlayer = frame, ply
+	end
+	return hudTrace
+end
+
 local darkOutline = Color(0, 0, 0)
 local lightOutline = Color(100, 100, 100)
 hook.Add("HUDPaint","Identifier",function()
@@ -633,7 +644,7 @@ hook.Add("HUDPaint","Identifier",function()
 	if !lply:Alive() then return end
 	if lply:GetNetVar("disappearance", nil) then return end 
 	
-	local trace = hg.eyeTrace(lply)
+	local trace = getHudTrace(lply)
 	
 	if not trace or not trace.Hit then return end
 	local ent = trace.Entity
@@ -676,7 +687,7 @@ hook.Add("HUDPaint","EntHints",function()
 	if lply.organism and lply.organism.otrub then return end
 	if !lply:Alive() then return end
 	
-	local trace = hg.eyeTrace(lply)
+	local trace = getHudTrace(lply)
 
 	if not trace then return end
 
