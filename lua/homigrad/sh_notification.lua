@@ -49,13 +49,9 @@ local repeating = {
 
 
 function hg.FurrifyPhrase(msg)
-	local iter = utf8.codes(msg)
-	local len = 0
 	local chars = {}
-
-	for i, code in iter do
-		len = len + 1
-		chars[len] = utf8.char(code)
+	for _, code in utf8.codes(utf8.force(msg)) do
+		chars[#chars + 1] = utf8.char(code)
 	end
 
 	-- local lastpos = 0
@@ -218,11 +214,15 @@ if CLIENT then
 
 		-- same brain damage garbling the server applies to plain string notifications
 		if garble then
-			for i = 1, utf8.len(msg) do
-				if math.random(3) == 1 and msg[i] != "?" and msg[i] != "." then
-					msg = hg.replace_by_index(msg, i, math.random(1, 2) > 1 and "m" or "b")
+			local chars = {}
+			for _, code in utf8.codes(utf8.force(msg)) do
+				local char = utf8.char(code)
+				if math.random(3) == 1 and char != "?" and char != "." then
+					char = math.random(1, 2) > 1 and "m" or "b"
 				end
+				chars[#chars + 1] = char
 			end
+			msg = table.concat(chars)
 		end
 
 		if berserk then
@@ -234,7 +234,6 @@ if CLIENT then
 
 	hg.CreateNotification = CreateNotification
 	hg.CreateNotificationBerserk = CreateNotificationBerserk
-	local colred = Color(255,0,0)
 
 	local time_spent = CurTime()
 	local coloruse = Color(255,255,255,255)
@@ -247,26 +246,15 @@ if CLIENT then
 		local tbl = hg.notifications[1]
 
 		if tbl and istable(tbl) and not table.IsEmpty(tbl) then
-			/*if hg.currentNotification then
-				local tbl2 = hg.currentNotification
-
-				local clr = tbl2 and tbl2[4] and IsColor(tbl2[4]) and tbl2[4] or Color(255, 255, 255, 255)
-				if tbl2 and clr and tbl2[1] then
-					chat.AddText(Color(coloruse.r, coloruse.g, coloruse.b, 255), (last_message or tbl2[1]).."\n")
-				end
-
-				hg.currentNotification = nil
-			end*/
-
-			hg.currentNotification = {tbl[1], time_spent, tbl[2], tbl[3]}
+			local msg = utf8.force(tbl[1])
+			local clr = tbl[3] or color_white
+			hg.currentNotification = {msg, time_spent, tbl[2], Color(clr.r, clr.g, clr.b), length = utf8.len(msg)}
 
 			table.remove(hg.notifications,1)
 		end--показываем только одну нотификацию за раз (остальные держим в уме....)
 	end
 
 	local colBrown = Color(40,40,40)
-	local ColorNotification = Color(48,4,4,0)
-	local maxtimefade = 1
 	local oldclick = 0
 
 	sound.Add({
@@ -281,9 +269,24 @@ if CLIENT then
 	local last_message
 	local last_time
 
-	local vector_one = Vector( 1, 1, 0)
-
 	local bluewhite = Color(187, 187, 255)
+	local shadow = Color(0, 0, 0)
+	local glow, halo = Color(0, 0, 0), Color(0, 0, 0)
+	local trail = {}
+	for hue = 330, 370 do
+		trail[hue] = HSVToColor(hue % 360, 0.8, 0.9)
+	end
+
+	local transform = Matrix()
+	local origin, factor = Vector(), Vector()
+	local function PushTextTransform(x, y, scale)
+		origin.x, origin.y = x, y
+		factor.x, factor.y, factor.z = scale, scale, 1
+		transform:Identity()
+		transform:SetTranslation(origin)
+		transform:SetScale(factor)
+		cam.PushModelMatrix(transform, true)
+	end
 
 	local function NotificationsDraw()
 		time_spent = CurTime()
@@ -300,16 +303,21 @@ if CLIENT then
 
 			local mul = ((org.brain > 0.1 or org.pulse < 50) and 3 or 1)// * (org.fear > 0 and math.max(1 - org.fear, 0.6) or 1)
 			local time_one_symbol = 0.06 * mul//(lply.organism and lply.organism.fear >= 0.5 and 0.5 or 1)
-			local time_to_read = (utf8.len(msg) * time_one_symbol)
+			local length = tbl.length or utf8.len(msg)
+			local time_to_read = math.max(1, length) * time_one_symbol
 			local wait = math.Clamp(time_to_read / 3 * math.Clamp(1 - #hg.notifications / 1, 0.25, 1), 1, 4) + timeshow
 
 			if (time + time_to_read + wait > time_spent) then
 				local part = math.min(1 - (time + time_to_read - time_spent) / time_to_read, 1)
 				local part2 = (wait + math.min(time + time_to_read - time_spent, 0)) / wait
 
-				local click = math.ceil(part * utf8.len(msg))
-
-				if not last_message and utf8.len(msg) != click and utf8.sub(utf8.force(msg), click, click) == "." then
+				local click = math.max(0, math.ceil(part * length))
+				if tbl.click ~= click then
+					tbl.click = click
+					tbl.prefix = click > 0 and utf8.sub(msg, 1, click) or ""
+				end
+				local txt = tbl.prefix
+				if not last_message and length != click and txt:EndsWith(".") then
 					tbl[2] = tbl[2] + FrameTime() / 1.5
 				end
 
@@ -319,87 +327,78 @@ if CLIENT then
 					oldclick = click
 				end
 
-				local txt = utf8.sub(utf8.force(msg), 1, click)
-
 				coloruse.r = clr.r
 				coloruse.g = math.min(math.Clamp(((90 - org.pain) / 90) * 255, 0, 255), clr.g)
 				coloruse.b = math.min(math.Clamp(((90 - org.pain) / 90) * 255, 0, 255), clr.g)
 
 				if (org.otrub or !lply:Alive()) then
 					if not last_message then
-						txt = utf8.sub(txt, utf8.len(txt), utf8.len(txt)) == utf8.force(" ") and utf8.sub(txt, 1, utf8.len(txt) - 1) or txt
-						last_message = txt..(click != utf8.len(msg) and "-" or "")
+						last_message = txt:gsub(" $", "") .. (click != length and "-" or "")
 						last_time = time_spent
-						tbl[4] = Color(coloruse.r, coloruse.g, coloruse.b, 255)
+						clr.r, clr.g, clr.b = coloruse.r, coloruse.g, coloruse.b
 					end
 				else
 					last_message = nil
 					last_time = nil
 				end
 
-				local font = hg.notificationFont
-
-				surface.SetFont(font)
-				local txtw, txth = surface.GetTextSize(last_message or txt)
-
+				local furry = not hg.underberserk2 and lply.PlayerClassName == "furry"
+				local font = furry and "ZB_ProotOSMedium" or hg.notificationFont
+				if tbl.font ~= font or tbl.width ~= ScrW() then
+					tbl.font, tbl.width = font, ScrW()
+					surface.SetFont(font)
+					-- Fit the complete message once so the typewriter stays at a stable size.
+					local textWidth = surface.GetTextSize(msg)
+					tbl.maxScale = tbl.width * 0.9 / math.max(1, textWidth)
+				end
+				txt = last_message or txt
 				local col = coloruse
 				col.a = 255 * (last_time and (last_time + 2 - time_spent) or part2)
-				colBrown.a = 255 * (last_time and (last_time + 2 - time_spent) or part2)
+				colBrown.a = col.a
+				local x, y = ScrW() / 2, ScrH() * 5 / 6
 
 				if hg.underberserk2 then
-					local scale = 1
-
-					scale = (1 + ((hg.berserkIntensity or 0) / 4))
-
+					local intensity = hg.berserkIntensity or 0
+					local scale = math.min(1 + intensity / 4, tbl.maxScale)
 					local rand = org.berserk * 2 * (col.a / 255)
-
-					local x, y = ScrW() / 2 + math.Rand(-rand, rand), ScrH() - ScrH() / 6 + math.Rand(-rand, rand)
-
-					local m = Matrix()
-					m:Translate( Vector( x, y, 0 ) )
-					m:Scale( vector_one * ( scale or 3) )
-					m:Translate( Vector( -txtw / 2, 0, 0 ) )
-
-					col.r = col.r + math.min(1, hg.berserkIntensity) * 255
-					col.g = col.g - math.min(1, hg.berserkIntensity) * 200
-					col.b = col.b - math.min(1, hg.berserkIntensity) * 200
-
-					render.PushFilterMag( TEXFILTER.ANISOTROPIC )
-
-					cam.PushModelMatrix( m, true )
-					DisableClipping(true)
-						local col2
-						for i = 1, 40 do // erm maybe 40 is too much? idk i don't care :3 :3 :3
-							col2 = HSVToColor(350 + (math.sin(SysTime() + i / 50) * 10 * hg.berserkIntensity), 0.8, 0.9)
-							local posX = -math.sin(RealTime() * 7) * i / 2 * hg.berserkIntensity
-							local posY = -math.cos(RealTime() * 7) * i / 2 * hg.berserkIntensity
-							draw.SimpleText(last_message or txt, font, posX, posY, ColorAlpha(col2, col.a - i * 5), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-						end
-
-						draw.GlowingText(last_message or txt, font, 0, 0, ColorAlpha(col2, col.a), ColorAlpha(col2, math.min(col.a, 50)), ColorAlpha(col2, math.min(col.a, 10)), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-						-- draw.SimpleTextOutlined(last_message or txt, font, 0, 0, ColorAlpha(col, col.a), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, 1, colBrown)
-					DisableClipping(false)
-					cam.PopModelMatrix()
-
+					PushTextTransform(x + math.Rand(-rand, rand), y + math.Rand(-rand, rand), scale)
+					render.PushFilterMag(TEXFILTER.ANISOTROPIC)
+					local previous = DisableClipping(true)
+					local dx, dy = -math.sin(RealTime() * 7) * intensity / 2, -math.cos(RealTime() * 7) * intensity / 2
+					local tint
+					for i = 1, 40 do
+						local hue = math.Round(350 + math.sin(SysTime() + i / 50) * 10 * intensity)
+						tint = trail[math.Clamp(hue, 330, 370)]
+						tint.a = math.max(0, col.a - i * 5)
+						draw.SimpleText(txt, font, dx * i, dy * i, tint, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+					end
+					tint.a = col.a
+					glow.r, glow.g, glow.b, glow.a = tint.r, tint.g, tint.b, math.min(col.a, 50)
+					halo.r, halo.g, halo.b, halo.a = tint.r, tint.g, tint.b, math.min(col.a, 10)
+					draw.GlowingText(txt, font, 0, 0, tint, glow, halo, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+					DisableClipping(previous)
 					render.PopFilterMag()
-				elseif lply.PlayerClassName == "furry" then
-					local x, y = ScrW() / 2 - txtw / 2 + math.Rand(0, org.pain > 10 and org.pain / 10 or 0) + math.Rand(0, (255 - clr.g) / 255 * 2), ScrH() - ScrH() / 6 + math.Rand(0, org.pain > 10 and org.pain / 10 or 0) + math.Rand(0, (255 - clr.g) / 255 * 2)
-
-					draw.SimpleText(last_message or txt, "ZB_ProotOSMedium", x + 2, y + 2, ColorAlpha(color_black, col.a), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-					draw.SimpleText(last_message or txt, "ZB_ProotOSMedium", x, y, ColorAlpha(bluewhite, col.a), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+					cam.PopModelMatrix()
 				else
-					local x, y = ScrW() / 2 - txtw / 2 + math.Rand(0, org.pain > 10 and org.pain / 10 or 0) + math.Rand(0, (255 - clr.g) / 255 * 2), ScrH() - ScrH() / 6 + math.Rand(0, org.pain > 10 and org.pain / 10 or 0) + math.Rand(0, (255 - clr.g) / 255 * 2)
-
-					draw.SimpleTextOutlined(last_message or txt, font, x, y, col, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, 1.5, colBrown)
+					local pain = org.pain > 10 and org.pain / 10 or 0
+					local jitter = (255 - clr.g) / 255 * 2
+					x = x + math.Rand(0, pain) + math.Rand(0, jitter)
+					y = y + math.Rand(0, pain) + math.Rand(0, jitter)
+					if tbl.maxScale < 1 then
+						PushTextTransform(x, y, tbl.maxScale)
+						x, y = 0, 0
+					end
+					if furry then
+						shadow.a, bluewhite.a = col.a, col.a
+						draw.SimpleText(txt, font, x + 2, y + 2, shadow, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+						draw.SimpleText(txt, font, x, y, bluewhite, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+					else
+						draw.SimpleTextOutlined(txt, font, x, y, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, 1.5, colBrown)
+					end
+					if tbl.maxScale < 1 then cam.PopModelMatrix() end
 				end
 			else
-				local tbl = hg.currentNotification
-
-				local clr = tbl and tbl[4] and IsColor(tbl[4]) and tbl[4] or Color(255, 255, 255, 255)
-				if tbl and clr and tbl[1] then
-					//MsgC(Color(clr.r, clr.g, clr.b, 255), (last_message or tbl[1]).."\n")
-					chat.AddText(Color(clr.r, clr.g, clr.b, 255), (last_message or tbl[1]).."\n")
-				end
+				chat.AddText(clr, (last_message or msg) .. "\n")
 
 				last_message = nil
 				last_time = nil

@@ -119,25 +119,11 @@ function PANEL:Init()
 end
 
 function PANEL:AllowInput(newCharacter)
-	local text = self:GetText()
-	local maxLen = maxLength:GetInt()
-
-	-- we can't check for the proper length using utf-8 since AllowInput is called for single bytes instead of full characters
-	if (string.len(text .. newCharacter) > maxLen) then
+	-- AllowInput can receive individual bytes. Only test complete input.
+	local length = utf8.len(self:GetText() .. newCharacter)
+	if length and length > maxLength:GetInt() then
 		surface.PlaySound("common/talk.wav")
 		return true
-	end
-end
-
-function PANEL:Think()
-	local text = self:GetText()
-	local maxLen = maxLength:GetInt()
-
-	if (text:utf8len() > maxLen) then
-		local newText = text:utf8sub(0, maxLen)
-
-		self:SetText(newText)
-		self:SetCaretPos(newText:utf8len())
 	end
 end
 
@@ -188,44 +174,35 @@ function PANEL:Paint(w, h)
 end
 
 function PANEL:OnValueChange(text)
-	local prevText = self.prevText
-
-	if NoDrop:GetBool() then
-		local len1, len2 = string.utf8len(prevText), string.utf8len(text)
-
-		if len1 > len2 then
-			local droppedText = string.utf8sub(prevText, self:GetCaretPos() + 1, self:GetCaretPos() + (len1 - len2))
-
-			local droppedChars = string.Explode(utf8.charpattern, droppedText)
-			for k, v in ipairs(droppedChars) do
-				local data = {}
-				data.text = v
-
-				surface.SetFont("zChatFont")
-				-- local tw1 = surface.GetTextSize(text)
-				local tw2 = surface.GetTextSize(v)
-
-				data.x = tw2 * (self:GetCaretPos())
-
-				-- local panelWide = self:GetWide()
-
-				-- if data.x > panelWide then
-				-- 	data.x = data.x - (data.x - panelWide)
-				-- end
-
-				data.y = 8
-
-				data.velocityX = math.Rand(-0.1, 0.1)
-				data.velocityY = -1
-
-				data.alpha = 255
-
-				table.insert(self.droppedCharacters, data)
-			end
-		end
+	local length = utf8.len(text)
+	if not length then return end
+	local limit = math.max(0, maxLength:GetInt())
+	if length > limit then
+		text = utf8.sub(text, 1, limit)
+		self:SetText(text)
+		self:SetCaretPos(limit)
+		length = limit
 	end
 
+	local prevText = self.prevText
 	self.prevText = text
+	if not NoDrop:GetBool() then return end
+
+	local count = utf8.len(prevText) - length
+	if count <= 0 then return end
+	local caret = self:GetCaretPos()
+	local deleted = utf8.sub(prevText, caret + 1, caret + count)
+	surface.SetFont("zChatFont")
+	local x = surface.GetTextSize(utf8.sub(prevText, 1, caret))
+	for _, code in utf8.codes(deleted) do
+		local char = utf8.char(code)
+		local w, h = surface.GetTextSize(char)
+		table.insert(self.droppedCharacters, {
+			text = char, x = x, y = math.max(0, (self:GetTall() - h) / 2),
+			velocityX = math.Rand(-0.1, 0.1), velocityY = -1, alpha = 255
+		})
+		x = x + w
+	end
 end
 
 vgui.Register("zChatboxEntry", PANEL, "DTextEntry")
@@ -244,13 +221,10 @@ function PANEL:Init()
 	self.alpha = 255
 	self.realAlpha = 255
 
-	self:SetSize(ScrW() * 0.3, ScrH() * 0.2)
-	self:SetPos(ScrW() * 0.02, ScrH() * 0.67) --six seven!!!!!!!!!!
-
 	local entryPanel = self:Add("Panel")
+	self.entryPanel = entryPanel
 	entryPanel:SetZPos(1)
 	entryPanel:Dock(BOTTOM)
-	entryPanel:DockMargin(4, 0, 4, 4)
 
 	self.entry = entryPanel:Add("zChatboxEntry")
 	self.entry:Dock(FILL)
@@ -260,10 +234,35 @@ function PANEL:Init()
 
 	self.history = self:Add("DScrollPanel")
 	self.history:Dock(FILL)
-	self.history:DockMargin(4, 2, 4, 4)
-
+	self:ResizeChat()
 	self:SetActive(false)
 end
+
+function PANEL:RefreshHints()
+	self.whisperHint = hg.L("core.chat_whisper_hint")
+	self.notVisible = hg.L("core.chat_not_visible")
+	surface.SetFont("zChatFontSmall")
+	local hintWidth, lineHeight = surface.GetTextSize(self.whisperHint)
+	local warningWidth = surface.GetTextSize(self.notVisible)
+	self.warningOffset = hintWidth + warningWidth + self.padding * 3 > self:GetWide() and lineHeight or 0
+end
+
+function PANEL:ResizeChat()
+	local pad = math.max(2, math.Round(ScreenScale(1.33)))
+	self.padding = pad
+	self:SetSize(ScrW() * 0.3, ScrH() * 0.2)
+	self:SetPos(ScrW() * 0.02, ScrH() * 0.67)
+	surface.SetFont("zChatFont")
+	local _, height = surface.GetTextSize("İğ")
+	self.entryPanel:SetTall(height + pad * 2)
+	self.entryPanel:DockMargin(pad, 0, pad, pad)
+	self.history:DockMargin(pad, pad / 2, pad, pad)
+	self:RefreshHints()
+end
+
+hook.Add("HG_LanguageChanged", "ZChatHints", function()
+	if IsValid(hg.chat) then hg.chat:RefreshHints() end
+end)
 
 local gradient_d = Material("vgui/gradient-d")
 local gray = Color(255, 255, 255, 100)
@@ -284,14 +283,14 @@ function PANEL:Paint(w, h)
 	surface.SetAlphaMultiplier(self:GetAlpha() / 255)
 
 	DisableClipping(true)
-		local whisperHint = hg.L("core.chat_whisper_hint")
-		draw.SimpleText(whisperHint, "zChatFontSmall", 5, h * 1.01 + 1, black)
-		draw.SimpleText(whisperHint, "zChatFontSmall", 4, h * 1.01, gray)
+		local x, y = self.padding, h * 1.01
+		draw.SimpleText(self.whisperHint, "zChatFontSmall", x + 1, y + 1, black)
+		draw.SimpleText(self.whisperHint, "zChatFontSmall", x, y, gray)
 
-		if LocalPlayer().organism and LocalPlayer().organism.otrub  then
-			local notVisible = hg.L("core.chat_not_visible")
-			draw.SimpleText(notVisible, "zChatFontSmall", ScrW() * 0.3 + 1, h * 1.01 + 1, black, TEXT_ALIGN_RIGHT)
-			draw.SimpleText(notVisible, "zChatFontSmall", ScrW() * 0.3, h * 1.01, gray, TEXT_ALIGN_RIGHT)
+		if LocalPlayer().organism and LocalPlayer().organism.otrub then
+			y = y + self.warningOffset
+			draw.SimpleText(self.notVisible, "zChatFontSmall", w + 1, y + 1, black, TEXT_ALIGN_RIGHT)
+			draw.SimpleText(self.notVisible, "zChatFontSmall", w, y, gray, TEXT_ALIGN_RIGHT)
 		end
 	DisableClipping(false)
 
