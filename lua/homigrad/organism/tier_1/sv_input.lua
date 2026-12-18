@@ -959,14 +959,14 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 	
 	timer.Create("dmgstack"..org.entindex, !instant and 1 or 0, 1, function()
 		local rag = IsValid(ply) and ply:GetNWEntity("RagdollDeath", ply.FakeRagdoll)
-		if not IsValid(rag) then
-			if not IsValid(ent) then return end
+		if !IsValid(rag) then
+			if !IsValid(ent) then return end
 			rag = (ent:IsRagdoll() or ent:IsNPC()) and ent
 		end
 		local org = rag and rag.organism or (IsValid(ent) and ent.organism)
 
 		timer.Simple(0.01, function()
-			if !org then return end
+			if !org or !IsValid(org.owner) then return end
 			if !org.dmgstack then return end
 			if !org.dmgstack[hitgroup] then return end
 			if !org.dmgstack[hitgroup][1] then return end
@@ -1568,7 +1568,7 @@ function hg.BreakNeck(ent)
 			if not spineBone or not headBone then return end
 			local spine = ent:TranslateBoneToPhysBone(spineBone)
 			local head = ent:TranslateBoneToPhysBone(headBone)
-			if spine < 0 or head < 0 then return end
+			if not spine or not head or spine < 0 or head < 0 then return end
 
 			local pspine = ent:GetPhysicsObjectNum(spine)
 			local phead = ent:GetPhysicsObjectNum(head)
