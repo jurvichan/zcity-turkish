@@ -161,6 +161,7 @@ end
 util.AddNetworkString("req_ach")
 
 net.Receive("req_ach", function(len, ply)
+    if len ~= 0 or not IsValid(ply) or not ply:IsPlayer() then return end
     if (ply.ach_cooldown or 0) > CurTime() then return end
     ply.ach_cooldown = CurTime() + 2
     net.Start("req_ach")
