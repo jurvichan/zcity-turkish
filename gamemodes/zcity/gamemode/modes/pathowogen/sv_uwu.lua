@@ -411,7 +411,7 @@ end
 
 function MODE:CanPlayerSuicide(ply)
 	if IsValid(ply) and ply:IsPlayer() then
-		ply:ChatPrint("nuh uh!!!")
+		ply:ChatPrintL("modes-b.pathowogen_no_suicide")
 		return false
 	end
 end
@@ -782,7 +782,7 @@ MODE.LootTable = {
 function MODE:CanPlayerEnterVehicle(ply, ent) -- damdn i forgot about the broken mode hooks lmao
 	if ply.PlayerClassName == "furry" then
 		if (ply.cantdrivecd or 0) < CurTime() then
-			ply:Notify("Uhh, idk how to drive.", 0, "idkdrive", 0)
+			ply:Notify(hg.LPhrase("modes-b.pathowogen_cant_drive"), 0, "idkdrive", 0)
 			ply.cantdrivecd = CurTime() + 10
 		end
 
@@ -825,7 +825,7 @@ function MODE:PlayerDeath(ply, inflictor, att)
 		if last_attacker then
 			if math.random(1, 3) == 1 then
 				if last_attacker.PlayerClassName != "furry" then
-					last_attacker:Notify(killfurries[math.random(#killfurries)])
+					last_attacker:Notify(hg.LPhrase("modes-b.pathowogen_killfurry_" .. math.random(#killfurries)))
 				end
 			end
 		end

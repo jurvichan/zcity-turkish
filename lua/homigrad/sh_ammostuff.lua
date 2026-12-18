@@ -3501,10 +3501,13 @@ if SERVER then
         if ply.nextDrop and ply.nextDrop > CurTime() then return end
         ply.nextDrop = CurTime() + 0.5
 
-        local ammotype = math.floor( net.ReadFloat() )
-		if not ammotype or not isnumber(ammotype) or ammotype == -1 then return end
-        local cnt = math.floor( net.ReadFloat() )
-		if not cnt or not isnumber(cnt) then return end
+        local ammotype_raw, cnt_raw = net.ReadFloat(), net.ReadFloat()
+        -- reject NaN / inf (NaN passes every comparison below)
+        if ammotype_raw ~= ammotype_raw or ammotype_raw == math.huge or ammotype_raw == -math.huge then return end
+        if cnt_raw ~= cnt_raw or cnt_raw == math.huge or cnt_raw == -math.huge then return end
+        local ammotype = math.floor( ammotype_raw )
+		if ammotype == -1 then return end
+        local cnt = math.floor( cnt_raw )
 
         local ammoname = game.GetAmmoName( ammotype )
         if not ammoname or ammoname == "" then
