@@ -25,6 +25,24 @@ function zb:GetMode(round)
 	end
 end
 
+-- Admin net input: only registered mode keys are accepted, queues are capped.
+local MAX_QUEUE = 32
+function zb.IsValidModeKey(key, allowRandom)
+	if not isstring(key) then return false end
+	if allowRandom and key == "random" then return true end
+	return zb:GetMode(key) ~= nil
+end
+
+function zb.SanitizeModeQueue(tbl)
+	local out = {}
+	if not istable(tbl) then return out end
+	for i = 1, math.min(#tbl, MAX_QUEUE) do
+		local key = tbl[i]
+		if zb.IsValidModeKey(key) then out[#out + 1] = key end
+	end
+	return out
+end
+
 -- CurrentRound() is called from many hooks; scan for the changelevel trigger once per tick instead of on every call
 local changelevelTick, changelevelFound
 local function HasChangelevelTrigger()
@@ -571,7 +589,7 @@ end)
 net.Receive("ZB_UpdateRoundList", function(len, ply)
 	if not IsValid(ply) or not ply:IsAdmin() then return end
 
-	local newList = net.ReadTable()
+	local newList = zb.SanitizeModeQueue(net.ReadTable())
 	local forceUpdate = net.ReadBool()
 
 	zb.SetRoundList(newList)
@@ -660,11 +678,14 @@ hook.Add("PlayerInitialSpawn", "SendGameModesToClient", function(ply)
 end)
 
 net.Receive("AdminSetGameMode", function(len, ply)
-	if not ply:IsAdmin() then return end
+	if not IsValid(ply) or not ply:IsAdmin() then return end
 
 	local command = net.ReadString()
 	local modeKey = net.ReadString()
 	local addToQueue = net.ReadBool() or false
+
+	if command ~= "setmode" and command ~= "setforcemode" then return end
+	if not zb.IsValidModeKey(modeKey, command == "setforcemode") then return end
 
 	if command == "setmode" then
 		NextRound(modeKey)
@@ -717,9 +738,9 @@ function zb.SyncQueueToAdmins()
 end
 
 net.Receive("AdminSetGameQueue", function(len, ply)
-	if not ply:IsAdmin() then return end
+	if not IsValid(ply) or not ply:IsAdmin() then return end
 
-	local modeQueue = net.ReadTable()
+	local modeQueue = zb.SanitizeModeQueue(net.ReadTable())
 	zb.QueuedModes = modeQueue
 
 	if #modeQueue == 0 then
@@ -837,11 +858,14 @@ if SERVER then
 	end)
 
 	net.Receive("AdminSetGameMode", function(len, ply)
-		if not ply:IsAdmin() then return end
+		if not IsValid(ply) or not ply:IsAdmin() then return end
 
 		local command = net.ReadString()
 		local modeKey = net.ReadString()
 		local addToQueue = net.ReadBool() or false
+
+		if command ~= "setmode" and command ~= "setforcemode" then return end
+		if not zb.IsValidModeKey(modeKey, command == "setforcemode") then return end
 
 		if !(ply:IsSuperAdmin() or ply:IsAdmin()) and not zb.modes[modeKey]:CanLaunch() then
 			ply:ChatPrint(GL("gm-core.mode_cant_launch", "This mode can't launch (No points or Is blocked): %s", modeKey))
@@ -889,9 +913,9 @@ if SERVER then
 	end
 
 	net.Receive("AdminSetGameQueue", function(len, ply)
-		if not ply:IsAdmin() then return end
+		if not IsValid(ply) or not ply:IsAdmin() then return end
 
-		local modeQueue = net.ReadTable()
+		local modeQueue = zb.SanitizeModeQueue(net.ReadTable())
 		zb.QueuedModes = modeQueue
 
 		if #modeQueue == 0 then
