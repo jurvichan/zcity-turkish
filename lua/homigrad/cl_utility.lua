@@ -417,18 +417,56 @@ players : 1 humans, 0 bots (20 max)
 		table.RemoveByValue(hg.ragdolls, ent)
 	end)
 
+	-- Distance LOD: entities farther than hg_cl_think_lod_dist from the local player (or the spectated
+	-- player) run "Player Think" / "Player-Ragdoll think" every LOD_INTERVAL seconds instead of every frame.
+	-- The local player, its ragdoll and the spectated player always run every frame.
+	local hg_cl_think_lod = GetConVar("hg_cl_think_lod") or CreateClientConVar("hg_cl_think_lod", "1", true, false, "Run Player Think less often for far away players and ragdolls (0 = every frame)", 0, 1)
+	local hg_cl_think_lod_dist = GetConVar("hg_cl_think_lod_dist") or CreateClientConVar("hg_cl_think_lod_dist", "1500", true, false, "Distance beyond which hg_cl_think_lod reduces the Player Think rate", 256, 100000)
+	local LOD_INTERVAL = 0.1
+	local LOD_MAX_DTIME = 1
+
+	-- "Player Think" handlers that still run every frame for far entities (animation / input edge handling).
+	local lodExempt = {
+		["homigrad-bones"] = true, -- bone animation, already rate limited by hg_anim_fps
+		["OwOasss"] = true, -- weapon Step (CoreStep): weapon pose and aim animation
+		["fucking bullshit"] = true, -- remote melee Think and attack key edge detection
+		["MouthThink"] = true, -- mouth/blink flex animation
+	}
+	local hook_GetTable = hook.GetTable
+
+	local function runLodExempt(ply, time, dtime)
+		local handlers = hook_GetTable()["Player Think"]
+		if not handlers then return end
+
+		for name in pairs(lodExempt) do
+			local fn = handlers[name]
+			if fn then fn(ply, time, dtime) end
+		end
+	end
+
 	hook.Add("Think", "hg-playerthink", function()
 		local time = CurTime()
-		local dtime = SysTime() - lastcall
-		lastcall = SysTime()
+		local now = SysTime()
+		local dtime = now - lastcall
+		lastcall = now
 
 		if CLIENT then
 			lply = IsValid(lply) and lply or LocalPlayer()
 			local entities = hg.seenents
-			
+
+			local lod = #entities > 0 and IsValid(lply) and hg_cl_think_lod:GetBool()
+			local refPos, lodDistSqr, spect
+			if lod then
+				spect = lply:GetNWEntity("spect")
+				if not IsValid(spect) then spect = nil end
+				refPos = ((not lply:Alive() and spect) or lply):GetPos()
+				local dist = hg_cl_think_lod_dist:GetFloat()
+				lodDistSqr = dist * dist
+			end
+
 			for i = 1, #entities do
 				ent = entities[i]
-				
+
 				if not IsValid(ent) or (ent:IsPlayer() and not ent:Alive()) or IsValid(ent.FakeRagdoll) then continue end
 				--print(ent, CurTime())
 				local ply = ent:IsPlayer() and ent or IsValid(ent.ply) and ent.ply
@@ -436,11 +474,26 @@ players : 1 humans, 0 bots (20 max)
 				//if (ent.lasttimethink or 0) > CurTime() then continue end
 				//ent.lasttimethink = CurTime() + (ply and ply == lply and 0 or 0.1)
 
+				local entdtime = dtime
+				if lod and ply != lply and (not spect or (ply != spect and ent != spect)) and ent:GetPos():DistToSqr(refPos) > lodDistSqr then
+					if now < (ent.hg_lodNextThink or 0) then
+						if ply and ply:IsPlayer() and ply:Alive() then
+							runLodExempt(ply, time, dtime)
+						end
+
+						continue
+					end
+
+					ent.hg_lodNextThink = now + LOD_INTERVAL
+					entdtime = math.min(now - (ent.hg_lodLastThink or (now - dtime)), LOD_MAX_DTIME)
+				end
+				ent.hg_lodLastThink = now
+
 				if ply and ply:IsPlayer() and ply:Alive() then
-					hook_Run("Player Think", ply, time, dtime)
+					hook_Run("Player Think", ply, time, entdtime)
 				end
 
-				hook_Run("Player-Ragdoll think", ply or ent, ent, time, dtime)
+				hook_Run("Player-Ragdoll think", ply or ent, ent, time, entdtime)
 			end
 		end
 	end)
