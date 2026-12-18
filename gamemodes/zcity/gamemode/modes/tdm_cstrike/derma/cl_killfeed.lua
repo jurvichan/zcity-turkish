@@ -20,20 +20,19 @@ end)
 function PANEL:Setup(plyteam, victimteam, killer, victim)
     self.plyteam = plyteam
     self.victimteam = victimteam
-    self.killer = killer
-    self.victim = victim
-	surface.SetFont("ZB_InterfaceSmall")
-	local margin = ScreenScale(4)
-	local middle = surface.GetTextSize("☠") + margin * 2
-	local side = math.max(surface.GetTextSize(killer), (surface.GetTextSize(victim)))
-	local width = math.Clamp(side * 2 + middle + margin * 2, sw * 0.2, sw * 0.6)
-	self:SetWide(width)
-	side = (width - middle) / 2 - margin
-	self.leftName:SetWide(side)
-	self.rightName:SetWide(side)
-	self.killer = zb.ModeUI.Fit(killer, "ZB_InterfaceSmall", side)
-	self.victim = zb.ModeUI.Fit(victim, "ZB_InterfaceSmall", side)
-	self:UpdateStack()
+    surface.SetFont("ZB_InterfaceSmall")
+    local margin = ScreenScale(4)
+    local skullWidth, lineHeight = surface.GetTextSize("☠")
+    local middle = skullWidth + margin * 2
+    local side = math.max(surface.GetTextSize(killer), (surface.GetTextSize(victim)))
+    local width = math.Clamp(side * 2 + middle + margin * 2, sw * 0.2, sw * 0.6)
+    self:SetSize(width, math.max(sh * 0.03, lineHeight + ScreenScale(1)))
+    side = (width - middle) / 2 - margin
+    self.leftName:SetWide(side)
+    self.rightName:SetWide(side)
+    self.killer = zb.ModeUI.Fit(killer, "ZB_InterfaceSmall", side)
+    self.victim = zb.ModeUI.Fit(victim, "ZB_InterfaceSmall", side)
+    self:UpdateStack()
 end
 
 function PANEL:UpdateStack()
@@ -81,7 +80,7 @@ function PANEL:Init()
         self.rightName:SetText(self.victim)
         self.rightName:SetTextColor(!self.victimteam and ctcolor or tcolor)
     end)
-	sound.PlayFile("homigrad/vgui/deathnotice.wav", "", function() end)
+    sound.PlayFile("homigrad/vgui/deathnotice.wav", "", function() end)
 
     
 

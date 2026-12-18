@@ -99,6 +99,7 @@ function MODE:HUDPaint()
     draw.SimpleText(hg.L("ui-modes.defense_title"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, zb.ModeUI.TitleColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	
     local playerRole = lply:GetNWString("PlayerRole", "Refugee") 
+    if not teams[team_] then return end
     local roleColor = teams[team_].color1
     roleColor.a = 255 * fade
     draw.SimpleText(ML("modes-b.defense_you_are", "You are a %s", roleLabels[playerRole] and hg.L(roleLabels[playerRole]) or playerRole), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, roleColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
@@ -140,7 +141,7 @@ hook.Add("SetupOutlines", "HighlightLastNPCs", function(outline_Add)
             continue
         end
         
-        outline_Add(npc, Color(255, 50, 50), OUTLINE_MODE_BOTH)
+        outline_Add(npc, defenseColors.urgent, OUTLINE_MODE_BOTH)
     end
 end)
 
@@ -303,7 +304,7 @@ function createSupportMenu()
         ammoButton:SetText(hg.L("ui-modes.ammo"))
         local width = 0
         for _, button in ipairs(frame.supportButtons) do
-            button:SizeToContentsX(ScreenScale(6))
+            button:SetWide(button:GetContentSize() + ScreenScale(6))
             width = width + button:GetWide()
         end
         frame:SetWide(math.max(400, width + ScreenScale(12)))
@@ -690,11 +691,6 @@ local function CreateVoteMenu()
         local gradient = Color(baseColor.r * 0.5, baseColor.g * 0.5, baseColor.b * 0.5)
         local selected = Color(255, 255, 255)
         button.Paint = function(self, w, h)
-            gradient.a = 100 * self.SelectedFrac
-            selected.a = 255 * self.SelectedFrac
-            
-
-
             if not isDisabled then
                 self.HoverFrac = Lerp(FrameTime() * 10, self.HoverFrac, self:IsHovered() and 1 or 0)
                 self.SelectedFrac = Lerp(FrameTime() * 8, self.SelectedFrac, selectedMode == index and 1 or 0)
@@ -704,6 +700,8 @@ local function CreateVoteMenu()
             end
             
 
+            gradient.a = 100 * self.SelectedFrac
+            selected.a = 255 * self.SelectedFrac
             if isDisabled then
                 draw.RoundedBox(6, 0, 0, w, h, defenseColors.disabled)
             else
@@ -726,9 +724,7 @@ local function CreateVoteMenu()
             if isDisabled then
                 gradientColor = defenseColors.dark
             else
-                gradientColor = self.SelectedFrac > 0 and 
-                    gradient or
-                    defenseColors.light
+                gradientColor = self.SelectedFrac > 0 and gradient or defenseColors.light
             end
                 
             surface.SetDrawColor(gradientColor)

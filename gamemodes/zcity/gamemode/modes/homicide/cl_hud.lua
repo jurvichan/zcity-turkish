@@ -218,10 +218,11 @@ local traitor_panel = {
 
 
 local assistantTint = Color(255, 255, 255)
+local panelLabels = {"toggle", "passwords", "helpers", "no_helpers"}
 local function ResizeTraitorPanel()
 	local width = 300
 	surface.SetFont("TraitorPanelText")
-	for _, key in ipairs({"toggle", "passwords", "helpers", "no_helpers"}) do
+	for _, key in ipairs(panelLabels) do
 		width = math.max(width, surface.GetTextSize(hg.L("modes-a." .. key)) + 30)
 	end
 	surface.SetFont("TraitorPanelTitle")

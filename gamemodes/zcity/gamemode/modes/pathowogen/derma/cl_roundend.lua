@@ -37,6 +37,15 @@ surface.CreateFont("ZB_UWUEnd4", {
 	scanlines = 2,
 })
 
+surface.CreateFont("ZB_UWUEndCompact", {
+    font = "Bahnschrift",
+    size = ScreenScale(30),
+    extended = true,
+    weight = 400,
+    antialias = false,
+    scanlines = 2,
+})
+
 function PANEL:Init()
 	if IsValid(zb.PathowogenEnd) then
 		zb.PathowogenEnd:Remove()
@@ -123,7 +132,11 @@ local winColor = {
 function PANEL:RefreshResult()
 	self.result = hg.L(winText[self.winner])
 	surface.SetFont("ZB_UWUEnd4")
-	self.resultFont = surface.GetTextSize(self.result) <= ScrW() * 0.56 and "ZB_UWUEnd4" or "ZB_UWUEnd3"
+	self.resultFont = "ZB_UWUEnd4"
+	if surface.GetTextSize(self.result) > ScrW() * 0.56 then
+		surface.SetFont("ZB_UWUEndCompact")
+		self.resultFont = surface.GetTextSize(self.result) <= ScrW() * 0.56 and "ZB_UWUEndCompact" or "ZB_UWUEnd2"
+	end
 end
 
 function PANEL:SetData(winner, data)

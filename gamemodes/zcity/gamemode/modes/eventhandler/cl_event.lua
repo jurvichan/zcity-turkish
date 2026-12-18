@@ -487,11 +487,11 @@ local function CreateLootPollingMenu(weight, class, selected)
     infoLabel:SetText(ML("modes-b.event_loot_autosave", "Loot table is automatically saved"))
     infoLabel:SetTextColor(Color(180, 180, 180))
     infoLabel:SizeToContents()
-    infoLabel:CenterHorizontal()
+    infoLabel:SetX((width - infoLabel:GetWide()) / 2)
     local buttons = {removeButton, specialButton, healButton, resetButton}
     local total = 0
     for _, button in ipairs(buttons) do
-        button:SizeToContentsX(20)
+        button:SetWide(button:GetContentSize() + 20)
         total = total + button:GetWide()
     end
     local extra = math.max(0, (buttonPanel:GetWide() - 60 - total) / #buttons)

@@ -9,12 +9,26 @@ function ui.Wrap(text, font, width)
 	for paragraph in (text .. "\n"):gmatch("(.-)\n") do
 		local line = ""
 		for word in paragraph:gmatch("%S+") do
-			local nextLine = line == "" and word or line .. " " .. word
-			if line ~= "" and surface.GetTextSize(nextLine) > width then
-				lines[#lines + 1] = line
-				line = word
+			-- Custom event objectives can contain a long token without spaces.
+			if surface.GetTextSize(word) > width then
+				if line ~= "" then lines[#lines + 1] = line end
+				line = ""
+				for _, code in utf8.codes(utf8.force(word)) do
+					local character = utf8.char(code)
+					if line ~= "" and surface.GetTextSize(line .. character) > width then
+						lines[#lines + 1] = line
+						line = ""
+					end
+					line = line .. character
+				end
 			else
-				line = nextLine
+				local nextLine = line == "" and word or line .. " " .. word
+				if line ~= "" and surface.GetTextSize(nextLine) > width then
+					lines[#lines + 1] = line
+					line = word
+				else
+					line = nextLine
+				end
 			end
 		end
 		lines[#lines + 1] = line
@@ -84,6 +98,7 @@ end
 
 -- Keep the status and score readable even when both player names are long.
 function ui.DrawResult(row, w, h, name, status, nick, tint, frags)
+	name, nick = name or hg.L("modes-a.left"), nick or hg.L("modes-a.left")
 	local font = "ZB_InterfaceMediumLarge"
 	local pad = ScreenScale(5)
 	local score = tostring(frags)

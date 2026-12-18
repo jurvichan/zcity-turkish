@@ -330,24 +330,26 @@ function MODE:HUDPaint()
 
 
 	local cur_y = sh * 0.5
+	local gap = math.min(ScreenScale(20), sh * 0.055)
+	local smallGap = math.min(ScreenScale(15), sh * 0.042)
 
 	-- local ColorRole = ( lply.isTraitor and MODE.TypeObjectives[MODE.Type].traitor.color1 ) or ( lply.isGunner and MODE.TypeObjectives[MODE.Type].gunner.color1 ) or MODE.TypeObjectives[MODE.Type].innocent.color1
 	-- ColorRole.a = 255 * fade
 	if(lply.SubRole and lply.SubRole != "")then
-		cur_y = cur_y + ScreenScale(20)
+		cur_y = cur_y + gap
 
 		draw.SimpleText(MODE.SubRoles[lply.SubRole] and hg.L(MODE.SubRoles[lply.SubRole].Name) or lply.SubRole, "ZB_HomicideMediumLarge", sw * 0.5, cur_y, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 
 	if(!lply.MainTraitor and lply.isTraitor)then
-		cur_y = cur_y + ScreenScale(20)
+		cur_y = cur_y + gap
 
 		draw.SimpleText(hg.L("modes-a.assistant"), "ZB_HomicideMedium", sw * 0.5, cur_y, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 
 
 	if(lply.isTraitor)then
-		cur_y = cur_y + ScreenScale(20)
+		cur_y = cur_y + gap
 
 		if(lply.MainTraitor)then
 			MODE.TraitorsLocal = MODE.TraitorsLocal or {}
@@ -357,7 +359,7 @@ function MODE:HUDPaint()
 
 				for _, traitor_info in ipairs(MODE.TraitorsLocal) do
 					traitor_color.r, traitor_color.g, traitor_color.b, traitor_color.a = traitor_info[1].r, traitor_info[1].g, traitor_info[1].b, 255 * fade
-					cur_y = cur_y + ScreenScale(15)
+					cur_y = cur_y + smallGap
 
 					draw.SimpleText(traitor_info[2], "ZB_HomicideMedium", sw * 0.5, cur_y, traitor_color, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 				end
@@ -365,24 +367,24 @@ function MODE:HUDPaint()
 		else
 			draw.SimpleText(hg.L("modes-a.secret"), "ZB_HomicideMedium", sw * 0.5, cur_y, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
-			cur_y = cur_y + ScreenScale(15)
+			cur_y = cur_y + smallGap
 
 			draw.SimpleText("\"" .. MODE.TraitorWord .. "\"", "ZB_HomicideMedium", sw * 0.5, cur_y, color_white_faded, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
-			cur_y = cur_y + ScreenScale(15)
+			cur_y = cur_y + smallGap
 
 			draw.SimpleText("\"" .. MODE.TraitorWordSecond .. "\"", "ZB_HomicideMedium", sw * 0.5, cur_y, color_white_faded, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 	end
 
 	if(lply.Profession and lply.Profession != "")then
-		cur_y = cur_y + ScreenScale(20)
+		cur_y = cur_y + gap
 
 		draw.SimpleText(hg.L("modes-a.occupation", MODE.Professions[lply.Profession] and hg.L(MODE.Professions[lply.Profession].Name) or lply.Profession), "ZB_HomicideMedium", sw * 0.5, cur_y, color_role_innocent, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 	
 	if(handicap[lply:GetLocalVar("karma_sickness", 0)])then
-		cur_y = cur_y + ScreenScale(20)
+		cur_y = cur_y + gap
 
 		draw.SimpleText(hg.L(handicap[lply:GetLocalVar("karma_sickness", 0)]), "ZB_HomicideMedium", sw * 0.5, cur_y, color_role_innocent, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end

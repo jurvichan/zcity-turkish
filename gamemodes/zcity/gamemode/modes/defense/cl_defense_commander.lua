@@ -448,6 +448,7 @@ function CreateCommanderMenu()
             cartItem:SetSize(math.min(width, cartFlow:GetWide()), 64)
             name = zb.ModeUI.Fit(name, "CommanderSmall", cartItem:GetWide() - 62)
             cartItem:DockMargin(5, 5, 5, 5)
+            local iconMat = GetItemIcon(item.entity, item.icon)
             cartItem.Paint = function(self, w, h)
                 surface.SetDrawColor(50, 50, 50)
                 surface.DrawRect(0, 0, w, h)
@@ -455,7 +456,6 @@ function CreateCommanderMenu()
                 surface.DrawOutlinedRect(0, 0, w, h, 1)
                 
 
-                local iconMat = GetItemIcon(item.entity, item.icon)
                 if iconMat and type(iconMat) ~= "number" then
                     surface.SetDrawColor(255, 255, 255)
                     surface.SetMaterial(iconMat)
@@ -582,6 +582,7 @@ function CreateCommanderMenu()
             local descY = math.max(45, 24 + nameHeight)
             itemButton:SetSize(width, math.max(80, descY + descHeight + 10))
             itemButton:DockMargin(5, 5, 5, 5)
+            local iconMat = GetItemIcon(item.entity, item.icon)
             itemButton.Paint = function(self, w, h)
                 surface.SetDrawColor(30, 30, 30)
                 surface.DrawRect(0, 0, w, h)
@@ -597,7 +598,6 @@ function CreateCommanderMenu()
                 surface.DrawOutlinedRect(0, 0, w, h, 1)
                 
 
-                local iconMat = GetItemIcon(item.entity, item.icon)
                 if iconMat and type(iconMat) ~= "number" then
                     surface.SetDrawColor(255, 255, 255)
                     surface.SetMaterial(iconMat)

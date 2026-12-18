@@ -208,7 +208,13 @@ local function CriRow(parent, label)
 		surface.DrawRect(0, 0, w, h)
 		surface.SetDrawColor(47, 47, 47, 160)
 		surface.DrawRect(0, h - 3, w, 3)
-		draw.SimpleText(label, "CRI_Small", 12, h / 2, criWhite, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+		if self.labelWidth ~= w then
+			self.labelWidth = w
+			local available = w - (self.controlsWidth or 0) - ScreenScale(8)
+			self.labelFont = FitFont(label, available, "CRI_Small", "CRI_Tiny")
+			self.caption = zb.ModeUI.Fit(label, self.labelFont, available)
+		end
+		draw.SimpleText(self.caption, self.labelFont, ScreenScale(4), h / 2, criWhite, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 	end
 	return row
 end
@@ -218,6 +224,7 @@ local function CriToggle(parent, getState, onClick)
 	local toggle = vgui.Create("DButton", parent)
 	toggle:SetText("")
 	toggle:SetWide(ScreenScale(20))
+	parent.controlsWidth = ScreenScale(24)
 	toggle:Dock(RIGHT)
 	toggle:DockMargin(0, ScreenScale(5), ScreenScale(3), ScreenScale(5))
 	local bgColor = Color(0, 0, 0)
@@ -232,11 +239,12 @@ local function CriToggle(parent, getState, onClick)
 		draw.RoundedBox(0, 0, 0, w, h, toggleBase)
 		draw.RoundedBox(0, 2, 2, w - 4, h - 4, toggleShade)
 
-		local slsize = h - 10
-		local slPos = Lerp(anim, 5, w - slsize - 5)
-		draw.RoundedBox(0, slPos, 5, slsize, slsize, bgColor)
+		local slsize = math.max(2, h - ScreenScale(3))
+		local pad = (h - slsize) / 2
+		local slPos = Lerp(anim, pad, w - slsize - pad)
+		draw.RoundedBox(0, slPos, pad, slsize, slsize, bgColor)
 		surface.SetDrawColor(0, 0, 0, Lerp(anim, 150, 40))
-		surface.DrawRect(slPos, slsize + 3, slsize, 2)
+		surface.DrawRect(slPos, slsize + pad - 2, slsize, 2)
 	end
 	toggle.OnCursorEntered = function() surface.PlaySound(sndHover) end
 	toggle.DoClick = function()
@@ -247,6 +255,7 @@ local function CriToggle(parent, getState, onClick)
 end
 
 local function CriArrows(row, getMax, getVal, setVal, getLabel)
+	row.controlsWidth = ScreenScale(80) + 25
 	local function arrow(txt, dir)
 		local b = vgui.Create("DButton", row)
 		b:SetText("")
@@ -300,10 +309,10 @@ local function FitLabel(label, maxw)
 		end
 
 		local font = bestw <= maxw and "CRI_Small" or "CRI_Tiny"
-		return {{best[1], font}, {best[2], font}}
+		return {{zb.ModeUI.Fit(best[1], font, maxw), font}, {zb.ModeUI.Fit(best[2], font, maxw), font}}
 	end
 
-	return {{label, "CRI_Tiny"}}
+	return {{zb.ModeUI.Fit(label, "CRI_Tiny", maxw), "CRI_Tiny"}}
 end
 
 local itemLabels = {
@@ -327,6 +336,7 @@ local function Tile(parent, class, iconOverride, label, isSel, onClick)
 	t.hover = 0
 
 	local labelH = ScreenScale(13)
+	t:SetTooltip(label)
 
 	local mat, boxed
 	if class then mat, boxed = ItemIcon(class, iconOverride) end
@@ -369,7 +379,10 @@ local function Tile(parent, class, iconOverride, label, isSel, onClick)
 		surface.SetDrawColor(isSel() and criRed or Faded(color_white, 50 + self.hover * 150))
 		surface.DrawOutlinedRect(1, 1, w - 2, h - 2, 2)
 
-		self.labelLines = self.labelLines or FitLabel(label, w - 6)
+		if self.labelWidth ~= w then
+			self.labelWidth = w
+			self.labelLines = FitLabel(label, w - 6)
+		end
 
 		if #self.labelLines == 1 then
 			draw.SimpleText(self.labelLines[1][1], self.labelLines[1][2], w / 2, h - labelH / 2 - 2, criWhite, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
@@ -767,9 +780,11 @@ local function OpenMenu()
 		end
 
 		local rotate = hg.L("ui-modes.cri_rotate")
-		local rotateFont = FitFont(rotate, mid:GetWide() - ScreenScale(5), "CRI_Small", "CRI_Tiny")
+		local rotateWidth = mid:GetWide() - ScreenScale(5)
+		local rotateFont = FitFont(rotate, rotateWidth, "CRI_Small", "CRI_Tiny")
+		local rotateText, rotateHeight = zb.ModeUI.Wrap(rotate, rotateFont, rotateWidth)
 		preview.PaintOver = function(self, w, h)
-			draw.SimpleText(rotate, rotateFont, w / 2, h - 8, criDim, TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
+			draw.DrawText(rotateText, rotateFont, w / 2, h - rotateHeight - ScreenScale(3), criDim, TEXT_ALIGN_CENTER)
 		end
 
 		local pent = preview.Entity
@@ -886,12 +901,17 @@ local function OpenMenu()
 		top:Dock(TOP)
 		top:SetTall(ScreenScale(16))
 		top:DockMargin(10, 10, 10, 6)
+		local heading = hg.L("ui-modes.cri_how")
+		local backText = hg.L("ui-modes.cri_back")
+		surface.SetFont("CRI_Small")
+		local backWidth = math.max(ScreenScale(44), surface.GetTextSize(backText) + ScreenScale(6))
+		local headingFont = FitFont(heading, scr:GetWide() - backWidth - 24, "CRI_Med", "CRI_Small")
 		top.Paint = function(self, w, h)
-			draw.SimpleText(hg.L("ui-modes.cri_how"), "CRI_Med", 0, h / 2, criRed, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+			draw.SimpleText(heading, headingFont, 0, h / 2, criRed, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 		end
 
-		local back = SmallButton(top, hg.L("ui-modes.cri_back"), function() Switch("main") end)
-		back:SetWide(ScreenScale(44))
+		local back = SmallButton(top, backText, function() Switch("main") end)
+		back:SetWide(backWidth)
 		back:Dock(RIGHT)
 
 		local scroll = vgui.Create("DScrollPanel", scr)
