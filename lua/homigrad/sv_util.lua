@@ -347,6 +347,9 @@ net.Receive("LookAway",function(len,ply)
 	local LookX = net.ReadFloat()
 	local LookY = net.ReadFloat()
 
+	-- NaN fails every comparison below, so it would skip the check and be relayed to everyone nearby
+	if LookX ~= LookX or LookY ~= LookY or LookX == math.huge or LookX == -math.huge or LookY == math.huge or LookY == -math.huge then return end
+
 	-- THE MOST TERIBLE EXPLOIT EVER!!!!!!
 	if ( LookX > MaxLookX or LookX < MinLookX ) or ( LookY > MaxLookY or LookY < MinLookY ) then
 		hg.BreakNeck(ply)
