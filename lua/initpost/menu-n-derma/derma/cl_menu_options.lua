@@ -47,80 +47,93 @@ surface.CreateFont("ZCity_setiings_category", {
 })
 
 
-hg.settings:AddOpt("Gameplay","hg_old_notificate", "Old Notifications")
-hg.settings:AddOpt("Gameplay","hg_cheats", "Enable Cheats")
-hg.settings:AddOpt("Gameplay","hg_showthoughts", "Show thoughts")
-hg.settings:AddOpt("Gameplay","hg_hints", "Show hints")
-hg.settings:AddOpt("Gameplay","hg_gary", "Center weapon in fake")
-hg.settings:AddOpt("Gameplay","hg_deathfadeout", "Death fade out")
+hg.settings:AddOpt("Gameplay","hg_old_notificate", "player-ui.setting_old_notificate")
+hg.settings:AddOpt("Gameplay","hg_cheats", "player-ui.setting_cheats")
+hg.settings:AddOpt("Gameplay","hg_showthoughts", "player-ui.setting_showthoughts")
+hg.settings:AddOpt("Gameplay","hg_hints", "player-ui.setting_hints")
+hg.settings:AddOpt("Gameplay","hg_gary", "player-ui.setting_gary")
+hg.settings:AddOpt("Gameplay","hg_deathfadeout", "player-ui.setting_deathfadeout")
 --hg_gary
 --hg_deathfadeout
 if not game.IsDedicated() then
-	hg.settings:AddOpt("Server-side settings","hg_toughnpcs", "Tough npcs")
-	hg.settings:AddOpt("Server-side settings","hg_thirdperson", "Thirdperson (WIP)")
-	hg.settings:AddOpt("Server-side settings","hg_legacycam", "Legacy camera")
-	hg.settings:AddOpt("Server-side settings","hg_ragdollcombat", "Ragdoll combat mode")
-	hg.settings:AddOpt("Server-side settings","hg_movement_stamina_debuff", "Movement stamina debuff")
-	hg.settings:AddOpt("Server-side settings","hg_furcity", "Furcity")
-	hg.settings:AddOpt("Server-side settings","hg_appearance_access_for_all", "Appearance full access for all", nil, nil, "bool")
-	hg.settings:AddOpt("Server-side settings","hg_healanims", "Heal & food animations")
-	hg.settings:AddOpt("Server-side settings","hg_aimtoshoot", "Toggle DarkRP-like shooting system (aim to shoot): 0 - disabled; 1 - hipfire only; 2 - aiming only", nil, nil, "int")
-	hg.settings:AddOpt("Server-side settings","hg_slings", "Sling system")
-	hg.settings:AddOpt("Server-side settings","hg_allow_gopro", "Allow GoPro-like first-person camera")
-	hg.settings:AddOpt("Server-side settings","hg_allow_gopro_pos", "Allow editing GoPro camera position")
-	hg.settings:AddOpt("Server-side settings","hg_giveammomul", "Multiply given ammo for weapon spawned from spawnmenu")
-	hg.settings:AddOpt("Server-side settings","hg_ixanims", "Toggle Helix-like animations on NPC models for players. Experimental")
-	hg.settings:AddOpt("Server-side settings","hg_coolhands", "Give cool hands instead of default hands on spawn")
-	hg.settings:AddOpt("Server-side settings","hg_loadcontent", "Toggle loading content to clients using 'resource.AddWorkshop' (need server restart to apply)")
-    hg.settings:AddOpt("Server-side settings","homicide_traitoramount", "Homicide: Traitor Amount", nil, nil, "int")
+	hg.settings:AddOpt("Server-side settings","hg_toughnpcs", "player-ui.setting_toughnpcs")
+	hg.settings:AddOpt("Server-side settings","hg_thirdperson", "player-ui.setting_thirdperson")
+	hg.settings:AddOpt("Server-side settings","hg_legacycam", "player-ui.setting_legacycam")
+	hg.settings:AddOpt("Server-side settings","hg_ragdollcombat", "player-ui.setting_ragdollcombat")
+	hg.settings:AddOpt("Server-side settings","hg_movement_stamina_debuff", "player-ui.setting_movement_stamina_debuff")
+	hg.settings:AddOpt("Server-side settings","hg_furcity", "player-ui.setting_furcity")
+	hg.settings:AddOpt("Server-side settings","hg_appearance_access_for_all", "player-ui.setting_appearance_access_for_all", nil, nil, "bool")
+	hg.settings:AddOpt("Server-side settings","hg_healanims", "player-ui.setting_healanims")
+	hg.settings:AddOpt("Server-side settings","hg_aimtoshoot", "player-ui.setting_aimtoshoot", nil, nil, "int")
+	hg.settings:AddOpt("Server-side settings","hg_slings", "player-ui.setting_slings")
+	hg.settings:AddOpt("Server-side settings","hg_allow_gopro", "player-ui.setting_allow_gopro")
+	hg.settings:AddOpt("Server-side settings","hg_allow_gopro_pos", "player-ui.setting_allow_gopro_pos")
+	hg.settings:AddOpt("Server-side settings","hg_giveammomul", "player-ui.setting_giveammomul")
+	hg.settings:AddOpt("Server-side settings","hg_ixanims", "player-ui.setting_ixanims")
+	hg.settings:AddOpt("Server-side settings","hg_coolhands", "player-ui.setting_coolhands")
+	hg.settings:AddOpt("Server-side settings","hg_loadcontent", "player-ui.setting_loadcontent")
+    hg.settings:AddOpt("Server-side settings","homicide_traitoramount", "player-ui.setting_homicide_traitoramount", nil, nil, "int")
 end
 --hg_appearance_access_for_all
 --hg_furcity
 --hg_legacycam
 --hg_toughnpcs
 
-hg.settings:AddOpt("Debug","hg_show_hitposmuzzle", "Show weapon hitpos")
-hg.settings:AddOpt("Debug","hg_setzoompos", "Edit weapon zoompos, check console for results")
-hg.settings:AddOpt("Debug","hg_show_hitbox", "Show hitboxes")
+hg.settings:AddOpt("Debug","hg_show_hitposmuzzle", "player-ui.setting_show_hitposmuzzle")
+hg.settings:AddOpt("Debug","hg_setzoompos", "player-ui.setting_setzoompos")
+hg.settings:AddOpt("Debug","hg_show_hitbox", "player-ui.setting_show_hitbox")
 
-hg.settings:AddOpt("Optimization","hg_potatopc", "Potato PC Mode")
-hg.settings:AddOpt("Optimization","hg_anims_draw_distance", "Animations Draw Distance", true, nil, "int")
-hg.settings:AddOpt("Optimization","hg_anim_fps", "Animations FPS", nil, nil, "int")
-hg.settings:AddOpt("Optimization","hg_attachment_draw_distance", "Attachment Draw Distance", true, nil, "int")
-hg.settings:AddOpt("Optimization","hg_maxsmoketrails", "Maximum Smoke Trails", nil, nil, "int")
-hg.settings:AddOpt("Optimization","hg_tpik_distance", "TPIK Render Distance", true, nil, "int")
+hg.settings:AddOpt("Optimization","hg_potatopc", "player-ui.setting_potatopc")
+hg.settings:AddOpt("Optimization","hg_anims_draw_distance", "player-ui.setting_anims_draw_distance", true, nil, "int")
+hg.settings:AddOpt("Optimization","hg_anim_fps", "player-ui.setting_anim_fps", nil, nil, "int")
+hg.settings:AddOpt("Optimization","hg_attachment_draw_distance", "player-ui.setting_attachment_draw_distance", true, nil, "int")
+hg.settings:AddOpt("Optimization","hg_maxsmoketrails", "player-ui.setting_maxsmoketrails", nil, nil, "int")
+hg.settings:AddOpt("Optimization","hg_tpik_distance", "player-ui.setting_tpik_distance", true, nil, "int")
 
-hg.settings:AddOpt("Blood","hg_blood_draw_distance", "Blood Draw Distance")
-hg.settings:AddOpt("Blood","hg_blood_fps", "Blood FPS")
-hg.settings:AddOpt("Blood","hg_blood_sprites", "Blood Sprites (DISABLED FOR EVERYONE)")
-hg.settings:AddOpt("Blood","hg_old_blood", "Old blood")
+hg.settings:AddOpt("Blood","hg_blood_draw_distance", "player-ui.setting_blood_draw_distance")
+hg.settings:AddOpt("Blood","hg_blood_fps", "player-ui.setting_blood_fps")
+hg.settings:AddOpt("Blood","hg_blood_sprites", "player-ui.setting_blood_sprites")
+hg.settings:AddOpt("Blood","hg_old_blood", "player-ui.setting_old_blood")
 
-hg.settings:AddOpt("UI","hg_font", "Set Custom Font", false, true)
+hg.settings:AddOpt("UI","hg_font", "player-ui.setting_font", false, true)
 
-hg.settings:AddOpt("Weapons","hg_weaponshotblur_enable", "Shooting Blur")
-hg.settings:AddOpt("Weapons","hg_dynamic_mags", "Dynamic Ammo Inspect")
-hg.settings:AddOpt("Weapons","hg_zoomsensitivity", "Scope sensitivity")
-hg.settings:AddOpt("Weapons","hg_highpitchgunfire", "Toggle high pitched gunfire sounds inside buildings")
+hg.settings:AddOpt("Weapons","hg_weaponshotblur_enable", "player-ui.setting_weaponshotblur_enable")
+hg.settings:AddOpt("Weapons","hg_dynamic_mags", "player-ui.setting_dynamic_mags")
+hg.settings:AddOpt("Weapons","hg_zoomsensitivity", "player-ui.setting_zoomsensitivity")
+hg.settings:AddOpt("Weapons","hg_highpitchgunfire", "player-ui.setting_highpitchgunfire")
 
-hg.settings:AddOpt("View","hg_firstperson_death", "First-Person Death")
-hg.settings:AddOpt("View","hg_fov", "Field Of View")
-hg.settings:AddOpt("View","hg_newspectate", "Smooth Spectator Camera")
-hg.settings:AddOpt("View","hg_cshs_fake", "C'sHS Ragdoll Camera")
-hg.settings:AddOpt("View","hg_gun_cam", "Gun Camera (ADMIN ONLY)")
-hg.settings:AddOpt("View","hg_nofovzoom", "Disable/Enable FOV Zoom")
-hg.settings:AddOpt("View","hg_realismcam", "Realism camera (shitty)")
-hg.settings:AddOpt("View","hg_gopro", "GoPro camera")
-hg.settings:AddOpt("View","hg_newfakecam", "New fake camera")
-hg.settings:AddOpt("View","hg_leancam_mul", "Lean camera mul", true, nil, "int")
-hg.settings:AddOpt("View","hg_gun_cam", "Gun camera (WIP Admin only)")
+hg.settings:AddOpt("View","hg_firstperson_death", "player-ui.setting_firstperson_death")
+hg.settings:AddOpt("View","hg_fov", "player-ui.setting_fov")
+hg.settings:AddOpt("View","hg_newspectate", "player-ui.setting_newspectate")
+hg.settings:AddOpt("View","hg_cshs_fake", "player-ui.setting_cshs_fake")
+hg.settings:AddOpt("View","hg_gun_cam", "player-ui.setting_gun_cam")
+hg.settings:AddOpt("View","hg_nofovzoom", "player-ui.setting_nofovzoom")
+hg.settings:AddOpt("View","hg_realismcam", "player-ui.setting_realismcam")
+hg.settings:AddOpt("View","hg_gopro", "player-ui.setting_gopro")
+hg.settings:AddOpt("View","hg_newfakecam", "player-ui.setting_newfakecam")
+hg.settings:AddOpt("View","hg_leancam_mul", "player-ui.setting_leancam_mul", true, nil, "int")
+hg.settings:AddOpt("View","hg_gun_cam", "player-ui.setting_gun_cam_wip")
 --hg_hints
 --hg_leancam_mul
   --hg_newfakecam
-hg.settings:AddOpt("Sound","hg_dmusic", "Dynamic Music")
-hg.settings:AddOpt("Sound","hg_quietshots", "Enable/Disable Quietshoot Sounds")
+hg.settings:AddOpt("Sound","hg_dmusic", "player-ui.setting_dmusic")
+hg.settings:AddOpt("Sound","hg_quietshots", "player-ui.setting_quietshots")
 
+
+local categoryKeys = {
+	["Gameplay"] = "player-ui.category_gameplay",
+	["Server-side settings"] = "player-ui.category_server_side_settings",
+	["Debug"] = "player-ui.category_debug",
+	["Optimization"] = "player-ui.category_optimization",
+	["Blood"] = "player-ui.category_blood",
+	["UI"] = "player-ui.category_ui",
+	["Weapons"] = "player-ui.category_weapons",
+	["View"] = "player-ui.category_view",
+	["Sound"] = "player-ui.category_sound",
+}
 
 function hg.CreateCategory(ctgName, ParentPanel, yPos)
+    local title = categoryKeys[ctgName] and hg.L(categoryKeys[ctgName]) or ctgName
     local pppanel = vgui.Create('DPanel', ParentPanel)
     pppanel:SetSize(ParentPanel:GetWide() / 1.05, ParentPanel:GetTall() * 0.07)
     pppanel:SetPos(ParentPanel:GetWide() / 2 -pppanel:GetWide() / 2, yPos)
@@ -131,7 +144,7 @@ function hg.CreateCategory(ctgName, ParentPanel, yPos)
 		surface.SetDrawColor(42, 42, 42, 184)
 		surface.DrawRect(0, h-5, w, 5)
     
-        draw.SimpleText(ctgName, 'ZCity_setiings_category', w / 2, h / 2, color3, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(title, 'ZCity_setiings_category', w / 2, h / 2, color3, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     
     return pppanel
@@ -193,17 +206,21 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
     pppanel:SetPos(ParentPanel:GetWide()/2-pppanel:GetWide()/2, yPos)
     
     surface.SetFont('ZCity_setiings_fine')
-    local width2, height2 = surface.GetTextSize(buttonData[3])
+    -- Third-party settings may still supply a literal title.
+    local title = buttonData[3]
+    if string.StartsWith(title, "player-ui.") then title = hg.L(title) end
+    local _, height2 = surface.GetTextSize(title)
+    local help = convar:GetHelpText()
     
-    convarType = buttonData[6] or hg.GetConVarType(convar)
+    local convarType = buttonData[6] or hg.GetConVarType(convar)
     pppanel.Paint = function(self,w,h)
         surface.SetDrawColor(43, 43, 43,145)
         surface.DrawRect(0, 0, w, h)
 		surface.SetDrawColor(47, 47, 47,145)
 		surface.DrawRect(0, h-3, w, 3)
         
-        draw.SimpleText(buttonData[3], 'ZCity_setiings_fine', 30, h / 2 -height2/2.5, clr_1, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-        draw.SimpleText(convar:GetHelpText(), 'ZCity_setiings_tiny', 30, h / 2+height2/2, clr_2, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(title, 'ZCity_setiings_fine', 30, h / 2 -height2/2.5, clr_1, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(help, 'ZCity_setiings_tiny', 30, h / 2+height2/2, clr_2, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
     end
 
     if convarType == 'bool' then
@@ -216,19 +233,16 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
         
         local animProgress = convar:GetBool() and 1 or 0
         local targetProgress = animProgress
+        local bgColor = Color(0, 0, 0)
         
         function toggle:Paint(w, h)
             if animProgress ~= targetProgress then
                 animProgress = Lerp(FrameTime() * 8, animProgress, targetProgress)
             end
             
-            local bgColor = Color(
-                Lerp(animProgress, 180, 80),  
-                Lerp(animProgress, 30, 120),  
-                Lerp(animProgress, 30, 50)   
-            )
-            
-            local shadowColor = Color(0, 0, 0, Lerp(animProgress, 150, 40))
+            bgColor.r = Lerp(animProgress, 180, 80)
+            bgColor.g = Lerp(animProgress, 30, 120)
+            bgColor.b = Lerp(animProgress, 30, 50)
             surface.SetDrawColor(clr_3)
             draw.RoundedBox(0, 0, 0, w, h, clr_3)
             
@@ -239,7 +253,7 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
             local slPos = Lerp(animProgress, 6, w - slsize - 6)
             surface.SetDrawColor(bgColor)
             draw.RoundedBox(0, slPos, 6, slsize, slsize, bgColor)
-            surface.SetDrawColor(shadowColor)
+            surface.SetDrawColor(0, 0, 0, Lerp(animProgress, 150, 40))
             surface.DrawRect(slPos, slsize+4, slsize, 3)
     
             surface.SetDrawColor(clr_6)
