@@ -303,6 +303,8 @@ local handicap = {
 	[4] = "modes-a.incapacitated"
 }
 
+local color_white_faded = Color(255, 255, 255)
+local traitor_color = Color(255, 255, 255)
 function MODE:HUDPaint()
 	if not MODE.Type or not MODE.TypeObjectives[MODE.Type] then return end
 	if lply:Team() == TEAM_SPECTATOR then return end
@@ -321,7 +323,6 @@ function MODE:HUDPaint()
 	local color_role_innocent = objectives.innocent.color1
 	color_role_innocent.a = 255 * fade
 
-	local color_white_faded = Color(255, 255, 255, 255 * fade)
 	color_white_faded.a = 255 * fade
 
 	draw.SimpleText(hg.L("modes-a.role", hg.L(Rolename)) , "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
@@ -355,7 +356,7 @@ function MODE:HUDPaint()
 				draw.SimpleText(hg.L("modes-a.traitor_list"), "ZB_HomicideMedium", sw * 0.5, cur_y, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
 				for _, traitor_info in ipairs(MODE.TraitorsLocal) do
-					local traitor_color = Color(traitor_info[1].r, traitor_info[1].g, traitor_info[1].b, 255 * fade)
+					traitor_color.r, traitor_color.g, traitor_color.b, traitor_color.a = traitor_info[1].r, traitor_info[1].g, traitor_info[1].b, 255 * fade
 					cur_y = cur_y + ScreenScale(15)
 
 					draw.SimpleText(traitor_info[2], "ZB_HomicideMedium", sw * 0.5, cur_y, traitor_color, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
@@ -497,8 +498,8 @@ CreateEndMenu = function(traitor)
 
 	local players = {}
 
-	local traitorName = IsValid(traitor) and traitor:GetPlayerName() or hg.L("modes-a.unknown")
-	local traitorNick = IsValid(traitor) and traitor:Nick() or hg.L("modes-a.unknown")
+	local traitorName = IsValid(traitor) and traitor:GetPlayerName()
+	local traitorNick = IsValid(traitor) and traitor:Nick()
 
 	for i, ply in player.Iterator() do
 		if not IsValid(ply) or ply:Team() == TEAM_SPECTATOR then continue end
@@ -542,7 +543,7 @@ CreateEndMenu = function(traitor)
 	hmcdEndMenu.PaintOver = function(self,w,h)
 		surface.SetFont( "ZB_InterfaceMediumLarge" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local heading = hg.L("modes-a.traitor_reveal", traitorName, traitorNick)
+		local heading = hg.L("modes-a.traitor_reveal", traitorName or hg.L("modes-a.unknown"), traitorNick or hg.L("modes-a.unknown"))
 		heading = zb.ModeUI.Fit(heading, "ZB_InterfaceMediumLarge", w - 2 * (closebutton:GetWide() + 12))
 		local lengthX, lengthY = surface.GetTextSize(heading)
 		surface.SetTextPos((w - lengthX) / 2, ScreenScale(7))

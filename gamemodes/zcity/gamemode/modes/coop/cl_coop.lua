@@ -17,6 +17,15 @@ net.Receive("coop_start",function()
 	hg.DynaMusic:Start("hl_coop")
 end)
 
+local roleLabels = {
+    Medic = "ui-modes.defense_medic",
+    Refugee = "ui-modes.defense_refugee",
+    Rebel = "ui-modes.coop_rebel",
+    Grenadier = "ui-modes.coop_grenadier",
+    Metrocop = "ui-modes.coop_metrocop",
+    Zombie = "modes-a.zombie",
+}
+
 local teams = {
 	[0] = {
 		objective = "Go to the end of the map!",
@@ -51,7 +60,8 @@ function MODE:HUDPaint()
     local fade = math.Clamp(zb.ROUND_START + 8 - CurTime(),0,1)
 	local team_ = lply:Team()
     draw.SimpleText(ML("modes-b.coop_title", "Homicide | CO-OP"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, zb.ModeUI.TitleColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-    local Rolename = (lply.role and lply.role.name) or "Unknown"
+    local Rolename = (lply.role and lply.role.name) or hg.L("modes-a.unknown_type")
+    if roleLabels[Rolename] then Rolename = hg.L(roleLabels[Rolename]) end
     local ColorRole = teams[0].color1
     ColorRole.a = 255 * fade
     draw.SimpleText(ML("modes-b.coop_you_are", "You are %s", Rolename) , "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)

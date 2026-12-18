@@ -63,12 +63,12 @@ function MODE:HUDPaint()
 	zb.RemoveFade()
     local fade = math.Clamp(zb.ROUND_START + 8 - CurTime(),0,1)
 
-    local eventname = GetGlobalString("ZB_EventName","Event")
+    local eventname = GetGlobalString("ZB_EventName", hg.L("ui-modes.event_title"))
     draw.SimpleText("ZCity | "..eventname, "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, zb.ModeUI.TitleColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     
 
     local isEventer = EventersList[LocalPlayer():SteamID()]
-    local Rolename = isEventer and ML("modes-b.event_role_eventer", "Eventer") or GetGlobalString("ZB_EventRole","Player")
+    local Rolename = isEventer and ML("modes-b.event_role_eventer", "Eventer") or GetGlobalString("ZB_EventRole", hg.L("ui-modes.event_player"))
     local ColorRole = isEventer and eventer.color1 or fighter.color1
     ColorRole.a = 255 * fade
     draw.SimpleText(ML("modes-b.event_you_are", "You are a %s", Rolename) , "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
@@ -212,7 +212,7 @@ local eventLootTable = {}
 
 
 
-local function CreateLootPollingMenu()
+local function CreateLootPollingMenu(weight, class, selected)
     if IsValid(LootPollingMenu) then
         LootPollingMenu:Remove()
     end
@@ -225,13 +225,17 @@ local function CreateLootPollingMenu()
     Dynamic = 0
     LootPollingMenu = vgui.Create("ZFrame")
     LootPollingMenu:SetTitle(ML("modes-b.event_loot_manager", "Event Loot Manager"))
-    LootPollingMenu:SetSize(700, 550)
+    local width = math.min(700, ScrW() - 10)
+    local height = math.min(560, ScrH() - 10)
+    local listHeight = height - 260
+    LootPollingMenu:SetSize(width, height)
     LootPollingMenu:Center()
     LootPollingMenu:MakePopup()
     LootPollingMenu:SetKeyboardInputEnabled(true)
     LootPollingMenu:ShowCloseButton(true)
     
-    LootPollingMenu.Paint= function(self, w, h)
+    local heading = zb.ModeUI.Fit(hg.L("ui-modes.event_settings", serverName), "ZB_InterfaceMedium", LootPollingMenu:GetWide() - 90)
+    LootPollingMenu.Paint = function(self, w, h)
         
         surface.SetDrawColor(0, 0, 0, 200)
         surface.DrawRect(0, 0, w, h)
@@ -241,7 +245,7 @@ local function CreateLootPollingMenu()
         
         surface.SetFont("ZB_InterfaceMedium")
         surface.SetTextColor(textColor.r, textColor.g, textColor.b, textColor.a)
-        local text = "Event Loot Settings - " .. serverName
+        local text = heading
         local textW, textH = surface.GetTextSize(text)
         surface.SetTextPos(w/2 - textW/2, 10)
         surface.DrawText(text)
@@ -249,10 +253,10 @@ local function CreateLootPollingMenu()
     
     local itemList = vgui.Create("DListView", LootPollingMenu)
     itemList:SetPos(20, 50)
-    itemList:SetSize(660, 300)
+    itemList:SetSize(width - 40, listHeight)
     itemList:SetMultiSelect(false)
-    itemList:AddColumn("Weight").Width = 80
-    itemList:AddColumn("Item Class").Width = 580
+    itemList:AddColumn(hg.L("ui-modes.event_weight")).Width = 80
+    itemList:AddColumn(hg.L("ui-modes.event_class")).Width = 580
     
     itemList.Paint = function(self, w, h)
         surface.SetDrawColor(30, 30, 40, 200)
@@ -292,8 +296,8 @@ local function CreateLootPollingMenu()
     end
     
     local controlPanel = vgui.Create("DPanel", LootPollingMenu)
-    controlPanel:SetPos(20, 370)
-    controlPanel:SetSize(660, 70)
+    controlPanel:SetPos(20, listHeight + 70)
+    controlPanel:SetSize(width - 40, 70)
     controlPanel.Paint = function(self, w, h)
         surface.SetDrawColor(30, 30, 40, 200)
         surface.DrawRect(0, 0, w, h)
@@ -312,18 +316,20 @@ local function CreateLootPollingMenu()
     weightEntry:SetPos(15, 35)
     weightEntry:SetSize(60, 25)
     weightEntry:SetMinMax(1, 100)
-    weightEntry:SetValue(5)
+    weightEntry:SetValue(weight or 5)
     
     local classLabel = vgui.Create("DLabel", controlPanel)
-    classLabel:SetPos(90, 10)
+    local classX = math.max(90, weightLabel:GetWide() + 30)
+    classLabel:SetPos(classX, 10)
     classLabel:SetText(ML("modes-b.event_loot_class", "Item Class:"))
     classLabel:SetTextColor(textColor)
     classLabel:SizeToContents()
     
     local classEntry = vgui.Create("DTextEntry", controlPanel)
-    classEntry:SetPos(90, 35)
-    classEntry:SetSize(380, 25)
-    classEntry:SetPlaceholderText("weapon_name or prop_physics")
+    classEntry:SetPos(classX, 35)
+    classEntry:SetSize(470 - classX, 25)
+    if class then classEntry:SetValue(class) end
+    classEntry:SetPlaceholderText(hg.L("ui-modes.event_placeholder"))
     
     local addButton = vgui.Create("DButton", controlPanel)
     addButton:SetPos(480, 35)
@@ -347,7 +353,7 @@ local function CreateLootPollingMenu()
         local class = classEntry:GetValue()
         
         if weight <= 0 or class == "" then
-            notification.AddLegacy("Please specify weight and item class", NOTIFY_ERROR, 3)
+            notification.AddLegacy(hg.L("ui-modes.event_missing"), NOTIFY_ERROR, 3)
             return
         end
         
@@ -362,8 +368,8 @@ local function CreateLootPollingMenu()
     end
     
     local buttonPanel = vgui.Create("DPanel", LootPollingMenu)
-    buttonPanel:SetPos(20, 460)
-    buttonPanel:SetSize(660, 70)
+    buttonPanel:SetPos(20, listHeight + 160)
+    buttonPanel:SetSize(width - 40, 70)
     buttonPanel.Paint = function(self, w, h)
         surface.SetDrawColor(30, 30, 40, 200)
         surface.DrawRect(0, 0, w, h)
@@ -396,7 +402,7 @@ local function CreateLootPollingMenu()
         return btn
     end
     
-    local removeButton = createButton(buttonPanel, 15, 20, 140, 30, "Remove Selected", 
+    local removeButton = createButton(buttonPanel, 15, 20, 140, 30, hg.L("ui-modes.event_remove"),
         Color(180, 10, 10), Color(220, 30, 30),
         function()
             local selected = itemList:GetSelectedLine()
@@ -411,82 +417,104 @@ local function CreateLootPollingMenu()
         end
     )
     
-    local resetButton = createButton(buttonPanel, 505, 20, 140, 30, "Reset All", 
+    local resetButton = createButton(buttonPanel, 505, 20, 140, 30, hg.L("ui-modes.event_reset"),
         Color(180, 10, 10), Color(220, 30, 30),
         function()
             if not LocalPlayer():IsAdmin() and not EventersList[LocalPlayer():SteamID()] then return end
             
             Derma_Query(
-                "Are you sure you want to reset the entire loot table?",
-                "Confirmation",
-                "Yes", function()
+                hg.L("ui-modes.event_query"),
+                hg.L("ui-modes.event_confirmation"),
+                hg.L("ui-modes.event_yes"), function()
                     RunConsoleCommand("zb_event_loot_reset")
                 end,
-                "No", function() end
+                hg.L("ui-modes.event_no"), function() end
             )
         end
     )
     
-    local specialButton = createButton(buttonPanel, 165, 20, 160, 30, "Select from List", 
+    local specialButton = createButton(buttonPanel, 165, 20, 160, 30, hg.L("ui-modes.event_choose"),
         Color(80, 80, 160), Color(100, 100, 190),
         function()
             local menu = DermaMenu()
             menu:SetSkin("Default")
             
-            local weaponSubMenu = menu:AddSubMenu("Weapons")
-            weaponSubMenu:AddOption("Pistol (USP)", function() classEntry:SetValue("weapon_hk_usp") end)
-            weaponSubMenu:AddOption("Revolver", function() classEntry:SetValue("weapon_revolver357") end)
+            local weaponSubMenu = menu:AddSubMenu(hg.L("ui-modes.supply_category_1"))
+            weaponSubMenu:AddOption(hg.L("ui-modes.event_pistol"), function() classEntry:SetValue("weapon_hk_usp") end)
+            weaponSubMenu:AddOption(hg.L("ui-modes.event_revolver"), function() classEntry:SetValue("weapon_revolver357") end)
             weaponSubMenu:AddOption("Desert Eagle", function() classEntry:SetValue("weapon_deagle") end)
-            weaponSubMenu:AddOption("Shotgun", function() classEntry:SetValue("weapon_remington870") end)
+            weaponSubMenu:AddOption(hg.L("ui-modes.event_shotgun"), function() classEntry:SetValue("weapon_remington870") end)
             weaponSubMenu:AddOption("MP5", function() classEntry:SetValue("weapon_mp5") end)
             weaponSubMenu:AddOption("AKM", function() classEntry:SetValue("weapon_akm") end)
-            weaponSubMenu:AddOption("Sniper Rifle", function() classEntry:SetValue("weapon_m98b") end)
+            weaponSubMenu:AddOption(hg.L("ui-modes.event_sniper"), function() classEntry:SetValue("weapon_m98b") end)
             
-            local meleeSubMenu = menu:AddSubMenu("Melee")
-            meleeSubMenu:AddOption("Lead Pipe", function() classEntry:SetValue("weapon_leadpipe") end)
-            meleeSubMenu:AddOption("Crowbar", function() classEntry:SetValue("weapon_hg_crowbar") end)
-            meleeSubMenu:AddOption("Axe", function() classEntry:SetValue("weapon_hg_axe") end)
-            meleeSubMenu:AddOption("Machete", function() classEntry:SetValue("weapon_hatchet") end)
+            local meleeSubMenu = menu:AddSubMenu(hg.L("modes-a.shop_melee"))
+            meleeSubMenu:AddOption(hg.L("ui-modes.event_pipe"), function() classEntry:SetValue("weapon_leadpipe") end)
+            meleeSubMenu:AddOption(hg.L("ui-modes.event_crowbar"), function() classEntry:SetValue("weapon_hg_crowbar") end)
+            meleeSubMenu:AddOption(hg.L("ui-modes.event_axe"), function() classEntry:SetValue("weapon_hg_axe") end)
+            meleeSubMenu:AddOption(hg.L("modes-a.shop_machete"), function() classEntry:SetValue("weapon_hatchet") end)
             
-            local explosiveSubMenu = menu:AddSubMenu("Explosives")
-            explosiveSubMenu:AddOption("Molotov Cocktail", function() classEntry:SetValue("weapon_hg_molotov_tpik") end)
-            explosiveSubMenu:AddOption("Grenade", function() classEntry:SetValue("weapon_hg_f1_tpik") end)
+            local explosiveSubMenu = menu:AddSubMenu(hg.L("ui-modes.supply_category_4"))
+            explosiveSubMenu:AddOption(hg.L("ui-modes.event_molotov"), function() classEntry:SetValue("weapon_hg_molotov_tpik") end)
+            explosiveSubMenu:AddOption(hg.L("ui-modes.event_grenade"), function() classEntry:SetValue("weapon_hg_f1_tpik") end)
             explosiveSubMenu:AddOption("RPG", function() classEntry:SetValue("weapon_hg_rpg") end)
             
-            local armorSubMenu = menu:AddSubMenu("Armor")
-            armorSubMenu:AddOption("Vest", function() classEntry:SetValue("ent_armor_vest3") end)
-            armorSubMenu:AddOption("Helmet", function() classEntry:SetValue("ent_armor_helmet1") end)
+            local armorSubMenu = menu:AddSubMenu(hg.L("ui-modes.armor"))
+            armorSubMenu:AddOption(hg.L("ui-modes.event_vest"), function() classEntry:SetValue("ent_armor_vest3") end)
+            armorSubMenu:AddOption(hg.L("ui-modes.event_helmet"), function() classEntry:SetValue("ent_armor_helmet1") end)
             
-            local specialSubMenu = menu:AddSubMenu("Special Items")
-            specialSubMenu:AddOption("Ammo (Random)", function() classEntry:SetValue("*ammo*") end)
+            local specialSubMenu = menu:AddSubMenu(hg.L("ui-modes.event_special"))
+            specialSubMenu:AddOption(hg.L("ui-modes.event_random"), function() classEntry:SetValue("*ammo*") end)
             
             menu:Open()
         end
     )
     
-    local healButton = createButton(buttonPanel, 335, 20, 160, 30, "Medical", 
+    local healButton = createButton(buttonPanel, 335, 20, 160, 30, hg.L("modes-a.shop_medical"),
         Color(80, 160, 80), Color(100, 190, 100),
         function()
             local menu = DermaMenu()
             menu:SetSkin("Default")
-            menu:AddOption("Medkit", function() classEntry:SetValue("weapon_medkit_sh") end)
-            menu:AddOption("Bandages", function() classEntry:SetValue("weapon_bandage_sh") end)
-            menu:AddOption("Painkillers", function() classEntry:SetValue("weapon_painkillers") end)
+            menu:AddOption(hg.L("modes-a.shop_medkit"), function() classEntry:SetValue("weapon_medkit_sh") end)
+            menu:AddOption(hg.L("ui-modes.event_bandages"), function() classEntry:SetValue("weapon_bandage_sh") end)
+            menu:AddOption(hg.L("modes-a.shop_painkillers"), function() classEntry:SetValue("weapon_painkillers") end)
             menu:Open()
         end
     )
     
     local infoLabel = vgui.Create("DLabel", LootPollingMenu)
-    infoLabel:SetPos(350, 535)
+    infoLabel:SetPos(0, height - 25)
     infoLabel:SetText(ML("modes-b.event_loot_autosave", "Loot table is automatically saved"))
     infoLabel:SetTextColor(Color(180, 180, 180))
     infoLabel:SizeToContents()
+    infoLabel:CenterHorizontal()
+    local buttons = {removeButton, specialButton, healButton, resetButton}
+    local total = 0
+    for _, button in ipairs(buttons) do
+        button:SizeToContentsX(20)
+        total = total + button:GetWide()
+    end
+    local extra = math.max(0, (buttonPanel:GetWide() - 60 - total) / #buttons)
+    local x = 15
+    for _, button in ipairs(buttons) do
+        button:SetPos(x, 20)
+        button:SetWide(button:GetWide() + extra)
+        x = x + button:GetWide() + 10
+    end
     
     LootPollingMenu:RefreshItems()
     
+    if selected and itemList:GetLine(selected) then itemList:SelectItem(itemList:GetLine(selected)) end
+    LootPollingMenu.RefreshLanguage = function()
+        CreateLootPollingMenu(weightEntry:GetValue(), classEntry:GetValue(), itemList:GetSelectedLine())
+    end
     return LootPollingMenu
 end
 
+
+hook.Add("HG_LanguageChanged", "EventLootLanguage", function()
+    if IsValid(LootPollingMenu) and LootPollingMenu:IsVisible() then LootPollingMenu.RefreshLanguage() end
+end)
 
 net.Receive("event_loot_sync", function()
     eventLootTable = net.ReadTable()
