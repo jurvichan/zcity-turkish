@@ -21,6 +21,22 @@ local criPanelLight = Color(55, 12, 12, 230)
 local criWhite = Color(240, 240, 240)
 local criDim = Color(190, 150, 150, 200)
 
+local toggleBase, toggleShade = Color(28, 28, 28), Color(0, 0, 0, 30)
+local tileSelected, tileIdle = Color(90, 15, 15, 235), Color(20, 5, 5, 205)
+local previewColor = Color(8, 2, 2, 190)
+local cleanColor, sloppyColor, disasterColor = Color(90, 200, 90), Color(230, 190, 60), Color(235, 120, 45)
+local pulse = Color(0, 25, 0)
+local fadeColor = Color(255, 255, 255)
+local function Faded(c, alpha)
+	fadeColor.r, fadeColor.g, fadeColor.b, fadeColor.a = c.r, c.g, c.b, alpha
+	return fadeColor
+end
+
+local function FitFont(text, width, font, fallback)
+	surface.SetFont(font)
+	return surface.GetTextSize(text) <= width and font or fallback
+end
+
 local sndClick, sndHover = "shitty/tap_depress.wav", "shitty/tap-resonant.wav"
 
 --;; если кому то в заебень ждать пока кто то включит режим чтоб вы могли все настроить
@@ -135,7 +151,7 @@ local function BoxButton(parent, text, onClick)
 		surface.SetDrawColor(criRed)
 		surface.DrawRect(0, 0, 4 + hv * 6, h)
 
-		draw.SimpleText(string.upper(text), "CRI_Btn", 22 + hv * 12, h / 2, criWhite, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+		draw.SimpleText(text, "CRI_Btn", 22 + hv * 12, h / 2, criWhite, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 	end
 	b.DoClick = function()
 		surface.PlaySound(sndClick)
@@ -158,7 +174,7 @@ local function SmallButton(parent, text, onClick)
 		surface.SetDrawColor(0, 0, 0, 60)
 		surface.DrawRect(0, h - 3, w, 3)
 
-		draw.SimpleText(string.upper(text), "CRI_Small", w / 2, h / 2, criWhite, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(text, "CRI_Small", w / 2, h / 2, criWhite, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 	b.DoClick = function()
 		surface.PlaySound(sndClick)
@@ -177,7 +193,7 @@ local function CriBar(parent, text)
 		surface.DrawRect(0, 0, w, h)
 		surface.SetDrawColor(criRed)
 		surface.DrawRect(0, h - 3, w, 3)
-		draw.SimpleText(string.upper(text), "CRI_Small", w / 2, h / 2 - 1, criWhite, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(text, "CRI_Small", w / 2, h / 2 - 1, criWhite, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 	return bar
 end
@@ -201,21 +217,20 @@ end
 local function CriToggle(parent, getState, onClick)
 	local toggle = vgui.Create("DButton", parent)
 	toggle:SetText("")
-	toggle:SetWide(60)
+	toggle:SetWide(ScreenScale(20))
 	toggle:Dock(RIGHT)
-	toggle:DockMargin(0, 15, 10, 15)
+	toggle:DockMargin(0, ScreenScale(5), ScreenScale(3), ScreenScale(5))
+	local bgColor = Color(0, 0, 0)
 	local anim = getState() and 1 or 0
 	toggle.Paint = function(self, w, h)
 		anim = Lerp(FrameTime() * 8, anim, getState() and 1 or 0)
 
-		local bgColor = Color(
-			Lerp(anim, 180, 80),
-			Lerp(anim, 30, 120),
-			Lerp(anim, 30, 50)
-		)
+		bgColor.r = Lerp(anim, 180, 80)
+		bgColor.g = Lerp(anim, 30, 120)
+		bgColor.b = Lerp(anim, 30, 50)
 
-		draw.RoundedBox(0, 0, 0, w, h, Color(28, 28, 28))
-		draw.RoundedBox(0, 2, 2, w - 4, h - 4, Color(0, 0, 0, 30))
+		draw.RoundedBox(0, 0, 0, w, h, toggleBase)
+		draw.RoundedBox(0, 2, 2, w - 4, h - 4, toggleShade)
 
 		local slsize = h - 10
 		local slPos = Lerp(anim, 5, w - slsize - 5)
@@ -278,7 +293,7 @@ local function FitLabel(label, maxw)
 		for i = 1, #words - 1 do
 			local l1 = table.concat(words, " ", 1, i)
 			local l2 = table.concat(words, " ", i + 1)
-			local m = math.max(surface.GetTextSize(l1), surface.GetTextSize(l2))
+			local m = math.max(surface.GetTextSize(l1), (surface.GetTextSize(l2)))
 			if not bestw or m < bestw then
 				bestw, best = m, {l1, l2}
 			end
@@ -291,7 +306,22 @@ local function FitLabel(label, maxw)
 	return {{label, "CRI_Tiny"}}
 end
 
+local itemLabels = {
+	["M4A1 Suppressed"] = "ui-modes.cri_m4a1_suppressed",
+	["Medkit"] = "ui-modes.cri_medkit",
+	["Tourniquet"] = "ui-modes.cri_tourniquet",
+	["Walkie Talkie"] = "ui-modes.cri_walkie_talkie",
+	["Knife"] = "ui-modes.cri_knife",
+	["Flashbang"] = "ui-modes.cri_flashbang",
+	["Bloodbag"] = "ui-modes.cri_bloodbag",
+	["Ballistic Shield"] = "ui-modes.cri_ballistic_shield",
+	["Big Bandage"] = "ui-modes.cri_big_bandage",
+	["Grappling Hook"] = "ui-modes.cri_grappling_hook",
+	["Door jam"] = "ui-modes.cri_door_jam",
+}
+
 local function Tile(parent, class, iconOverride, label, isSel, onClick)
+	if itemLabels[label] then label = hg.L(itemLabels[label]) end
 	local t = vgui.Create("DButton", parent)
 	t:SetText("")
 	t.hover = 0
@@ -313,7 +343,7 @@ local function Tile(parent, class, iconOverride, label, isSel, onClick)
 
 	t.Paint = function(self, w, h)
 		self.hover = Lerp(FrameTime() * 8, self.hover, self:IsHovered() and 1 or 0)
-		draw.RoundedBox(4, 0, 0, w, h, isSel() and Color(90, 15, 15, 235) or Color(20, 5, 5, 205))
+		draw.RoundedBox(4, 0, 0, w, h, isSel() and tileSelected or tileIdle)
 
 		if mat then
 			surface.SetDrawColor(255, 255, 255)
@@ -336,7 +366,7 @@ local function Tile(parent, class, iconOverride, label, isSel, onClick)
 			draw.SimpleText("?", "CRI_Title", w / 2, (h - labelH) / 2, criDim, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 
-		surface.SetDrawColor(isSel() and criRed or Color(255, 255, 255, 50 + self.hover * 150))
+		surface.SetDrawColor(isSel() and criRed or Faded(color_white, 50 + self.hover * 150))
 		surface.DrawOutlinedRect(1, 1, w - 2, h - 2, 2)
 
 		self.labelLines = self.labelLines or FitLabel(label, w - 6)
@@ -402,19 +432,19 @@ local function OpenMenu()
 		surface.SetDrawColor(criRed)
 		surface.DrawRect(0, headerH - 3, w, 3)
 
-		draw.SimpleText("CRISIS RESPONSE", "CRI_Huge", w * 0.5 + 4, headerH * 0.5 + 4, criShadow, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-		draw.SimpleText("CRISIS RESPONSE", "CRI_Huge", w * 0.5, headerH * 0.5, criRed, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(hg.L("ui-modes.cri_title"), "CRI_Huge", w * 0.5 + 4, headerH * 0.5 + 4, criShadow, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(hg.L("ui-modes.cri_title"), "CRI_Huge", w * 0.5, headerH * 0.5, criRed, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		draw.SimpleText("Z-CITY", "CRI_Med", w * 0.99, headerH - ScreenScale(8), criRedDark, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
 
 		if self.state == "waiting" then
 			local wa = math.ease.OutCubic(math.Clamp((CurTime() - (self.waitingAt or 0) - 0.3) / 0.7, 0, 1))
 			local yoff = (1 - wa) * h * 0.03
 
-			draw.SimpleText("WAITING FOR PLAYERS", "CRI_Title", w / 2, h * 0.42 + yoff, ColorAlpha(criWhite, 255 * wa), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-			draw.SimpleText(readyN .. " / " .. readyT, "CRI_Huge", w / 2, h * 0.54 + yoff, ColorAlpha(criRed, 255 * wa), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			draw.SimpleText(hg.L("ui-modes.cri_waiting"), "CRI_Title", w / 2, h * 0.42 + yoff, Faded(criWhite, 255 * wa), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			draw.SimpleText(readyN .. " / " .. readyT, "CRI_Huge", w / 2, h * 0.54 + yoff, Faded(criRed, 255 * wa), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
 			local left = math.max(0, (zb.ROUND_BEGIN or 0) - CurTime())
-			draw.SimpleText("THE ROUND WILL START IN " .. string.FormattedTime(left, "%02i:%02i"), "CRI_Med", w / 2, h * 0.66 + yoff, ColorAlpha(criDim, 200 * wa), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			draw.SimpleText(hg.L("ui-modes.cri_start_in", string.FormattedTime(left, "%02i:%02i")), "CRI_Med", w / 2, h * 0.66 + yoff, Faded(criDim, 200 * wa), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 	end
 
@@ -422,11 +452,13 @@ local function OpenMenu()
 	local builders = {}
 	local current, currentName
 
-	local function Switch(name)
-		if currentName == name then return end
+	local function Switch(name, refresh)
+		if currentName == name and not refresh then return end
 
 		local old = current
-		if IsValid(old) then
+		if refresh and IsValid(old) then
+			old:Remove()
+		elseif IsValid(old) then
 			old:AlphaTo(0, 0.2, 0, function() if IsValid(old) then old:Remove() end end)
 		end
 
@@ -440,7 +472,8 @@ local function OpenMenu()
 
 		if not builders[name] then return end
 
-		current = builders[name]()
+		current = builders[name](refresh)
+		if refresh then return end
 		current:SetAlpha(0)
 		current:AlphaTo(255, 0.25, 0.1)
 	end
@@ -459,10 +492,10 @@ local function OpenMenu()
 		top:SetTall(ScreenScale(16))
 		top:DockMargin(0, 0, 0, 10)
 		top.Paint = function(self, w, h)
-			draw.SimpleText(string.upper(title), "CRI_Med", w / 2, h / 2, criWhite, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			draw.SimpleText(title, "CRI_Med", w / 2, h / 2, criWhite, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 
-		local back = SmallButton(top, "< Back", function() Switch("main") end)
+		local back = SmallButton(top, hg.L("ui-modes.cri_back"), function() Switch("main") end)
 		back:SetWide(ScreenScale(50))
 		back:Dock(LEFT)
 		return top
@@ -484,6 +517,7 @@ local function OpenMenu()
 		local function StartGame()
 			if flyingOut then return end
 			flyingOut = true
+			pnl.starting = true
 
 			net.Start("criresp_ready")
 			net.SendToServer()
@@ -498,10 +532,10 @@ local function OpenMenu()
 		end
 
 		for i, data in ipairs({
-			{"Start Game", StartGame},
-			{"Settings", function() Switch("settings") end},
-			{"Customization", function() Switch("custom") end},
-			{"How to Play", function() Switch("howto") end},
+			{hg.L("ui-modes.cri_start"), StartGame},
+			{hg.L("ui-modes.cri_settings"), function() Switch("settings") end},
+			{hg.L("ui-modes.cri_custom"), function() Switch("custom") end},
+			{hg.L("ui-modes.cri_how"), function() Switch("howto") end},
 		}) do
 			local b = vgui.Create("DButton", scr)
 			b:SetText("")
@@ -509,6 +543,8 @@ local function OpenMenu()
 			b:SetTall(scrh * 0.08)
 			b:DockMargin(0, 0, 0, scrh * 0.015)
 			b.hover = 0
+			local font = FitFont(data[1], scr:GetWide() - ScreenScale(22), "CRI_MenuItem", "CRI_Btn")
+			local col = Color(225, 225, 225)
 			b.introStart = firstIntro and (CurTime() + 0.3 + i * 0.12) or 0
 			b.OnCursorEntered = function()
 				if flyingOut then return end
@@ -533,8 +569,8 @@ local function OpenMenu()
 					alpha = alpha * (1 - op)
 				end
 
-				local col = Color(Lerp(hv, 225, criRed.r), Lerp(hv, 225, criRed.g), Lerp(hv, 225, criRed.b), alpha)
-				draw.SimpleText(string.upper(data[1]), "CRI_MenuItem", 12 + hv * ScreenScale(14) + xoff, h / 2 + yoff, col, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+				col.r, col.g, col.b, col.a = Lerp(hv, 225, criRed.r), Lerp(hv, 225, criRed.g), Lerp(hv, 225, criRed.b), alpha
+				draw.SimpleText(data[1], font, ScreenScale(4) + hv * ScreenScale(14) + xoff, h / 2 + yoff, col, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 
 				surface.SetDrawColor(criRed.r, criRed.g, criRed.b, math.min(255 * hv, alpha))
 				surface.DrawRect(12 + xoff, h - 5 + yoff, w * 0.45 * hv, 3)
@@ -554,7 +590,7 @@ local function OpenMenu()
 
 	builders.settings = function()
 		local scr = ScreenBase()
-		TopBar(scr, "Settings")
+		TopBar(scr, hg.L("ui-modes.cri_settings"))
 
 		local box = vgui.Create("DPanel", scr)
 		box:Dock(FILL)
@@ -564,7 +600,7 @@ local function OpenMenu()
 			draw.RoundedBox(8, w / 2 - bw / 2 - 16, 0, bw + 32, h, criPanel)
 		end
 
-		local musicRow = CriRow(box, "MENU MUSIC")
+		local musicRow = CriRow(box, hg.L("ui-modes.cri_music"))
 		CriToggle(musicRow, function() return cv_music:GetBool() end, function()
 			RunConsoleCommand("criresp_menumusic", cv_music:GetBool() and "0" or "1")
 			timer.Simple(0, function()
@@ -572,7 +608,7 @@ local function OpenMenu()
 			end)
 		end)
 
-		local volRow = CriRow(box, "MUSIC VOLUME")
+		local volRow = CriRow(box, hg.L("ui-modes.cri_volume"))
 		CriArrows(volRow,
 			function() return 11 end,
 			function() return math.Round(cv_musicvol:GetInt() / 10) end,
@@ -585,7 +621,7 @@ local function OpenMenu()
 			function() return cv_musicvol:GetInt() .. "%" end)
 
 		if LocalPlayer():IsAdmin() then
-			local capRow = CriRow(box, "ALLOW MORE THAN 20 PLAYERS")
+			local capRow = CriRow(box, hg.L("ui-modes.cri_limit"))
 			CriToggle(capRow, function()
 				return GetConVar("criresp_over20"):GetBool()
 			end, function()
@@ -599,7 +635,7 @@ local function OpenMenu()
 			note:DockMargin(4, 0, 4, 0)
 			note:SetFont("CRI_Small")
 			note:SetTextColor(criDim)
-			note:SetText("When disabled only 20 players can join the round, the rest become spectators.")
+			note:SetText(hg.L("ui-modes.cri_note"))
 			note:SetWrap(true)
 			note:SetAutoStretchVertical(true)
 		end
@@ -608,24 +644,27 @@ local function OpenMenu()
 	end
 
 
-	builders.custom = function()
+	local selPrimary, selGear, groups
+	builders.custom = function(refresh)
 		local scr = ScreenBase()
-		TopBar(scr, "Customization")
+		TopBar(scr, hg.L("ui-modes.cri_custom"))
 
 		local primaries = MODE.SWATPrimaries or {}
 		local gearlist = MODE.SWATGear or {}
 		local slots = MODE.SWATGearSlots or 4
 
-		local selPrimary = cv_loadout:GetInt()
-		local selGear = {}
-		for _, s in ipairs(string.Explode(" ", cv_gear:GetString())) do
-			local n = tonumber(s)
-			if n and gearlist[n] then selGear[n] = true end
-		end
+		if not refresh then
+			selPrimary = cv_loadout:GetInt()
+			selGear = {}
+			for _, s in ipairs(string.Explode(" ", cv_gear:GetString())) do
+				local n = tonumber(s)
+				if n and gearlist[n] then selGear[n] = true end
+			end
 
-		local groups = {}
-		for i, v in ipairs(string.Explode(" ", cv_groups:GetString())) do
-			groups[i - 1] = tonumber(v) or 0
+			groups = {}
+			for i, v in ipairs(string.Explode(" ", cv_groups:GetString())) do
+				groups[i - 1] = tonumber(v) or 0
+			end
 		end
 
 		local body = vgui.Create("DPanel", scr)
@@ -638,7 +677,7 @@ local function OpenMenu()
 		units:DockMargin(0, 0, 10, 0)
 		units.Paint = nil
 
-		CriBar(units, "Special Units")
+		CriBar(units, hg.L("ui-modes.cri_units"))
 
 		local swatCard = vgui.Create("DButton", units)
 		swatCard:Dock(TOP)
@@ -666,7 +705,7 @@ local function OpenMenu()
 		mid:DockMargin(0, 0, 10, 0)
 		mid.Paint = nil
 
-		CriBar(mid, "Operator")
+		CriBar(mid, hg.L("ui-modes.cri_operator"))
 
 		local groupScroll = vgui.Create("DScrollPanel", mid)
 		groupScroll:Dock(BOTTOM)
@@ -677,7 +716,7 @@ local function OpenMenu()
 		previewBG:Dock(FILL)
 		previewBG:DockMargin(0, 0, 0, 8)
 		previewBG.Paint = function(self, w, h)
-			draw.RoundedBox(6, 0, 0, w, h, Color(8, 2, 2, 190))
+			draw.RoundedBox(6, 0, 0, w, h, previewColor)
 			surface.SetDrawColor(criRedDark)
 			surface.DrawOutlinedRect(0, 0, w, h, 1)
 		end
@@ -697,6 +736,7 @@ local function OpenMenu()
 			if seq > 0 then preview.Entity:ResetSequence(seq) end
 		end
 
+		local modelColor = Color(255, 255, 255)
 		preview.LayoutEntity = function(pv, ent)
 			if not IsValid(ent) then return end
 
@@ -706,7 +746,8 @@ local function OpenMenu()
 				pv.LastX = mx
 			end
 
-			pv:SetColor(Color(255, 255, 255, math.min(scr:GetAlpha(), pnl:GetAlpha())))
+			modelColor.a = math.min(scr:GetAlpha(), pnl:GetAlpha())
+			pv:SetColor(modelColor)
 
 			ent:SetAngles(Angle(0, pv.RotY, 0))
 			for k, v in pairs(groups) do ent:SetBodygroup(k, v) end
@@ -725,8 +766,10 @@ local function OpenMenu()
 			pv:MouseCapture(false)
 		end
 
+		local rotate = hg.L("ui-modes.cri_rotate")
+		local rotateFont = FitFont(rotate, mid:GetWide() - ScreenScale(5), "CRI_Small", "CRI_Tiny")
 		preview.PaintOver = function(self, w, h)
-			draw.SimpleText("HOLD LMB TO ROTATE", "CRI_Small", w / 2, h - 8, criDim, TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
+			draw.SimpleText(rotate, rotateFont, w / 2, h - 8, criDim, TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
 		end
 
 		local pent = preview.Entity
@@ -735,7 +778,7 @@ local function OpenMenu()
 				local id, count = bg.id, pent:GetBodygroupCount(bg.id)
 				if count < 2 then continue end
 
-				CriArrows(CriRow(groupScroll, string.upper(bg.name or ("BODYGROUP " .. id))),
+				CriArrows(CriRow(groupScroll, bg.name or hg.L("ui-modes.cri_bodygroup", id)),
 					function() return count end,
 					function() return groups[id] or 0 end,
 					function(v) groups[id] = v end,
@@ -743,13 +786,16 @@ local function OpenMenu()
 			end
 		end
 
-		local rightC = vgui.Create("DPanel", body)
+		local rightColumn = vgui.Create("DPanel", body)
+		rightColumn:Dock(FILL)
+		rightColumn.Paint = nil
+		local rightC = vgui.Create("DScrollPanel", rightColumn)
 		rightC:Dock(FILL)
 		rightC.Paint = nil
 
-		local tileSize = ScreenScale(52)
+		local tileSize = math.min(ScreenScale(52), math.floor((scr:GetWide() * 0.55 - 72) / 6))
 
-		CriBar(rightC, "Primary Weapon")
+		CriBar(rightC, hg.L("ui-modes.cri_primary"))
 
 		local pgrid = vgui.Create("DIconLayout", rightC)
 		pgrid:Dock(TOP)
@@ -758,7 +804,7 @@ local function OpenMenu()
 		pgrid:SetSpaceX(6)
 		pgrid:SetSpaceY(6)
 
-		local randomTile = Tile(pgrid, nil, nil, "RANDOM", function() return selPrimary == 0 end, function()
+		local randomTile = Tile(pgrid, nil, nil, hg.L("ui-modes.cri_random"), function() return selPrimary == 0 end, function()
 			selPrimary = 0
 		end)
 		randomTile:SetSize(tileSize, tileSize + ScreenScale(14))
@@ -770,7 +816,7 @@ local function OpenMenu()
 			tile:SetSize(tileSize, tileSize + ScreenScale(14))
 		end
 
-		CriBar(rightC, "Equipment - " .. slots .. " slots")
+		CriBar(rightC, hg.L("ui-modes.cri_slots", slots))
 
 		local ggrid = vgui.Create("DIconLayout", rightC)
 		ggrid:Dock(TOP)
@@ -805,7 +851,7 @@ local function OpenMenu()
 			--draw.SimpleText("SELECTED: " .. GearCount() .. " / " .. slots .. "  (HANDCUFFS AND SIDEARM ARE ALWAYS ISSUED)", "CRI_Small", 0, h / 2, criDim, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 		end
 
-		local applyBtn = BoxButton(rightC, "Apply", function()
+		local applyBtn = BoxButton(rightColumn, hg.L("ui-modes.cri_apply"), function()
 			local num = IsValid(preview.Entity) and preview.Entity:GetNumBodyGroups() or 0
 			local t = {}
 			for k = 0, num - 1 do t[k + 1] = groups[k] or 0 end
@@ -841,10 +887,10 @@ local function OpenMenu()
 		top:SetTall(ScreenScale(16))
 		top:DockMargin(10, 10, 10, 6)
 		top.Paint = function(self, w, h)
-			draw.SimpleText("HOW TO PLAY", "CRI_Med", 0, h / 2, criRed, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+			draw.SimpleText(hg.L("ui-modes.cri_how"), "CRI_Med", 0, h / 2, criRed, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 		end
 
-		local back = SmallButton(top, "< Back", function() Switch("main") end)
+		local back = SmallButton(top, hg.L("ui-modes.cri_back"), function() Switch("main") end)
 		back:SetWide(ScreenScale(44))
 		back:Dock(RIGHT)
 
@@ -858,21 +904,14 @@ local function OpenMenu()
 		local blue = "<colour=110,150,255,255>"
 		local dim = "<colour=170,140,140,255>"
 
-		local text1 = "<font=CRI_Med>" .. white .. "THE BASICS YOU WILL NEED TO PLAY</colour></font>\n\n"
-			.. "<font=CRI_Small>" .. white .. "1. PLAYING AS A </colour>" .. red .. "SUSPECT</colour>\n\n"
-			.. white .. "If you become a </colour>" .. red .. "suspect</colour>" .. white
-			.. ", you cannot waste a single minute. First of all, scan the area around you: barricade the doors with props, board up the windows, do everything you can so the </colour>"
-			.. blue .. "entry team</colour>" .. white
-			.. " has as much trouble as possible trying to breach the building. Understand one thing - only teamwork decides whether you win this round or not. Unlike the entry team you don't have serious firepower: your weapons are fairly weak and hitting an operator in the chest won't do you much good. Avoid direct contact with the </colour>"
-			.. blue .. "operators</colour>" .. white
-			.. " and set up ambushes, attacking them from behind. If you are an accurate shooter, the best body part to hit an operator in is the face. If you are not so sure you can hit the face - shoot the legs and arms, those are the most vulnerable spots of an operator.</colour></font>"
+		local toRed, toWhite, toBlue = "</colour>" .. red, "</colour>" .. white, "</colour>" .. blue
+		local text1 = "<font=CRI_Med>" .. white .. hg.L("ui-modes.cri_basics") .. "</colour></font>\n\n"
+			.. "<font=CRI_Small>" .. white .. hg.L("ui-modes.cri_suspect_help", toRed, toWhite, toRed, toWhite, toBlue, toWhite, toBlue, toWhite) .. "</colour></font>"
 
-		local textImp = "<font=CRI_Small>" .. red
-			.. "IMPORTANT!!! Do not leave the building under any circumstances, otherwise your skull will be shattered by a .338 caliber round. You have been warned.</colour></font>"
+		local textImp = "<font=CRI_Small>" .. red .. hg.L("ui-modes.cri_warning") .. "</colour></font>"
 
-		local text2 = "<font=CRI_Small>" .. white .. "2. PLAYING AS THE </colour>" .. blue .. "ENTRY TEAM</colour>\n\n" .. white
-			.. "While you are in spectators you have the opportunity to analyze the situation with your team and prepare in advance. You have the advantage of good equipment and powerful weapons. Your key to victory is teamwork: hold the formation together to clear every corner of the building. Don't forget about your six o'clock - the operator at the back of the stack should watch the team's rear to avoid ambushes.\n\nIf there are 20 players, a sixth operator will join your team - the sniper. His task is to watch the windows of the building and report all the activity he observes to you.</colour>\n\n"
-			.. dim .. "More content may be added later.</colour></font>"
+		local text2 = "<font=CRI_Small>" .. white .. hg.L("ui-modes.cri_entry_help", toBlue, toWhite) .. "</colour>\n\n"
+			.. dim .. hg.L("ui-modes.cri_more") .. "</colour></font>"
 
 		local body = vgui.Create("DPanel", scroll)
 		body:Dock(TOP)
@@ -899,6 +938,9 @@ local function OpenMenu()
 		return scr
 	end
 
+	hook.Add("HG_LanguageChanged", pnl, function()
+		if builders[currentName] and not pnl.starting then Switch(currentName, true) end
+	end)
 	Switch("main")
 
 	pnl.OnRemove = function()
@@ -948,20 +990,20 @@ end)
 
 local teams = {
 	[0] = {
-		name = "A SWAT OPERATOR",
-		objective = "Negotiations failed. You will deploy when SWAT arrives, stand by...",
+		name = "ui-modes.cri_swat",
+		objective = "ui-modes.cri_swat_goal",
 		color = Color(70, 70, 255)
 	},
 	[1] = {
-		name = "A SUSPECT",
-		objective = "This is my fucking house, bitches, I can do what I want.",
+		name = "ui-modes.cri_suspect",
+		objective = "ui-modes.cri_suspect_goal",
 		color = Color(228, 49, 49)
 	},
 }
 
 local spectatorInfo = {
-	name = "A SPECTATOR",
-	objective = "The lobby is full, you are spectating this round.",
+	name = "ui-modes.cri_spectator",
+	objective = "ui-modes.cri_spectator_goal",
 	color = Color(160, 160, 160)
 }
 
@@ -1009,24 +1051,24 @@ function MODE:HUDPaint()
 					local ratio = endStats.total > 0 and clean / endStats.total or 0
 
 					if ratio >= 0.7 then
-						title, titleCol = "MISSION ACCOMPLISHED", Color(90, 200, 90)
+						title, titleCol = hg.L("ui-modes.cri_success"), cleanColor
 					elseif ratio >= 0.35 then
-						title, titleCol = "SLOPPY MISSION", Color(230, 190, 60)
+						title, titleCol = hg.L("ui-modes.cri_sloppy"), sloppyColor
 					else
-						title, titleCol = "DISASTROUS MISSION", Color(235, 120, 45)
+						title, titleCol = hg.L("ui-modes.cri_disaster"), disasterColor
 					end
 				elseif endStats.winner == 2 then
-					title, titleCol = "MISSION FAILED", criRed
+					title, titleCol = hg.L("ui-modes.cri_failed"), criRed
 				else
-					title, titleCol = "OPERATION OVER", criDim
+					title, titleCol = hg.L("ui-modes.cri_over"), criDim
 				end
 
-				draw.SimpleText("CRISIS RESPONSE", "CRI_Med", sw * 0.5, sh * 0.14, ColorAlpha(criRedDark, textAlpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-				draw.SimpleText(title, "CRI_Title", sw * 0.5, sh * 0.32, ColorAlpha(titleCol, textAlpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+				draw.SimpleText(hg.L("ui-modes.cri_title"), "CRI_Med", sw * 0.5, sh * 0.14, Faded(criRedDark, textAlpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+				draw.SimpleText(title, "CRI_Title", sw * 0.5, sh * 0.32, Faded(titleCol, textAlpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
-				draw.SimpleText("SUSPECTS KILLED: " .. endStats.killed .. " / " .. endStats.total, "CRI_Med", sw * 0.5, sh * 0.48, ColorAlpha(criWhite, textAlpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-				draw.SimpleText("INCAPACITATED: " .. endStats.incap, "CRI_Med", sw * 0.5, sh * 0.55, ColorAlpha(criWhite, textAlpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-				draw.SimpleText("ARRESTED: " .. endStats.arrested, "CRI_Med", sw * 0.5, sh * 0.62, ColorAlpha(criWhite, textAlpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+				draw.SimpleText(hg.L("ui-modes.cri_killed", endStats.killed, endStats.total), "CRI_Med", sw * 0.5, sh * 0.48, Faded(criWhite, textAlpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+				draw.SimpleText(hg.L("ui-modes.cri_incap", endStats.incap), "CRI_Med", sw * 0.5, sh * 0.55, Faded(criWhite, textAlpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+				draw.SimpleText(hg.L("ui-modes.cri_arrests", endStats.arrested), "CRI_Med", sw * 0.5, sh * 0.62, Faded(criWhite, textAlpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 			end
 		else
 			endStats = nil
@@ -1051,9 +1093,10 @@ function MODE:HUDPaint()
 				local info = teams[lply:Team()] or spectatorInfo
 				local textAlpha = math.min(alpha, 255 * math.Clamp((t - 1.5) / 0.7, 0, 1))
 
-				draw.SimpleText("CRISIS RESPONSE", "CRI_Title", sw * 0.5, sh * 0.12, ColorAlpha(criRed, textAlpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-				draw.SimpleText("YOU ARE " .. info.name, "CRI_Title", sw * 0.5, sh * 0.5, ColorAlpha(info.color, textAlpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-				draw.SimpleText(info.objective, "CRI_Med", sw * 0.5, sh * 0.6, ColorAlpha(criWhite, textAlpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+				draw.SimpleText(hg.L("ui-modes.cri_title"), "CRI_Title", sw * 0.5, sh * 0.12, Faded(criRed, textAlpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+				draw.SimpleText(hg.L(info.name), "CRI_Title", sw * 0.5, sh * 0.5, Faded(info.color, textAlpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+				local objective = hg.L(info.objective)
+				draw.SimpleText(objective, FitFont(objective, sw * 0.94, "CRI_Med", "CRI_Small"), sw * 0.5, sh * 0.6, Faded(criWhite, textAlpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 			end
 		else
 			beginAt = nil
@@ -1063,10 +1106,11 @@ function MODE:HUDPaint()
 	end
 
 	if zb.ROUND_BEGIN + 90 > CurTime() and zb.ROUND_BEGIN < CurTime() then
-		local color = Color(255 * -math.sin(CurTime() * 3), 25, 255 * math.sin(CurTime() * 3))
-		local text = "SWAT will arrive in: " .. string.FormattedTime(zb.ROUND_BEGIN + 90 - CurTime(), "%02i:%02i")
-		draw.SimpleText(text, "CRI_Med", sw * 0.02, sh * 0.95, Color(0, 0, 0), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-		draw.SimpleText(text, "CRI_Med", sw * 0.02 - 2, sh * 0.95 - 2, color, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+		pulse.b = 255 * math.sin(CurTime() * 3)
+		pulse.r = -pulse.b
+		local text = hg.L("ui-modes.cri_swat_in", string.FormattedTime(zb.ROUND_BEGIN + 90 - CurTime(), "%02i:%02i"))
+		draw.SimpleText(text, "CRI_Med", sw * 0.02, sh * 0.95, color_black, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+		draw.SimpleText(text, "CRI_Med", sw * 0.02 - 2, sh * 0.95 - 2, pulse, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 	end
 end
 
