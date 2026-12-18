@@ -1,0 +1,5 @@
+*.lua text eol=lf
+*.[dD][lL][lL] binary
+*.[pP][nN][gG] binary
+*.[jJ][pP][gG] binary
+*.[jJ][pP][eE][gG] binary
