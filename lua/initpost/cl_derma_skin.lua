@@ -32,72 +32,84 @@ end
 
 surface.CreateFont("ZCity_VerySuperTiny", {
 	font = font(),
+	extended = true,
 	size = ScreenScale(5),
 	weight = 200
 })
 
 surface.CreateFont("ZCity_SuperTiny", {
 	font = font(),
+	extended = true,
 	size = ScreenScale(6),
 	weight = 200
 })
 
 surface.CreateFont("ZCity_Fixed_SuperTiny", {
 	font = font(),
+	extended = true,
 	size = 18,
 	weight = 200
 })
 
 surface.CreateFont("ZCity_Tiny", {
 	font = font(),
+	extended = true,
 	size = ScreenScale(8),
 	weight = 200
 })
 
 surface.CreateFont("ZCity_Fixed_Tiny", {
 	font = font(),
+	extended = true,
 	size = 25,
 	weight = 200
 })
 
 surface.CreateFont("ZCity_Small", {
 	font = font(),
+	extended = true,
 	size = ScreenScale(15),
 	weight = 200
 })
 
 surface.CreateFont("ZCity_Medium", {
 	font = font(),
+	extended = true,
 	size = ScreenScale(25),
 	weight = 200
 })
 
 surface.CreateFont("ZCity_Fixed_Medium", {
 	font = font(),
+	extended = true,
 	size = 55,
 	weight = 200
 })
 
 surface.CreateFont("ZCity_Big", {
 	font = font(),
+	extended = true,
 	size = ScreenScale(35),
 	weight = 200
 })
 
 surface.CreateFont("ZCity_Fixed_Big", {
 	font = font(),
+	extended = true,
 	size = 300,
 	weight = 200
 })
 
 surface.CreateFont("ZCity_Fixed_Medium_Light", {
 	font = font(),
+	extended = true,
 	size = 25,
 	weight = 200
 })
 
 surface.CreateFont("ZCity_Fixed_Medium_Light_Blur", {
 	font = font(),
+	extended = true,
 	size = 25,
 	weight = 200,
 	blursize = 4
