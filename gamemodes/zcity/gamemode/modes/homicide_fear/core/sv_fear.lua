@@ -236,6 +236,9 @@ function MODE:ShouldRoundEnd()
 end
 
 function MODE:EndRound()
+	for userID in pairs(MODE.StartedEvents) do
+		MODE:StopEvent(userID)
+	end
 	timer.Remove("HMCDSpawnSWAT")
 	timer.Remove("SpawnAdditionalPolice")
 	timer.Remove("SpawnAdditionalNationalGuard")

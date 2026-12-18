@@ -31,10 +31,15 @@ function MODE:StartEvent(name, ply)
 	if MODE.StartedEvents[userID] != nil and MODE.StartedEvents[userID].IsActive and MODE.StartedEvents[userID]:IsActive(ply) then return end
 	
 	MODE.StartedEvents[userID] = table.Copy(MODE.Events[name])
-	MODE.StartedEvents[userID]:StartScare(ply)
+	if MODE.StartedEvents[userID]:StartScare(ply) == false then
+		MODE:StopEvent(userID)
+		return
+	end
 	hook.Add("Think","ScareThatGuy"..userID,function()
 		if not IsValid(ply) or not ply:Alive() then MODE:StopEvent(userID) return end
 		MODE:DoEventThink(ply)
+		local event = MODE.StartedEvents[userID]
+		if not event or (event.IsActive and not event:IsActive(ply)) then MODE:StopEvent(userID) end
 	end)
 end
 
@@ -47,7 +52,9 @@ end
 
 function MODE:StopEvent(userID)
 	hook.Remove("Think","ScareThatGuy"..userID)
+	local event = MODE.StartedEvents[userID]
 	MODE.StartedEvents[userID] = nil
+	if event and event.StopScare then event:StopScare() end
 end
 
 function MODE:ShouldCollide(ent1, ent2)
