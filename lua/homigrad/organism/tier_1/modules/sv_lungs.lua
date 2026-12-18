@@ -22,6 +22,7 @@ module[1] = function(org)
 	org.lungsfunction = true
 
 	org.o2.curregen = org.o2.regen
+	org.losing_oxy = 0
 	
 	org.o2[1] = org.o2.range
 	org.CO = 0
@@ -218,6 +219,7 @@ module[2] = function(owner, org, timeValue)
 	end
 
 	org.CO = max(org.CO - timeValue, 0)
+	local mask_blevota
 	if success then
 		local oxygenate = hg.organism.OxygenateBlood(org) * 0.5
 		local lerp = min(max(org.pulse - 20, 0) / 20, 1)
@@ -227,7 +229,7 @@ module[2] = function(owner, org, timeValue)
 
 		org.consciousness = math.min(org.consciousness, (30 - org.CO) / 30)
 
-		local mask_blevota = owner:GetNetVar("zableval_masku", false)
+		mask_blevota = owner:GetNetVar("zableval_masku", false)
 
 		local sprayed = org.is_sprayed_at
 		org.is_sprayed_at = nil
@@ -271,7 +273,7 @@ module[2] = function(owner, org, timeValue)
 		end
 	end
 
-	if org.analgesia > 1.5 then
+	if org.isPly and org.analgesia > 1.5 then
 		org.owner:Notify(drugged[math.random(#drugged)], 30, "drugged", 0, nil, color_white)
 	end
 
