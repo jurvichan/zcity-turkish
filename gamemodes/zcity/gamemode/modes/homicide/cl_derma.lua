@@ -45,7 +45,7 @@ function PANEL:Construct()
 	
 	local label_name = vgui.Create("DLabel", self)
 	label_name.ZRolePanel = self
-	local label_name_height = 50--height / 5
+	local label_name_height = math.max(32, ScreenScale(17))
 	height = height - label_name_height - dock_bottom
 	label_name:SetText("")
 	label_name:SetSkin(hg.GetMainSkin())
@@ -59,13 +59,7 @@ function PANEL:Construct()
 			surface.DrawOutlinedRect(1, 1, w - 2, h - 2, 3)
 		end
 		
-		surface.SetFont("ZB_InterfaceMedium")
-
-		local tw, th = surface.GetTextSize(self.Title)
-		
-		surface.SetTextColor(255, 255, 255)
-		surface.SetTextPos(w / 2 - tw / 2, h / 2 - th / 2)
-		surface.DrawText(self.Title)
+		draw.DrawText(self.wrappedTitle, "ZB_InterfaceMedium", w / 2, (h - self.titleHeight) / 2, color_white, TEXT_ALIGN_CENTER)
 	end
 	
 	label_name.DoClick = function(sel)
@@ -74,7 +68,18 @@ function PANEL:Construct()
 	
 	local text_description = vgui.Create("RichText", self)
 	text_description.ZRolePanel = self
-	text_description:SetText(self.Description)
+	local function RefreshRole()
+		local role = MODE.SubRoles[self.Role]
+		if role then
+			self.Title = hg.L(role.Name)
+			self.Description = hg.L(role.Description)
+		end
+		self.wrappedTitle, self.titleHeight = zb.ModeUI.Wrap(self.Title, "ZB_InterfaceMedium", width - ScreenScale(6))
+		label_name:SetTall(math.max(label_name_height, self.titleHeight + 8))
+		text_description:SetText(self.Description)
+	end
+	RefreshRole()
+	hook.Add("HG_LanguageChanged", self, RefreshRole)
 	text_description:SetSkin(hg.GetMainSkin())
 	text_description:Dock(FILL)
 	text_description.PerformLayout = function(sel)
@@ -158,7 +163,7 @@ function PANEL:Construct()
 	local dock_bottom = 5
 	
 	local hscroll = vgui.Create("ZHorizontalScroller", self)
-	local hscroll_height = height - 50
+	local hscroll_height = height - math.max(32, ScreenScale(17))
 	height = height - hscroll_height
 	hscroll:SetHeight(hscroll_height)
 	hscroll:SetSkin(hg.GetMainSkin())
@@ -189,6 +194,9 @@ function PANEL:Construct()
 	button_ready:Dock(FILL)
 	button_ready:SetSkin(hg.GetMainSkin())
 	button_ready:SetText(hg.L("modes-a.apply"))
+	hook.Add("HG_LanguageChanged", button_ready, function(button)
+		button:SetText(hg.L("modes-a.apply"))
+	end)
 	button_ready.DoClick = function(sel)
 		//if(sel.Clicked)then
 			if(IsValid(VGUI_HMCD_RolePanelList))then

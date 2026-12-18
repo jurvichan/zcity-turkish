@@ -49,8 +49,8 @@ function MODE:HUDPaint()
     local StartTime = zb.ROUND_START or CurTime()
 	self:AddHudPaint()
 	if StartTime + 20 > CurTime() then
-		draw.SimpleText( string.FormattedTime(StartTime + 20 - CurTime(), "%02i:%02i:%02i"	), "ZB_HomicideMedium", sw * 0.5, sh * 0.95, Color(255,255,255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-		draw.SimpleText( hg.L("modes-a.open_shop"), "ZB_HomicideMedium", sw * 0.5, sh * 0.9, Color(255,255,255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText( string.FormattedTime(StartTime + 20 - CurTime(), "%02i:%02i:%02i"	), "ZB_HomicideMedium", sw * 0.5, sh * 0.95, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText( hg.L("modes-a.open_shop"), "ZB_HomicideMedium", sw * 0.5, sh * 0.9, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	else
 		local time = string.FormattedTime( math.max(StartTime + (zb.ROUND_TIME or 400) - CurTime(), 0), "%02i:%02i:%02i" )
 		draw.SimpleText( time, "ZB_HomicideMedium", sw * 0.5, sh * 0.95, ColorObj, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
@@ -63,7 +63,7 @@ function MODE:HUDPaint()
     local fade = math.Clamp(StartTime + 8 - CurTime(),0,1)
 	local team_ = lply:Team()
 	if not teams[team_] then return end
-    draw.SimpleText("ZBattle | "..((not self.PrintName or self.name == "tdm") and hg.L("modes-a.tdm_title") or self.PrintName), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0,162,255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    draw.SimpleText("ZBattle | "..((not self.PrintName or self.name == "tdm") and hg.L("modes-a.tdm_title") or self.PrintName), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, zb.ModeUI.TitleColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     local Rolename = teams[team_].name
     local ColorRole = teams[team_].color1
     ColorRole.a = 255 * fade
@@ -72,14 +72,14 @@ function MODE:HUDPaint()
     local Objective = teams[team_].objective
     local ColorObj = teams[team_].color2
     ColorObj.a = 255 * fade
-    draw.SimpleText( Objective, "ZB_HomicideMedium", sw * 0.5, sh * 0.9, ColorObj, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    zb.ModeUI.DrawObjective(Objective, ColorObj)
 
 	if hg.PluvTown.Active then
 		surface.SetMaterial(hg.PluvTown.PluvMadness)
 		surface.SetDrawColor(255, 255, 255, math.random(175, 255) * fade / 2)
 		surface.DrawTexturedRect(sw * 0.25, sh * 0.44 - ScreenScale(15), sw / 2, ScreenScale(30))
 
-		draw.SimpleText(hg.L("modes-a.pluvtown"), "ZB_ScrappersLarge", sw / 2, sh * 0.44 - ScreenScale(2), Color(0, 0, 0, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(hg.L("modes-a.pluvtown"), "ZB_ScrappersLarge", sw / 2, sh * 0.44 - ScreenScale(2), zb.ModeUI.LocationColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 end
 
@@ -140,8 +140,7 @@ CreateEndMenu = function()
 
 	local closebutton = vgui.Create("DButton",hmcdEndMenu)
 	closebutton:SetPos(5,5)
-	closebutton:SetSize(ScrW() / 20,ScrH() / 30)
-	closebutton:SetText("")
+	zb.ModeUI.SetupClose(closebutton)
 	
 	closebutton.DoClick = function()
 		if IsValid(hmcdEndMenu) then
@@ -150,16 +149,6 @@ CreateEndMenu = function()
 		end
 	end
 
-	closebutton.Paint = function(self,w,h)
-		surface.SetDrawColor( 122, 122, 122, 255)
-        surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
-		surface.SetFont( "ZB_InterfaceMedium" )
-		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local closeText = hg.L("modes-a.close")
-		local lengthX, lengthY = surface.GetTextSize(closeText)
-		surface.SetTextPos( lengthX - lengthX/1.1, 4)
-		surface.DrawText(closeText)
-	end
 
     hmcdEndMenu.Paint = function(self,w,h)
 		BlurBackground(self)
@@ -167,8 +156,9 @@ CreateEndMenu = function()
 		surface.SetFont( "ZB_InterfaceMediumLarge" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
 		local heading = hg.L("modes-a.players")
+		heading = zb.ModeUI.Fit(heading, "ZB_InterfaceMediumLarge", w - 2 * (closebutton:GetWide() + 12))
 		local lengthX, lengthY = surface.GetTextSize(heading)
-		surface.SetTextPos(w / 2 - lengthX/2,20)
+		surface.SetTextPos((w - lengthX) / 2, ScreenScale(7))
 		surface.DrawText(heading)
 
 		surface.SetDrawColor( 255, 0, 0, 128)
@@ -188,7 +178,7 @@ CreateEndMenu = function()
 	for i, ply in player.Iterator() do
 		if ply:Team() == TEAM_SPECTATOR then continue end
 		local but = vgui.Create("DButton",DScrollPanel)
-		but:SetSize(100,50)
+		but:SetTall(math.max(32, ScreenScale(17)))
 		but:Dock(TOP)
 		but:DockMargin( 8, 6, 8, -1 )
 		but:SetText("")
@@ -201,31 +191,7 @@ CreateEndMenu = function()
 			surface.SetDrawColor(col2.r,col2.g,col2.b,col2.a)
 			surface.DrawRect(0,h/2,w,h/2)
 
-            local col = ply:GetPlayerColor():ToColor()
-			surface.SetFont( "ZB_InterfaceMediumLarge" )
-			local lengthX, lengthY = surface.GetTextSize( ply:GetPlayerName() or hg.L("modes-a.left") )
-			
-			surface.SetTextColor(0,0,0,255)
-			surface.SetTextPos(w / 2 + 1,h/2 - lengthY/2 + 1)
-			surface.DrawText(ply:GetPlayerName() or hg.L("modes-a.left"))
-
-			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			surface.SetTextPos(w / 2,h/2 - lengthY/2)
-			surface.DrawText(ply:GetPlayerName() or hg.L("modes-a.left"))
-
-            
-			local col = colSpect2
-			surface.SetFont( "ZB_InterfaceMediumLarge" )
-			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize( ply:GetPlayerName() or hg.L("modes-a.left") )
-			surface.SetTextPos(15,h/2 - lengthY/2)
-			surface.DrawText((ply:Name() .. (not ply:Alive() and hg.L("modes-a.died") or "")) or hg.L("modes-a.left"))
-
-			surface.SetFont( "ZB_InterfaceMediumLarge" )
-			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize( ply:Frags() or hg.L("modes-a.left") )
-			surface.SetTextPos(w - lengthX -15,h/2 - lengthY/2)
-			surface.DrawText(ply:Frags() or hg.L("modes-a.left"))
+            zb.ModeUI.DrawPlayerResult(self, w, h, ply)
 		end
 
 		function but:DoClick()
@@ -294,12 +260,14 @@ end
 
 local gradient_l = Material("vgui/gradient-l")
 
+local rowShade = Color(0, 0, 0, 140)
 local function PaintPanel1(self,w,h)
 	surface.SetDrawColor( 0, 0, 0,155)
     surface.DrawRect( 0, 0, w, h, 2.5 )
 	surface.SetDrawColor( 255, 0, 0, 128)
     surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
-	draw.RoundedBox( 0, 2.5, 2.5, w-5, h-5, Color( 0, 0, 0, 140) )
+
+	draw.RoundedBox(0, 2.5, 2.5, w-5, h-5, rowShade)
     surface.SetDrawColor(155, 0, 0, 55)
     surface.SetMaterial(gradient_l)
     surface.DrawTexturedRect( 0, 0, w/1.5, h )
@@ -343,6 +311,12 @@ end
 
 -- Keep the original catalog keys for purchase requests.
 local shopLabels = {
+	["Sawed-off IZh-43"] = "ui-modes.tdm_item_1",
+	["9x19mm Green Tracer (30)"] = "ui-modes.tdm_item_2",
+	["12/70 Gauge (12)"] = "ui-modes.tdm_item_3",
+	["12/70 Beanbag (12)"] = "ui-modes.tdm_item_4",
+	["12/70 Slug (12)"] = "ui-modes.tdm_item_5",
+	[".50 Action Express Copper (20)"] = "ui-modes.tdm_item_6",
 	["Pistols"] = "modes-a.shop_pistols",
 	["Carbines"] = "modes-a.shop_carbines",
 	["Assault"] = "modes-a.shop_assault",
@@ -382,15 +356,17 @@ local shopLabels = {
 	["Arrow"] = "modes-a.shop_arrow",
 }
 
-local function OpenBuyMenu()
+local function OpenBuyMenu(activeCategory, previousStart)
 	if IsValid(TDM_OpenedBuyMenu) then
 		TDM_OpenedBuyMenu:Remove()
 		TDM_OpenedBuyMenu = nil
 	end
-	local StartTime = zb.ROUND_START or CurTime()
+	local StartTime = previousStart or zb.ROUND_START or CurTime()
 	if not LocalPlayer():Alive() or StartTime + 40 < CurTime() then return end
 	TDM_OpenedBuyMenu = vgui.Create("ZFrame")
 	local Frame = TDM_OpenedBuyMenu
+	Frame.startTime = StartTime
+	local neededWidth = ScrW() * 0.35
 	Frame:SetSize(ScrW() * 0.35,ScrH() * 0.85)
 	Frame:Center()
 	Frame:MakePopup()
@@ -399,14 +375,14 @@ local function OpenBuyMenu()
 	
 	local Sheet = vgui.Create( "DPropertySheet", Frame )
 	Sheet:Dock( FILL )
-	Sheet:SetTextInset(50)
+	Frame.sheet = Sheet
 	Sheet.Paint = function() end
 	Sheet.tabScroller:SetOverlap( 0 )
 	Sheet.tabScroller:DockMargin( 8, 0, 8, 0 )
 	Sheet:SetFadeTime(0.1)
 
 	for k,category in SortedPairsByMemberValue(MODE.BuyItems, "Priority") do
-		local CategoryPanel = vgui.Create( "DScrollPanel", sheet )
+		local CategoryPanel = vgui.Create( "DScrollPanel", Sheet )
 		--CategoryPanel:Dock()
 		CategoryPanel.Paint = function() end
 		for n,Item in pairs(category) do
@@ -436,11 +412,14 @@ local function OpenBuyMenu()
 			ItemButton.Paint = function() end
 
 			local lbl = vgui.Create("DLabel", ItemButton)
-			lbl:SetText(shopLabels[n] and hg.L(shopLabels[n]) or n)
+			local itemName = shopLabels[n] and hg.L(shopLabels[n]) or n
+			lbl:SetText(itemName)
 			lbl:DockMargin(10,0,5,0)
 			lbl:Dock(TOP)
 			lbl:SetFont("ZB_TDM_MENU")
-			lbl:SetSize(ScrW()*0.5,ScrH()*0.04)
+			lbl:SizeToContents()
+			surface.SetFont("ZB_TDM_MENU")
+			local nameWidth, nameHeight = surface.GetTextSize(itemName)
 
 			local lbl = vgui.Create("DLabel", ItemButton)
 			lbl:SetText(hg.L("modes-a.price", Item.Price))
@@ -448,7 +427,8 @@ local function OpenBuyMenu()
 			lbl:Dock(TOP)
 			lbl:SetTextColor(Color(155,200,155))
 			lbl:SetFont("ZB_TDM_DESC")
-			lbl:SetSize(ScrW()*0.5,ScrH()*0.02)
+			lbl:SizeToContents()
+			local priceHeight = lbl:GetTall()
 
 			local BuyBtn = vgui.Create("DButton", ItemButton)
 			BuyBtn:DockMargin(10,5,10,10)
@@ -456,7 +436,9 @@ local function OpenBuyMenu()
 			BuyBtn:SetText(hg.L("modes-a.buy"))
 			BuyBtn:SetTextColor(Color(200,200,200))
 			BuyBtn:SetFont("ZB_TDM_DESC")
-			BuyBtn:SetHeight(ScrH()*0.025)
+			BuyBtn:SetWide(BuyBtn:GetContentSize() + ScreenScale(6))
+			local actionsWidth = BuyBtn:GetWide() + 20
+			local rowHeight = nameHeight + priceHeight + ScreenScale(10) + 20
 			BuyBtn.Paint = PaintPanel
 			BuyBtn.Item = {k,n}
 
@@ -479,7 +461,8 @@ local function OpenBuyMenu()
 					local w, h = surface.GetTextSize(ammo)
 
 					amm:SetHeight(ScrH()*0.025)
-					amm:SetWidth(w + 7)
+					amm:SetWidth(w + ScreenScale(3))
+				actionsWidth = actionsWidth + amm:GetWide() + 20
 					local ammo2 = "ent_ammo_"..hg.ammotypeshuy[ammo].name
 					local name
 					for name2, ammo in pairs(MODE.BuyItems["Ammo"]) do
@@ -499,12 +482,16 @@ local function OpenBuyMenu()
 				end
 			end
 
+			local gridWidth = 0
 			if Item.Attachments and #Item.Attachments > 0 then
 				local ItemAtt = vgui.Create("DGrid",ItemPanel)
 				local ItemIcon = math.ceil(ScrH()*0.06)
 				ItemAtt:Dock(RIGHT)
 				ItemAtt:DockMargin(0,5,0,0)
-				ItemAtt:SetCols( 4 )
+				local cols = math.min(4, #Item.Attachments)
+				gridWidth = cols * ItemIcon
+				rowHeight = math.max(rowHeight, math.ceil(#Item.Attachments / cols) * ItemIcon + 10)
+				ItemAtt:SetCols(cols)
 				ItemAtt:SetColWide(ItemIcon)
 				ItemAtt:SetRowHeight(ItemIcon)
 				ItemAtt.Paint = function() end
@@ -524,22 +511,30 @@ local function OpenBuyMenu()
 					ItemAtt:AddItem(Attach)
 				end
 			end
+
+			local reserved = ScrH() * 0.17 + gridWidth + ScreenScale(10) + 50
+			neededWidth = math.max(neededWidth, reserved + actionsWidth, reserved + nameWidth)
+			ItemPanel:SetTall(math.max(ScrH() * 0.1, rowHeight))
 		end
 		local tab = Sheet:AddSheet(shopLabels[k] and hg.L(shopLabels[k]) or k, CategoryPanel)
 		local rTab = tab["Tab"]
+		rTab.category = k
+		if activeCategory == k then Sheet:SetActiveTab(rTab) end
 		rTab.Paint = PaintPanel
 		rTab:SetFont("ZB_TDM_CATEGORY")
 		rTab.ApplySchemeSettings = rtabFunc
 		--rTab:SetTextInset(50)
 	end
 
+	Frame:SetWide(math.min(ScrW() * 0.94, neededWidth))
+	Frame:Center()
 	local lbl = vgui.Create("DLabel", Frame)
 	lbl:SetText(hg.L("modes-a.time_left", string.FormattedTime(StartTime + 40 - CurTime(), "%02i:%02i:%02i")))
 	lbl:DockMargin(10,0,10,10)
 	lbl:Dock(BOTTOM)
 	lbl:SetTextColor(Color(255,255,255))
 	lbl:SetFont("ZB_TDM_DESC")
-	lbl:SetSize(0,ScrH()*0.015)
+	lbl:SizeToContents()
 
 	function lbl:Think()
 		if not LocalPlayer():Alive() or StartTime + 40 < CurTime() then
@@ -555,13 +550,20 @@ local function OpenBuyMenu()
 	lbl:Dock(BOTTOM)
 	lbl:SetTextColor(Color(61,173,61))
 	lbl:SetFont("ZB_TDM_DESC")
-	lbl:SetSize(0,ScrH()*0.02)
+	lbl:SizeToContents()
 
 	function lbl:Think()
 		self:SetText(hg.L("modes-a.cash", LocalPlayer():GetNWInt("TDM_Money",0)))
 	end
 
 end
+
+hook.Add("HG_LanguageChanged", "TDMShopLanguage", function()
+	local frame = TDM_OpenedBuyMenu
+	if not IsValid(frame) or not frame:IsVisible() then return end
+	local tab = frame.sheet:GetActiveTab()
+	OpenBuyMenu(IsValid(tab) and tab.category, frame.startTime)
+end)
 
 net.Receive("tdm_open_buymenu",function() OpenBuyMenu() end)
 TDM_OpenedBuyMenu = TDM_OpenedBuyMenu or nil

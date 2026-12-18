@@ -109,6 +109,7 @@ local font = function() -- hg_coolvetica:GetBool() and "Coolvetica" or "Bahnschr
 end
 
 surface.CreateFont("ZB_HomicideSmall", {
+	extended = true,
 	font = font(),
 	size = ScreenScale(15),
 	weight = 400,
@@ -116,6 +117,7 @@ surface.CreateFont("ZB_HomicideSmall", {
 })
 
 surface.CreateFont("ZB_HomicideMedium", {
+	extended = true,
 	font = font(),
 	size = ScreenScale(15),
 	weight = 400,
@@ -123,6 +125,7 @@ surface.CreateFont("ZB_HomicideMedium", {
 })
 
 surface.CreateFont("ZB_HomicideMediumLarge", {
+	extended = true,
 	font = font(),
 	size = ScreenScale(25),
 	weight = 400,
@@ -130,6 +133,7 @@ surface.CreateFont("ZB_HomicideMediumLarge", {
 })
 
 surface.CreateFont("ZB_HomicideLarge", {
+	extended = true,
 	font = font(),
 	size = ScreenScale(30),
 	weight = 400,
@@ -137,6 +141,7 @@ surface.CreateFont("ZB_HomicideLarge", {
 })
 
 surface.CreateFont("ZB_HomicideHumongous", {
+	extended = true,
 	font = font(),
 	size = 255,
 	weight = 400,
@@ -286,7 +291,7 @@ function MODE:RenderScreenspaceEffects()
 
 		local fade = math.min(time_diff / MODE.FadeScreenTime, 1)
 
-		surface.SetDrawColor(0, 0, 0, 255 * fade)
+		surface.SetDrawzb.ModeUI.LocationColor(fade)
 		surface.DrawRect(-1, -1, ScrW() + 1, ScrH() + 1 )
 	end
 end
@@ -298,6 +303,8 @@ local handicap = {
 	[4] = "modes-a.incapacitated"
 }
 
+local color_white_faded = Color(255, 255, 255)
+local traitor_color = Color(255, 255, 255)
 function MODE:HUDPaint()
 	if not MODE.Type or not MODE.TypeObjectives[MODE.Type] then return end
 	if lply:Team() == TEAM_SPECTATOR then return end
@@ -305,7 +312,7 @@ function MODE:HUDPaint()
 	
 	fade = Lerp(FrameTime()*1, fade, math.Clamp(StartTime + 5 - CurTime(),-2,2))
 
-	draw.SimpleText(hg.L("modes-a.hm_title", hg.L(MODE.TypeNames[MODE.Type] or "modes-a.unknown_type")), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0,162,255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	draw.SimpleText(hg.L("modes-a.hm_title", hg.L(MODE.TypeNames[MODE.Type] or "modes-a.unknown_type")), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, zb.ModeUI.TitleColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
 	local objectives = MODE.TypeObjectives[MODE.Type]
 	local role = lply.isTraitor and objectives.traitor or lply.isGunner and objectives.gunner or objectives.innocent
@@ -316,7 +323,6 @@ function MODE:HUDPaint()
 	local color_role_innocent = objectives.innocent.color1
 	color_role_innocent.a = 255 * fade
 
-	local color_white_faded = Color(255, 255, 255, 255 * fade)
 	color_white_faded.a = 255 * fade
 
 	draw.SimpleText(hg.L("modes-a.role", hg.L(Rolename)) , "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
@@ -324,24 +330,26 @@ function MODE:HUDPaint()
 
 
 	local cur_y = sh * 0.5
+	local gap = math.min(ScreenScale(20), sh * 0.055)
+	local smallGap = math.min(ScreenScale(15), sh * 0.042)
 
 	-- local ColorRole = ( lply.isTraitor and MODE.TypeObjectives[MODE.Type].traitor.color1 ) or ( lply.isGunner and MODE.TypeObjectives[MODE.Type].gunner.color1 ) or MODE.TypeObjectives[MODE.Type].innocent.color1
 	-- ColorRole.a = 255 * fade
 	if(lply.SubRole and lply.SubRole != "")then
-		cur_y = cur_y + ScreenScale(20)
+		cur_y = cur_y + gap
 
 		draw.SimpleText(MODE.SubRoles[lply.SubRole] and hg.L(MODE.SubRoles[lply.SubRole].Name) or lply.SubRole, "ZB_HomicideMediumLarge", sw * 0.5, cur_y, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 
 	if(!lply.MainTraitor and lply.isTraitor)then
-		cur_y = cur_y + ScreenScale(20)
+		cur_y = cur_y + gap
 
 		draw.SimpleText(hg.L("modes-a.assistant"), "ZB_HomicideMedium", sw * 0.5, cur_y, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 
 
 	if(lply.isTraitor)then
-		cur_y = cur_y + ScreenScale(20)
+		cur_y = cur_y + gap
 
 		if(lply.MainTraitor)then
 			MODE.TraitorsLocal = MODE.TraitorsLocal or {}
@@ -350,8 +358,8 @@ function MODE:HUDPaint()
 				draw.SimpleText(hg.L("modes-a.traitor_list"), "ZB_HomicideMedium", sw * 0.5, cur_y, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
 				for _, traitor_info in ipairs(MODE.TraitorsLocal) do
-					local traitor_color = Color(traitor_info[1].r, traitor_info[1].g, traitor_info[1].b, 255 * fade)
-					cur_y = cur_y + ScreenScale(15)
+					traitor_color.r, traitor_color.g, traitor_color.b, traitor_color.a = traitor_info[1].r, traitor_info[1].g, traitor_info[1].b, 255 * fade
+					cur_y = cur_y + smallGap
 
 					draw.SimpleText(traitor_info[2], "ZB_HomicideMedium", sw * 0.5, cur_y, traitor_color, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 				end
@@ -359,24 +367,24 @@ function MODE:HUDPaint()
 		else
 			draw.SimpleText(hg.L("modes-a.secret"), "ZB_HomicideMedium", sw * 0.5, cur_y, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
-			cur_y = cur_y + ScreenScale(15)
+			cur_y = cur_y + smallGap
 
 			draw.SimpleText("\"" .. MODE.TraitorWord .. "\"", "ZB_HomicideMedium", sw * 0.5, cur_y, color_white_faded, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
-			cur_y = cur_y + ScreenScale(15)
+			cur_y = cur_y + smallGap
 
 			draw.SimpleText("\"" .. MODE.TraitorWordSecond .. "\"", "ZB_HomicideMedium", sw * 0.5, cur_y, color_white_faded, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 	end
 
 	if(lply.Profession and lply.Profession != "")then
-		cur_y = cur_y + ScreenScale(20)
+		cur_y = cur_y + gap
 
 		draw.SimpleText(hg.L("modes-a.occupation", MODE.Professions[lply.Profession] and hg.L(MODE.Professions[lply.Profession].Name) or lply.Profession), "ZB_HomicideMedium", sw * 0.5, cur_y, color_role_innocent, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 	
 	if(handicap[lply:GetLocalVar("karma_sickness", 0)])then
-		cur_y = cur_y + ScreenScale(20)
+		cur_y = cur_y + gap
 
 		draw.SimpleText(hg.L(handicap[lply:GetLocalVar("karma_sickness", 0)]), "ZB_HomicideMedium", sw * 0.5, cur_y, color_role_innocent, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
@@ -400,14 +408,14 @@ function MODE:HUDPaint()
 
 	local ColorObj = role.color2 or objectives.innocent.color2 or color_white_faded
 	ColorObj.a = 255 * fade
-	draw.SimpleText( hg.L(Objective), "ZB_HomicideMedium", sw * 0.5, sh * 0.9, ColorObj, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	zb.ModeUI.DrawObjective(hg.L(Objective), ColorObj)
 
 	if hg.PluvTown.Active then
 		surface.SetMaterial(hg.PluvTown.PluvMadness)
 		surface.SetDrawColor(255, 255, 255, math.random(175, 255) * fade / 2)
 		surface.DrawTexturedRect(sw * 0.25, sh * 0.44 - ScreenScale(15), sw / 2, ScreenScale(30))
 
-		draw.SimpleText(hg.L("modes-a.pluvtown"), "ZB_ScrappersLarge", sw / 2, sh * 0.44 - ScreenScale(2), Color(0, 0, 0, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(hg.L("modes-a.pluvtown"), "ZB_ScrappersLarge", sw / 2, sh * 0.44 - ScreenScale(2), zb.ModeUI.LocationColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 end
 
@@ -492,8 +500,8 @@ CreateEndMenu = function(traitor)
 
 	local players = {}
 
-	local traitorName = IsValid(traitor) and traitor:GetPlayerName() or hg.L("modes-a.unknown")
-	local traitorNick = IsValid(traitor) and traitor:Nick() or hg.L("modes-a.unknown")
+	local traitorName = IsValid(traitor) and traitor:GetPlayerName()
+	local traitorNick = IsValid(traitor) and traitor:Nick()
 
 	for i, ply in player.Iterator() do
 		if not IsValid(ply) or ply:Team() == TEAM_SPECTATOR then continue end
@@ -524,8 +532,7 @@ CreateEndMenu = function(traitor)
 
 	local closebutton = vgui.Create("DButton", hmcdEndMenu)
 	closebutton:SetPos(5, 5)
-	closebutton:SetSize(ScrW() / 20, ScrH() / 30)
-	closebutton:SetText("")
+	zb.ModeUI.SetupClose(closebutton)
 
 	closebutton.DoClick = function()
 		if IsValid(hmcdEndMenu) then
@@ -534,23 +541,14 @@ CreateEndMenu = function(traitor)
 		end
 	end
 
-	closebutton.Paint = function(self,w,h)
-		surface.SetDrawColor(122, 122, 122, 255)
-		surface.DrawOutlinedRect(0, 0, w, h, 2.5)
-		surface.SetFont("ZB_InterfaceMedium")
-		surface.SetTextColor(col.r, col.g, col.b, col.a)
-		local closeText = hg.L("modes-a.close")
-		local lengthX, lengthY = surface.GetTextSize(closeText)
-		surface.SetTextPos(lengthX - lengthX / 1.1, 4)
-		surface.DrawText(closeText)
-	end
 
 	hmcdEndMenu.PaintOver = function(self,w,h)
 		surface.SetFont( "ZB_InterfaceMediumLarge" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local heading = hg.L("modes-a.traitor_reveal", traitorName, traitorNick)
+		local heading = hg.L("modes-a.traitor_reveal", traitorName or hg.L("modes-a.unknown"), traitorNick or hg.L("modes-a.unknown"))
+		heading = zb.ModeUI.Fit(heading, "ZB_InterfaceMediumLarge", w - 2 * (closebutton:GetWide() + 12))
 		local lengthX, lengthY = surface.GetTextSize(heading)
-		surface.SetTextPos(w / 2 - lengthX / 2, 20)
+		surface.SetTextPos((w - lengthX) / 2, ScreenScale(7))
 		surface.DrawText(heading)
 	end
 
@@ -562,7 +560,7 @@ CreateEndMenu = function(traitor)
 	for i, info in ipairs(players) do
 		local but = vgui.Create("DButton",DScrollPanel)
 
-		but:SetSize(100,50)
+		but:SetTall(math.max(32, ScreenScale(17)))
 		but:Dock(TOP)
 		but:DockMargin( 8, 6, 8, -1 )
 		but:SetText("")
@@ -576,31 +574,8 @@ CreateEndMenu = function(traitor)
 			surface.SetDrawColor(col2.r, col2.g, col2.b, col2.a)
 			surface.DrawRect(0, h / 2, w, h / 2)
 
-			local col = info.col
-			surface.SetFont("ZB_InterfaceMediumLarge")
-			local lengthX, lengthY = surface.GetTextSize(name)
-
-			surface.SetTextColor(0, 0, 0, 255)
-			surface.SetTextPos(w / 2 + 1, h / 2 - lengthY / 2 + 1)
-			surface.DrawText(name)
-
-			surface.SetTextColor(col.r, col.g, col.b, col.a)
-			surface.SetTextPos(w / 2, h / 2 - lengthY / 2)
-			surface.DrawText(name)
-
-
-			local col = colSpect2
-			surface.SetFont("ZB_InterfaceMediumLarge")
-			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize(info.name)
-			surface.SetTextPos(15, h / 2 - lengthY / 2)
-			surface.DrawText(info.name .. ((!info.alive and hg.L("modes-a.died")) or (info.incapacitated and hg.L("modes-a.down")) or ""))
-
-			surface.SetFont("ZB_InterfaceMediumLarge")
-			surface.SetTextColor(col.r, col.g, col.b, col.a)
-			local lengthX, lengthY = surface.GetTextSize(info.frags)
-			surface.SetTextPos(w - lengthX -15,h/2 - lengthY/2)
-			surface.DrawText(info.frags)
+			local status = not info.alive and hg.L("modes-a.died") or (info.incapacitated and hg.L("modes-a.down") or "")
+			zb.ModeUI.DrawResult(self, w, h, info.name, status, name, info.col, info.frags)
 		end
 
 		function but:DoClick()

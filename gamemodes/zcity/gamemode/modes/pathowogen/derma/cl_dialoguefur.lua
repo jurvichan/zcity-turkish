@@ -2,8 +2,6 @@ local PANEL = {}
 
 local sw, sh = ScrW(), ScrH()
 
-local text = "There's an unknown pathowogen virus ravaging your current area. Your location is now under immediate quarantine until further notice, we'll try to figure out the means of your extraction in the meantime."
-
 local COMMANDER = Material("zbattle/FURMANDER.png", "smooth")
 
 surface.CreateFont("ZB_PathowogenDialogue", {
@@ -35,32 +33,11 @@ function PANEL:Init()
 	zb.DialogueWindow = self
 
 	self.textread = ""
+	self.textLength = 0
 	self.textpos = 0
 	self.currenttext = ""
 
 	surface.PlaySound("zbattle/dialogue/radio_talk.ogg")
-
-	-- timer.Simple(1.2, function()
-	--     self:CreateAnimation(#text / 20, {
-	--         index = 1,
-	--         target = {
-	--             textpos = #text
-	--         },
-	--         easing = "linear",
-	--         bIgnoreConfig = true,
-	--         Think = function()
-	--             local newtext = string.sub(text, 0, self.textpos)
-
-	--             if self.currenttext != newtext then
-	--                 sound.PlayFile("sound/zbattle/dialogue/commander_talk2.ogg", "", function() end)
-	--                 self.currenttext = newtext
-	--                 self.text:SetText(newtext)
-	--             end
-	--         end,
-	--         OnComplete = function()
-	--         end
-	--     })
-	-- end)
 
 	self.appearAlpha = 255
 	self.appearProgress = 0
@@ -101,6 +78,7 @@ end
 local glow = Material("zbattle/borderglow2.png")
 
 local red = Color(0, 119, 255)
+local glowInner, glowOuter = ColorAlpha(red, 235), ColorAlpha(red, 10)
 
 function PANEL:Paint(w, h)
 	surface.SetDrawColor(10, 9, 59, 235)
@@ -132,17 +110,17 @@ function PANEL:Paint(w, h)
 		surface.DrawTexturedRect(-ScreenScale(4) - 1, -ScreenScale(4), w * 0.3 + ScreenScale(8) + 1, h + ScreenScale(8))
 	DisableClipping(false)
 
-	draw.GlowingText("Specimen #0", "ZB_PathowogenDialogueTitle", w * 0.31, 0 - ScreenScale(1), ColorAlpha(red, 255), ColorAlpha(red, 235), ColorAlpha(red, 10), TEXT_ALIGN_LEFT)
+	draw.GlowingText(hg.L("ui-modes.fur_title"), "ZB_PathowogenDialogueTitle", w * 0.31, 0 - ScreenScale(1), red, glowInner, glowOuter, TEXT_ALIGN_LEFT)
 
 	surface.SetDrawColor(255, 255, 255, self.appearAlpha * 4)
 	surface.DrawRect(0, 0, w, h)
 end
 
 function PANEL:Think()
-	if SysTime() > self.timebetween and self.textpos <= #self.textread then
+	if SysTime() > self.timebetween and self.textpos < self.textLength then
 		self.textpos = self.textpos + 1
 
-		local newtext = string.sub(self.textread, 0, self.textpos)
+		local newtext = utf8.sub(self.textread, 1, self.textpos)
 
 		if self.currenttext != newtext then
 			sound.PlayFile("sound/zbattle/dialogue/commander_talk2.ogg", "", function() end)
@@ -161,10 +139,9 @@ function PANEL:Think()
 end
 
 function PANEL:SetText(text, delay)
-	self.textread = text
-	self.timebetween = SysTime() + (delay or 0)
-
 	self.textpos = 0
+	zb.LayoutPathowogenDialogue(self, text)
+	self.timebetween = SysTime() + (delay or 0)
 end
 
 function PANEL:Close()

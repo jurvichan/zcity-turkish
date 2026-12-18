@@ -37,6 +37,15 @@ surface.CreateFont("ZB_UWUEnd4", {
 	scanlines = 2,
 })
 
+surface.CreateFont("ZB_UWUEndCompact", {
+    font = "Bahnschrift",
+    size = ScreenScale(30),
+    extended = true,
+    weight = 400,
+    antialias = false,
+    scanlines = 2,
+})
+
 function PANEL:Init()
 	if IsValid(zb.PathowogenEnd) then
 		zb.PathowogenEnd:Remove()
@@ -93,10 +102,6 @@ function PANEL:Init()
 	end)
 end
 
-function PANEL:SetData(winner, data)
-	self.winner = winner
-	self.data = data
-end
 
 local shadow = Color(0, 0, 0, 50)
 local shadow2 = Color(0, 0, 0, 255)
@@ -108,12 +113,13 @@ local furry = Color(48, 134, 174)
 local escapee = Color(237, 192, 80)
 
 local red = Color(255, 0, 0)
+local inner, outer = ColorAlpha(red, 235), ColorAlpha(red, 10)
 
 local winText = {
-	[0] = "Nobody won!",
-	[1] = "Pathowogen wins!",
-	[2] = "Survivors win!",
-	[3] = "Contractor wins!"
+	[0] = "ui-modes.path_win_0",
+	[1] = "ui-modes.path_win_1",
+	[2] = "ui-modes.path_win_2",
+	[3] = "ui-modes.path_win_3"
 }
 
 local winColor = {
@@ -122,6 +128,32 @@ local winColor = {
 	[2] = survivor,
 	[3] = traitor
 }
+
+function PANEL:RefreshResult()
+	self.result = hg.L(winText[self.winner])
+	surface.SetFont("ZB_UWUEnd4")
+	self.resultFont = "ZB_UWUEnd4"
+	if surface.GetTextSize(self.result) > ScrW() * 0.56 then
+		surface.SetFont("ZB_UWUEndCompact")
+		self.resultFont = surface.GetTextSize(self.result) <= ScrW() * 0.56 and "ZB_UWUEndCompact" or "ZB_UWUEnd2"
+	end
+end
+
+function PANEL:SetData(winner, data)
+	self.winner = winner
+	self.data = {}
+	local width = self:GetWide() * 0.4 - ScreenScale(3)
+	for _, v in SortedPairsByMemberValue(data, "role", false) do
+		self.data[#self.data + 1] = {
+			role = v.role, now = v.now,
+			beforeName = zb.ModeUI.Fit(v.name or "", "ZB_UWUEnd2", width), afterName = zb.ModeUI.Fit(v.now.name or "", "ZB_UWUEnd2", width)
+		}
+	end
+	self.winColor = winColor[winner] or color_white
+	self.inner, self.outer = ColorAlpha(self.winColor, 235), ColorAlpha(self.winColor, 10)
+	self:RefreshResult()
+	hook.Add("HG_LanguageChanged", self, self.RefreshResult)
+end
 
 function PANEL:Paint(w, h)
 	if !self.data then return end
@@ -133,26 +165,18 @@ function PANEL:Paint(w, h)
 	surface.DrawOutlinedRect(0, 0, w, h, 4)
 
 	DisableClipping(true)
-		draw.SimpleText("Status Report:", "ZB_UWUEnd2", w / 2 + 1, 0 - ScreenScale(10) + 1, shadow2, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-		draw.GlowingText("Status Report:", "ZB_UWUEnd2", w / 2, 0 - ScreenScale(10), ColorAlpha(red, 255), ColorAlpha(red, 235), ColorAlpha(red, 10), TEXT_ALIGN_CENTER)
+		draw.SimpleText(hg.L("ui-modes.status_report"), "ZB_UWUEnd2", w / 2 + 1, 0 - ScreenScale(10) + 1, shadow2, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.GlowingText(hg.L("ui-modes.status_report"), "ZB_UWUEnd2", w / 2, 0 - ScreenScale(10), red, inner, outer, TEXT_ALIGN_CENTER)
 	DisableClipping(false)
 
 	local count = 0
 	local barsizeX, barsizeY = w * 0.4, h * 0.04
 
-	for ply, v in SortedPairsByMemberValue(self.data, "role", false) do
+	for _, v in ipairs(self.data) do
 		local y = count * h * 0.04
 
-		local zebra
-		if count % 2 == 0 then
-			zebra = Color(0, 0, 0, 150)
-		else
-			zebra = Color(0, 0, 0, 100)
-		end
-
-		local offsetX, offsetY = 8, 8
-
-		surface.SetDrawColor(zebra)
+		local offsetX, offsetY = ScreenScale(3), ScreenScale(3)
+		surface.SetDrawColor(0, 0, 0, count % 2 == 0 and 150 or 100)
 		surface.DrawRect(offsetX, y + offsetY, w - offsetX * 2, barsizeY)
 
 		// og
@@ -175,7 +199,7 @@ function PANEL:Paint(w, h)
 
 		draw.SimpleText("->", "ZB_UWUEnd1", w / 2, barsizeY / 2.5 + y + offsetY, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
-		draw.SimpleText(v.name, "ZB_UWUEnd2", barsizeX / 2 + offsetX, barsizeY / 2.5 + y + offsetY, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(v.beforeName, "ZB_UWUEnd2", barsizeX / 2 + offsetX, barsizeY / 2.5 + y + offsetY, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
 		// now
 
@@ -192,7 +216,7 @@ function PANEL:Paint(w, h)
 			color = escapee
 		end
 
-		offsetX, offsetY = w * 0.6 - 8, 8
+		offsetX, offsetY = w * 0.6 - ScreenScale(3), ScreenScale(3)
 
 		surface.SetDrawColor(color)
 		surface.DrawRect(0 + offsetX, y + offsetY, barsizeX, barsizeY)
@@ -200,7 +224,7 @@ function PANEL:Paint(w, h)
 		surface.SetDrawColor(shadow)
 		surface.DrawRect(0 + offsetX, y + offsetY + barsizeY / 2, barsizeX, barsizeY / 2)
 
-		draw.SimpleText(v.now.name, "ZB_UWUEnd2", barsizeX / 2 + offsetX, barsizeY / 2.5 + y + offsetY, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(v.afterName, "ZB_UWUEnd2", barsizeX / 2 + offsetX, barsizeY / 2.5 + y + offsetY, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
 		if !v.now.alive then
 			surface.SetDrawColor(deadshadow)
@@ -214,9 +238,8 @@ function PANEL:Paint(w, h)
 		surface.SetDrawColor(255, 255, 255, self.appearAlpha * 4)
 		surface.DrawRect(0, 0 - ScreenScale(15), w, h + ScreenScale(15))
 
-		color = winColor[self.winner]
-		draw.SimpleText(winText[self.winner], "ZB_UWUEnd4", sw * 0.6 + 5, h * 0.04 + 5, shadow2, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-		draw.GlowingText(winText[self.winner], "ZB_UWUEnd4", sw * 0.6, h * 0.04, ColorAlpha(color, 255), ColorAlpha(color, 235), ColorAlpha(color, 10), TEXT_ALIGN_CENTER)
+		draw.SimpleText(self.result, self.resultFont, sw * 0.64 + 5, h * 0.04 + 5, shadow2, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.GlowingText(self.result, self.resultFont, sw * 0.64, h * 0.04, self.winColor, self.inner, self.outer, TEXT_ALIGN_CENTER)
 	DisableClipping(false)
 end
 

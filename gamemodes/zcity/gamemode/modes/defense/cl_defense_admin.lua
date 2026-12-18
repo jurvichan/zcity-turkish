@@ -18,9 +18,12 @@ local ADMIN_MENU = {
 }
 
 local adminWaveMenu = nil
+local subModes = {STANDARD = "modes-b.defense_mode_standard", EXTENDED = "modes-b.defense_mode_extended", ZOMBIE = "modes-b.defense_mode_zombie"}
+local scrollColor, activeColor, hintColor = Color(40, 40, 40, 200), Color(60, 120, 60), Color(200, 200, 200)
 
 
 surface.CreateFont("Defense_AdminTitle", {
+    extended = true,
     font = "Roboto",
     size = 24,
     weight = 700,
@@ -29,6 +32,7 @@ surface.CreateFont("Defense_AdminTitle", {
 })
 
 surface.CreateFont("Defense_AdminText", {
+    extended = true,
     font = "Roboto",
     size = 18,
     weight = 500,
@@ -36,22 +40,24 @@ surface.CreateFont("Defense_AdminText", {
 })
 
 surface.CreateFont("Defense_AdminInfo", {
+    extended = true,
     font = "Roboto",
     size = 16,
     weight = 400,
     antialias = true
 })
 
+local blurMaterial = Material("pp/blurscreen")
 local function DrawBackgroundBlur(panel)
     local x, y = panel:LocalToScreen(0, 0)
     local scrW, scrH = ScrW(), ScrH()
     
     surface.SetDrawColor(0, 0, 0, 150)
-    surface.SetMaterial(Material("pp/blurscreen"))
+    surface.SetMaterial(blurMaterial)
     
     for i = 1, 5 do
-        Material("pp/blurscreen"):SetFloat("$blur", (i / 3) * 4)
-        Material("pp/blurscreen"):Recompute()
+        blurMaterial:SetFloat("$blur", (i / 3) * 4)
+        blurMaterial:Recompute()
         render.UpdateScreenEffectTexture()
         surface.DrawTexturedRect(-x, -y, scrW, scrH)
     end
@@ -104,12 +110,12 @@ function CreateAdminWaveMenu(subMode, currentWave, totalWaves, isActive)
         surface.SetDrawColor(ADMIN_MENU.PRIMARY_COLOR)
         surface.DrawOutlinedRect(0, 0, w, h, 2)
         
-        draw.SimpleText("DEBUG", "Defense_AdminTitle", w/2, 25, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(hg.L("ui-modes.admin_debug"), "Defense_AdminTitle", w/2, 25, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         
 
         local status = isActive and ML("modes-b.defense_status_active", "Active") or ML("modes-b.defense_status_prepare", "Prepare")
         draw.SimpleText(ML("modes-b.defense_admin_wave_now", "Wave now: %s / %s", currentWave, totalWaves), "Defense_AdminText", w/2, 70, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER)
-        draw.SimpleText("Sub-Mode: " .. subMode, "Defense_AdminText", w/2, 95, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER)
+        draw.SimpleText(hg.L("ui-modes.admin_submode", subModes[subMode] and hg.L(subModes[subMode]) or subMode), "Defense_AdminText", w/2, 95, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER)
         draw.SimpleText(ML("modes-b.defense_admin_status", "Status: %s", status), "Defense_AdminText", w/2, 120, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER)
     end
     
@@ -124,7 +130,7 @@ function CreateAdminWaveMenu(subMode, currentWave, totalWaves, isActive)
     scrollBar.btnDown:SetVisible(false)
     
     function scrollBar:Paint(w, h)
-        draw.RoundedBox(0, 0, 0, w, h, Color(40, 40, 40, 200))
+        draw.RoundedBox(0, 0, 0, w, h, scrollColor)
     end
     
     function scrollBar.btnGrip:Paint(w, h)
@@ -150,7 +156,7 @@ function CreateAdminWaveMenu(subMode, currentWave, totalWaves, isActive)
             local bgColor = self:IsHovered() and ADMIN_MENU.HOVER_COLOR or ADMIN_MENU.SECONDARY_COLOR
             
             if i == currentWave then
-                bgColor = Color(60, 120, 60)
+                bgColor = activeColor
             end
             
             surface.SetDrawColor(bgColor)
@@ -179,7 +185,7 @@ function CreateAdminWaveMenu(subMode, currentWave, totalWaves, isActive)
     infoPanel.Paint = function(self, w, h)
         surface.SetDrawColor(30, 30, 30)
         surface.DrawRect(0, 0, w, h)
-        draw.SimpleText(ML("modes-b.defense_admin_hint", "Click a wave number to jump to it"), "Defense_AdminInfo", w/2, h/2, Color(200, 200, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(ML("modes-b.defense_admin_hint", "Click a wave number to jump to it"), "Defense_AdminInfo", w/2, h/2, hintColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
 end
 

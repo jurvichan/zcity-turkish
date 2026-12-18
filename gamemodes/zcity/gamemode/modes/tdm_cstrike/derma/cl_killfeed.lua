@@ -20,14 +20,25 @@ end)
 function PANEL:Setup(plyteam, victimteam, killer, victim)
     self.plyteam = plyteam
     self.victimteam = victimteam
-    self.killer = killer
-    self.victim = victim
+    surface.SetFont("ZB_InterfaceSmall")
+    local margin = ScreenScale(4)
+    local skullWidth, lineHeight = surface.GetTextSize("☠")
+    local middle = skullWidth + margin * 2
+    local side = math.max(surface.GetTextSize(killer), (surface.GetTextSize(victim)))
+    local width = math.Clamp(side * 2 + middle + margin * 2, sw * 0.2, sw * 0.6)
+    self:SetSize(width, math.max(sh * 0.03, lineHeight + ScreenScale(1)))
+    side = (width - middle) / 2 - margin
+    self.leftName:SetWide(side)
+    self.rightName:SetWide(side)
+    self.killer = zb.ModeUI.Fit(killer, "ZB_InterfaceSmall", side)
+    self.victim = zb.ModeUI.Fit(victim, "ZB_InterfaceSmall", side)
+    self:UpdateStack()
 end
 
 function PANEL:UpdateStack()
     for i, panel in ipairs(killfeedtbl) do
         if !IsValid(panel) then return end
-        panel:SetPos(sw * 0.78, sh * 0.02 + (i - 1) * (panel:GetTall() + 4))
+        panel:SetPos(sw * 0.98 - panel:GetWide(), sh * 0.02 + (i - 1) * (panel:GetTall() + 4))
     end
 end
 
@@ -38,12 +49,11 @@ function PANEL:Init()
     table.insert(killfeedtbl, 1, self)
     self:UpdateStack()
 
-    local margin = 10
+    local margin = ScreenScale(4)
 
     self.leftName = vgui.Create("DLabel", self)
     self.leftName:Dock(LEFT)
     self.leftName:DockMargin(margin, 0, 0, 0)
-    self.leftName:SetWide(200)
     self.leftName:SetFont("ZB_InterfaceSmall")
     self.leftName:SetContentAlignment(4)
 
@@ -55,7 +65,6 @@ function PANEL:Init()
     self.rightName = vgui.Create("DLabel", self)
     self.rightName:Dock(RIGHT)
     self.rightName:DockMargin(0, 0, margin, 0)
-    self.rightName:SetWide(200)
     self.rightName:SetFont("ZB_InterfaceSmall")
     self.rightName:SetContentAlignment(6)
 
@@ -71,7 +80,7 @@ function PANEL:Init()
         self.rightName:SetText(self.victim)
         self.rightName:SetTextColor(!self.victimteam and ctcolor or tcolor)
     end)
-	sound.PlayFile("homigrad/vgui/deathnotice.wav", "", function() end)
+    sound.PlayFile("homigrad/vgui/deathnotice.wav", "", function() end)
 
     
 

@@ -155,6 +155,7 @@ end)
 --// Я ебал это делать
 
 surface.CreateFont("TraitorPanelTitle", {
+	extended = true,
 	font = "coolvetica",
 	size = 22,
 	weight = 500,
@@ -162,6 +163,7 @@ surface.CreateFont("TraitorPanelTitle", {
 })
 
 surface.CreateFont("TraitorPanelText", {
+	extended = true,
 	font = "coolvetica",
 	size = 19,
 	weight = 500,
@@ -169,6 +171,7 @@ surface.CreateFont("TraitorPanelText", {
 })
 
 surface.CreateFont("TraitorPanelWords", {
+	extended = true,
 	font = "coolvetica",
 	size = 24,
 	weight = 700,
@@ -213,6 +216,29 @@ local traitor_panel = {
     }
 }
 
+
+local assistantTint = Color(255, 255, 255)
+local panelLabels = {"toggle", "passwords", "helpers", "no_helpers"}
+local function ResizeTraitorPanel()
+	local width = 300
+	surface.SetFont("TraitorPanelText")
+	for _, key in ipairs(panelLabels) do
+		width = math.max(width, surface.GetTextSize(hg.L("modes-a." .. key)) + 30)
+	end
+	surface.SetFont("TraitorPanelTitle")
+	width = math.max(width, surface.GetTextSize(hg.L("modes-a.main_traitor")) + 30, surface.GetTextSize(hg.L("modes-a.helper")) + 30)
+	surface.SetFont("TraitorPanelWords")
+	width = math.max(width, surface.GetTextSize(MODE.TraitorWord or "???") + 30, surface.GetTextSize(MODE.TraitorWordSecond or "???") + 30)
+	traitor_panel.width = math.min(width, ScrW() - 40)
+	traitor_panel.word1, traitor_panel.word2 = MODE.TraitorWord, MODE.TraitorWordSecond
+	traitor_panel.measured = true
+end
+
+local function InvalidateTraitorPanel()
+	traitor_panel.measured = false
+end
+hook.Add("HG_LanguageChanged", "HMCD_TraitorPanelLanguage", InvalidateTraitorPanel)
+hook.Add("OnScreenSizeChanged", "HMCD_TraitorPanelSize", InvalidateTraitorPanel)
 
 local function CreateAvatarPanel(steamid)
     if not steamid or steamid == "" then return nil end
@@ -296,6 +322,9 @@ hook.Add("HUDPaint", "DrawTraitorPanel", function()
     end
 
 
+    if not traitor_panel.measured or traitor_panel.word1 ~= MODE.TraitorWord or traitor_panel.word2 ~= MODE.TraitorWordSecond then
+        ResizeTraitorPanel()
+    end
     local target = traitor_panel.visible and 0 or traitor_panel.width + 40
     traitor_panel.smooth_toggle = Lerp(FrameTime() * 10, traitor_panel.smooth_toggle, target)
     
@@ -412,15 +441,14 @@ hook.Add("HUDPaint", "DrawTraitorPanel", function()
                 
                 local alpha = traitor_panel.dead_anim[name] or 255
                 local display_color = is_alive and color or traitor_panel.colors.inactive
-                display_color = Color(display_color.r, display_color.g, display_color.b, alpha)
+                assistantTint.r, assistantTint.g, assistantTint.b, assistantTint.a = display_color.r, display_color.g, display_color.b, alpha
                 
                 local status = is_alive and "" or hg.L("modes-a.dead")
 
 
-                local display_name = name
-                if #name > 20 then
-                    display_name = string.sub(name, 1, 18) .. ".."
-                end
+                surface.SetFont("TraitorPanelText")
+                local available = traitor_panel.width - traitor_panel.left_padding - traitor_panel.padding - surface.GetTextSize(status)
+                local display_name = zb.ModeUI.Fit(name, "TraitorPanelText", available)
                 
 
                 if steamID and steamID ~= "" then
@@ -443,7 +471,7 @@ hook.Add("HUDPaint", "DrawTraitorPanel", function()
                 end
                 
                 draw.SimpleText(display_name..status, "TraitorPanelText", x + traitor_panel.left_padding, assist_y, 
-                                display_color, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+                                assistantTint, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
                 
                 assist_y = assist_y + 25   
                 
