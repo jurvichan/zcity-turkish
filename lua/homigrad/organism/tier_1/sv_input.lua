@@ -9,6 +9,16 @@ hg.organism.input_list = hg.organism.input_list or {}
 local vecZero, angZero = Vector(), Angle()
 local hook_Run = hook.Run
 local input_list = hg.organism.input_list
+
+-- Blood impact/squirt nets only spawn local particles on the client, so players who cannot see the spot do not need them.
+local hg_blood_fx_pvs = CreateConVar("hg_blood_fx_pvs", 1, FCVAR_ARCHIVE, "Send blood impact effects only to players whose PVS contains the hit (0 = send to everyone)", 0, 1)
+local function SendBloodFX(pos)
+	if pos and hg_blood_fx_pvs:GetBool() then
+		net.SendPVS(pos)
+	else
+		net.Broadcast()
+	end
+end
 local function Trace_Bullet(box, hit, ricochet, org, organs, dmg, dmgInfo, dir)
 	dmg = dmgInfo:GetDamage() / 25
 	local organ = box[6] and organs[box[6]][box[7]]
@@ -788,7 +798,7 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 				net.WriteVector(dir / 2)
 				net.WriteFloat(dmg)
 				net.WriteInt(ent.bloodamt2, 8)
-				net.Broadcast()
+				SendBloodFX(inputHole[1])
 				ent.bloodamt2 = 0
 			end)
 		end)
@@ -1026,7 +1036,7 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 					net.WriteMatrix(mat)
 					net.WriteVector(dmgPos + dirCool * 2)
 					net.WriteVector(-dirCool * 2)
-					net.Broadcast()
+					SendBloodFX(dmgPos)
 
 					if outputHole and #outputHole > 0 then
 						net.Start("bloodsquirt")
@@ -1035,7 +1045,7 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 						net.WriteMatrix(mat)
 						net.WriteVector(outputHole[1] - dirCool * 2)
 						net.WriteVector(dirCool * 2)
-						net.Broadcast()
+						SendBloodFX(dmgPos)
 					end
 				end
 			end
@@ -1089,7 +1099,7 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 			net.WriteVector(dirCool / 15)
 			net.WriteFloat(dmg / 10)
 			net.WriteInt(1, 8)
-			net.Broadcast()
+			SendBloodFX(dmgPos)
 
 			--[[if (hitgroup ~= HITGROUP_HEAD) then
 				if dmgInfo:IsDamageType(DMG_BULLET + DMG_BUCKSHOT) then
