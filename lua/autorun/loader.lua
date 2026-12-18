@@ -55,6 +55,7 @@ end
 
 local function IncludeDir(dir)
 	dir = dir .. "/"
+	if dir == "homigrad/lang/" then return end -- loaded first by homigrad/lang/sh_lang.lua (see Run)
 	local files, directories = file.Find(dir .. "*", "LUA")
 	if files then
 		for k, v in ipairs(files) do
@@ -73,6 +74,9 @@ local function Run()
 	local time = SysTime()
 	print("Loading zcity...") -- Loading homigrad :]
 	hg.loaded = false
+	-- Localization (hg.L / hg.Lang + every lang/<code>/*.lua phrase file) must exist before any other
+	-- homigrad, gamemode, weapon or entity code, so it loads first and even when the rest is skipped.
+	AddFile("sh_lang.lua", "homigrad/lang/")
 	if engine.ActiveGamemode() == "ixhl2rp" then return end
 	IncludeDir("homigrad")
 	hg.loaded = true
