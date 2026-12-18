@@ -356,10 +356,40 @@ local math_random, math_Rand = math.random, math.Rand
 
 --\\ Fall damage for NPCs
 	local vecforce = Vector(5000, 5000, -30000)
+
+	-- Only NPCs listed in lootNPCs are tracked, so keep them in a set instead of walking ents.GetAll() every tick.
+	local fallTrackedNPCs = {}
+	local function TrackFallNPC(ent)
+		if IsValid(ent) and ent:IsNPC() and lootNPCs[ent:GetClass()] then
+			fallTrackedNPCs[ent] = true
+		end
+	end
+
+	for _, ent in ipairs(ents.GetAll()) do
+		TrackFallNPC(ent)
+	end
+
+	hook.Add("OnEntityCreated", "NPCFallDamageTracker", TrackFallNPC)
+	hook.Add("EntityRemoved", "NPCFallDamageTracker", function(ent)
+		fallTrackedNPCs[ent] = nil
+	end)
+
+	-- 0 = check every tick (original behaviour). Higher values sample less often, so short falls may be measured lower.
+	local hg_npc_falltrack_interval = CreateConVar("hg_npc_falltrack_interval", 0, FCVAR_ARCHIVE, "Seconds between NPC fall damage checks (0 = every tick)", 0, 1)
+	local nextFallCheck = 0
+
 	hook.Add("Think", "NPCFallDamageTracker", function()
 		if hg_noorganismnpcs:GetBool() then return end
-		for _, npc in ipairs(ents.GetAll()) do
-			if not IsValid(npc) then continue end
+
+		local interval = hg_npc_falltrack_interval:GetFloat()
+		if interval > 0 then
+			local time = CurTime()
+			if time < nextFallCheck then return end
+			nextFallCheck = time + interval
+		end
+
+		for npc in pairs(fallTrackedNPCs) do
+			if not IsValid(npc) then fallTrackedNPCs[npc] = nil continue end
 			if not npc:IsNPC() or not lootNPCs[npc:GetClass()] then continue end
 
 			local zPos = npc:GetPos().z
