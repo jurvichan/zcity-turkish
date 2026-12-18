@@ -1693,8 +1693,8 @@ function MODE.SpawnPlayers(spawn_with_subroles)
                             traitor_amt = traitor_amt + 1
                             
 
-                            if this_player.MainTraitor and other_ply.CurAppearance then
-                                local Appearance = other_ply.CurAppearance
+                            if this_player.MainTraitor then
+                                local Appearance = other_ply.CurAppearance or {}
                                 local color = Appearance.AColor or color_white
                                 local name = Appearance.AName or "error"
                                 local steamID = other_ply:SteamID() or ""
