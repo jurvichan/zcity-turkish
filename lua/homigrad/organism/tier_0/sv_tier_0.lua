@@ -74,8 +74,10 @@ hook.Add("Think", "homigrad-organism", function()
 	mulTime = (SysTime() - start) * game.GetTimeScale()
 
 	start = SysTime()
+	local corpseThink = hg.organism.CorpseThink -- sv_corpse_lifecycle.lua: settled corpses sleep
 	for owner, org in pairs(hg.organism.list) do -- теперь ясно почему от трупов лагает...
 		--if org.godmode then continue end
+		if corpseThink and corpseThink(owner, org) then continue end
 		hook_Run("Org Think", owner, org, mulTime)
 	end
 end)
