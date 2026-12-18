@@ -625,6 +625,7 @@ concommand.Add("hg_dropflashlight",function(ply)
 	local inv = ply:GetNetVar("Inventory")
 	if not inv or not inv["Weapons"] or not inv["Weapons"]["hg_flashlight"] then return end
 	local ent = ents.Create("hg_flashlight")
+	if not IsValid(ent) then return end
 	ent:SetPos(ply:EyePos())
 	ent:SetAngles(ply:EyeAngles())
 	ent:Spawn()
@@ -645,6 +646,7 @@ concommand.Add("hg_dropsling",function(ply)
 	local inv = ply:GetNetVar("Inventory")
 	if not inv or not inv["Weapons"] or not inv["Weapons"]["hg_sling"] then return end
 	local ent = ents.Create("hg_sling")
+	if not IsValid(ent) then return end
 	ent:SetPos(ply:EyePos())
 	ent:SetAngles(ply:EyeAngles())
 	ent:Spawn()
@@ -670,6 +672,7 @@ concommand.Add("hg_dropkastet",function(ply)
 	local inv = ply:GetNetVar("Inventory")
 	if not inv or not inv["Weapons"] or not inv["Weapons"]["hg_brassknuckles"] then return end
 	local ent = ents.Create("hg_brassknuckles")
+	if not IsValid(ent) then return end
 	ent:SetPos(ply:EyePos())
 	ent:SetAngles(ply:EyeAngles())
 	ent:Spawn()
