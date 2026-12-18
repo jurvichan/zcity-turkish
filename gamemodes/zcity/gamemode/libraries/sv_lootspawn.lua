@@ -604,10 +604,77 @@ end)
 if timer.Exists("SpawnTheBoxes") then timer.Remove("SpawnTheBoxes") end
 timer.Create("SpawnTheBoxes", 8, 0, function() hook_Run("Boxes Think") end)
 
+-- Loot spawned by the "Boxes Think" spawner below, tracked so a cap can be enforced without scanning.
+-- Defaults keep the old behaviour: no cap, nothing despawns.
+local cvLootMax = CreateConVar("zb_loot_max", "0", FCVAR_ARCHIVE, "Most live boxes/items created by the loot spawner; the spawner skips while at the cap (0 = unlimited).", 0, 4096)
+local cvLootLifetime = CreateConVar("zb_loot_lifetime", "0", FCVAR_ARCHIVE, "Seconds after which untouched spawner-created loot is removed (0 = never).", 0, 86400)
+local cvLootRadius = CreateConVar("zb_loot_despawn_radius", "1024", FCVAR_ARCHIVE, "Stale loot is not removed while a living player is this close.", 0, 16384)
+
+hg.LootSpawned = hg.LootSpawned or {}
+local lootSpawned = hg.LootSpawned
+local lootCount = table.Count(lootSpawned)
+local lootTouchDistSqr = 128 * 128
+
+function hg.GetSpawnedLootCount()
+	return lootCount
+end
+
+local function TrackLoot(ent)
+	if lootSpawned[ent] then return end
+	lootSpawned[ent] = {time = CurTime(), pos = ent:GetPos()}
+	lootCount = lootCount + 1
+end
+
+local function UntrackLoot(ent)
+	if not lootSpawned[ent] then return end
+	lootSpawned[ent] = nil
+	lootCount = lootCount - 1
+end
+
+hook.Add("EntityRemoved", "zb_loot_track", UntrackLoot)
+-- a player picked the weapon up: it is no longer spawner loot (a later drop is handled by the world cleaner)
+hook.Add("WeaponEquip", "zb_loot_track", function(wep) UntrackLoot(wep) end)
+
+local function InventoryEmpty(ent)
+	for _, tbl in pairs(ent.inventory or {}) do
+		if istable(tbl) and next(tbl) ~= nil then return false end
+	end
+	return next(ent.armors or {}) == nil
+end
+
+-- untouched: never opened (or opened and emptied, so nothing can be lost), not moved away from where it
+-- spawned, not picked up; the world cleaner adds the owner/parent/held/constraint checks
+local function LootIsStale(ent)
+	local info = lootSpawned[ent]
+	if not info then return false end
+	if ent.was_opened and not InventoryEmpty(ent) then return false end
+	if ent:GetPos():DistToSqr(info.pos) > lootTouchDistSqr then return false end
+	return true
+end
+
+timer.Simple(0, function()
+	if not (zb.WorldCleaner and zb.WorldCleaner.Register) then return end
+
+	zb.WorldCleaner.Register("loot", {
+		entities = function() return lootSpawned end,
+		max = 0, -- the cap is enforced at spawn time, never by removing loot
+		lifetime = function() return cvLootLifetime:GetFloat() end,
+		radius = function() return cvLootRadius:GetFloat() end,
+		canRemove = LootIsStale,
+		getAge = function(ent, now)
+			local info = lootSpawned[ent]
+			return info and (now - info.time) or 0
+		end,
+	})
+end)
+
 local vec = Vector(0, 0, 64)
 local vec_dist = Vector(500,500,500)
 hook.Add("Boxes Think", "SpawnBoxes", function()
 	if zb.ROUND_STATE ~= 1 or not CurrentRound().LootSpawn then return end
+
+	local lootMax = cvLootMax:GetInt()
+	if lootMax > 0 and lootCount >= lootMax then return end
 	//local spawnPos = table.Random(spawns) + vec
 
 	//local spawnPos = zb:FurthestFromEveryone(spawns) + vec
@@ -686,6 +753,7 @@ hook.Add("Boxes Think", "SpawnBoxes", function()
 		
 		if !trace.Hit then
 			huy:Spawn()
+			TrackLoot(huy)
 		else
 			huy:Remove()
 		end
@@ -704,6 +772,7 @@ hook.Add("Boxes Think", "SpawnBoxes", function()
 	huy:SetPos(spawnPos)
 	huy:Spawn()
 	huy.init = true
+	TrackLoot(huy)
 
 	if AmmoCount then
 		huy.AmmoCount = AmmoCount
