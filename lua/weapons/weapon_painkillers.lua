@@ -1,7 +1,7 @@
 if SERVER then AddCSLuaFile() end
 SWEP.Base = "weapon_bandage_sh"
-SWEP.PrintName = "Painkillers"
-SWEP.Instructions = "Can be used to relieve pain (thanks Mr. Obvious). RMB to use on someone else."
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.painkillers.name")) or "Painkillers"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.painkillers.desc")) or "Can be used to relieve pain (thanks Mr. Obvious). RMB to use on someone else."
 SWEP.Category = "ZCity Medicine"
 SWEP.Spawnable = true
 SWEP.Primary.Wait = 1

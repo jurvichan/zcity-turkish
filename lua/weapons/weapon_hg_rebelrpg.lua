@@ -1,9 +1,9 @@
 SWEP.Base = "homigrad_base"
 SWEP.Spawnable = true
 SWEP.AdminOnly = true
-SWEP.PrintName = "Rebel RPG"
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.hg_rebelrpg.name")) or "Rebel RPG"
 SWEP.Author = "Degtyarev plant"
-SWEP.Instructions = "The Rebellion RPG is a portable unguided shoulder-launched anti-tank rocket launcher."
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.hg_rebelrpg.desc")) or "The Rebellion RPG is a portable unguided shoulder-launched anti-tank rocket launcher."
 SWEP.Category = "Weapons - Grenade Launchers"
 SWEP.Slot = 2
 SWEP.SlotPos = 10

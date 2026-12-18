@@ -1,7 +1,7 @@
 if SERVER then AddCSLuaFile() end
 SWEP.Base = "weapon_base"
-SWEP.PrintName = "Curare vial"
-SWEP.Instructions = "Curare only becomes active when it contaminates a wound or is introduced directly to the bloodstream; it is not active when ingested orally. This poison causes weakness of the skeletal muscles and, when administered in a sufficient dose, eventual death by asphyxiation due to paralysis of the diaphragm."
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.traitor_poison4.name")) or "Curare vial"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.traitor_poison4.desc")) or "Curare only becomes active when it contaminates a wound or is introduced directly to the bloodstream; it is not active when ingested orally. This poison causes weakness of the skeletal muscles and, when administered in a sufficient dose, eventual death by asphyxiation due to paralysis of the diaphragm."
 SWEP.Category = "ZCity Other"
 SWEP.Spawnable = true
 SWEP.AdminOnly = false
@@ -217,7 +217,7 @@ if SERVER then
 
 	net.Receive("choose_poison", function(len, ply)
 		local wep = net.ReadEntity()
-		if not IsValid(ply) or not ply:Alive() or ply.organism.otrub then return end
+		if not IsValid(ply) or not ply:Alive() or not ply.organism or ply.organism.otrub then return end
 
 		local weps = ply:GetWeapons()
 		for i, wep in ipairs(ents.FindInSphere(ply:GetPos(), 64)) do

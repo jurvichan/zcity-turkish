@@ -1,7 +1,7 @@
 if SERVER then AddCSLuaFile() end
 SWEP.Base = "weapon_base"
-SWEP.PrintName = "Handcuffs Key"
-SWEP.Instructions = "Keys for handcuffs."
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.handcuffs_key.name")) or "Handcuffs Key"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.handcuffs_key.desc")) or "Keys for handcuffs."
 SWEP.Category = "ZCity Other"
 SWEP.Spawnable = true
 SWEP.AdminOnly = false

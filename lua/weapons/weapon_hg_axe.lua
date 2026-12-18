@@ -1,7 +1,7 @@
 ﻿if SERVER then AddCSLuaFile() end
 SWEP.Base = "weapon_melee"
-SWEP.PrintName = "Woodcutting axe"
-SWEP.Instructions = "An axe is an implement that has been used for millennia to shape, split, and cut wood. Can break down doors.\n\nLMB to attack.\nRMB to block."
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.hg_axe.name")) or "Woodcutting axe"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.hg_axe.desc")) or "An axe is an implement that has been used for millennia to shape, split, and cut wood. Can break down doors.\n\nLMB to attack.\nRMB to block."
 SWEP.Category = "Weapons - Melee"
 
 SWEP.Spawnable = true

@@ -1,7 +1,7 @@
 if SERVER then AddCSLuaFile() end
 SWEP.Base = "weapon_melee"
-SWEP.PrintName = "Broken Bottle"
-SWEP.Instructions = "Broken beer bottle, looks like someone was too drunk.\n\nLMB to attack.\nRMB to block."
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.hg_bottlebroken.name")) or "Broken Bottle"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.hg_bottlebroken.desc")) or "Broken beer bottle, looks like someone was too drunk.\n\nLMB to attack.\nRMB to block."
 SWEP.Category = "Weapons - Melee"
 SWEP.Spawnable = true
 SWEP.AdminOnly = false

@@ -1,7 +1,7 @@
 if SERVER then AddCSLuaFile() end
 SWEP.Base = "weapon_base"
-SWEP.PrintName = "Suit"
-SWEP.Instructions = "A simple costume, along with a mask, can help hide your identity, your clothes will stay in the suitcase in the future you can put them back on."
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.traitor_suit.name")) or "Suit"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.traitor_suit.desc")) or "A simple costume, along with a mask, can help hide your identity, your clothes will stay in the suitcase in the future you can put them back on."
 SWEP.Category = "ZCity Other"
 SWEP.Spawnable = true
 SWEP.AdminOnly = false

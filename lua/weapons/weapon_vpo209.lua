@@ -6,7 +6,7 @@ SWEP.AdminOnly = false
 
 SWEP.PrintName = "VPO-209"
 SWEP.Author = "Vyatskiye Polyany Machine-Building Plant"
-SWEP.Instructions = "An AKM version converted for the Russian civilian arms market, without automatic fire capability. Сhambered in .366 TKM."
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.vpo209.desc")) or "An AKM version converted for the Russian civilian arms market, without automatic fire capability. Сhambered in .366 TKM."
 SWEP.Category = "Weapons - Carbines"
 SWEP.ShockMultiplier = 1.5
 SWEP.Penetration = 3

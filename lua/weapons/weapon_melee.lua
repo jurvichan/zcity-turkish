@@ -1,8 +1,8 @@
 ﻿if SERVER then AddCSLuaFile() end
-SWEP.PrintName = "Combat Knife"
-SWEP.Instructions = "A military grade combat knife designed to neutralize the enemy during combat operations and special operations."
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.melee.name")) or "Combat Knife"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.melee.desc")) or "A military grade combat knife designed to neutralize the enemy during combat operations and special operations."
 SWEP.Category = "Weapons - Melee"
-SWEP.Instructions = "This is your trusty carbon-steel fixed-blade knife.\n\nLMB to attack.\nR + LMB to change attack mode.\nRMB to block."
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.melee.desc2")) or "This is your trusty carbon-steel fixed-blade knife.\n\nLMB to attack.\nR + LMB to change attack mode.\nRMB to block."
 SWEP.Spawnable = true
 SWEP.AdminOnly = false
 SWEP.Slot = 1

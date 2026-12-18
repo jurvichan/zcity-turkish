@@ -1,7 +1,7 @@
 ﻿if SERVER then AddCSLuaFile() end
 SWEP.Base = "weapon_melee"
-SWEP.PrintName = "Pro Spear"
-SWEP.Instructions = "Spear of some slug creature...\n\nLMB to attack.\nRMB to block.\nRMB + LMB to throw."
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.hg_spear_pro.name")) or "Pro Spear"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.hg_spear_pro.desc")) or "Spear of some slug creature...\n\nLMB to attack.\nRMB to block.\nRMB + LMB to throw."
 SWEP.Category = "Weapons - Melee"
 SWEP.Spawnable = true
 SWEP.AdminOnly = false

@@ -1,9 +1,9 @@
 SWEP.Base = "homigrad_base"
 SWEP.Spawnable = true
 SWEP.AdminOnly = false
-SWEP.PrintName = "Sawed-off IZh-43" -- сам ты дабл баррел
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.doublebarrel_short.name")) or "Sawed-off IZh-43" -- сам ты дабл баррел
 SWEP.Author = "Izhevsk Mechanical Plant"
-SWEP.Instructions = "Illegally sawed-off version of IZH-43. Chambered in 12/70"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.doublebarrel_short.desc")) or "Illegally sawed-off version of IZH-43. Chambered in 12/70"
 SWEP.Category = "Weapons - Shotguns"
 SWEP.Slot = 2
 SWEP.SlotPos = 10

@@ -1,7 +1,7 @@
 ﻿if SERVER then AddCSLuaFile() end
 SWEP.Base = "weapon_melee"
-SWEP.PrintName = "Crowbar"
-SWEP.Instructions = "'I think you dropped this back in Black Mesa!'"
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.hg_crowbar_gordon.name")) or "Crowbar"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.hg_crowbar_gordon.desc")) or "'I think you dropped this back in Black Mesa!'"
 SWEP.Category = "Weapons - Melee"
 SWEP.Spawnable = false
 SWEP.AdminOnly = false

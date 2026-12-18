@@ -1,6 +1,6 @@
 if SERVER then AddCSLuaFile() end
-SWEP.PrintName = "Folding box"
-SWEP.Instructions = "A handy folding box in which you can hide from enemies"
+SWEP.PrintName = (hg and hg.L and hg.L("weapons.hidebox.name")) or "Folding box"
+SWEP.Instructions = (hg and hg.L and hg.L("weapons.hidebox.desc")) or "A handy folding box in which you can hide from enemies"
 SWEP.Category = "ZCity Other"
 SWEP.Spawnable = true
 SWEP.Slot = 1
