@@ -79,6 +79,7 @@ function PANEL:Init()
 	})
 
 	timer.Simple(2, function()
+		if not IsValid(self) then return end
 		self:CreateAnimation(0.5, {
 			index = 10,
 			target = {
@@ -155,6 +156,7 @@ function PANEL:Init()
 	end)
 
 	timer.Simple(4.4, function()
+		if not IsValid(self) then return end
 		sound.PlayFile("sound/zbattle/scan_flash.ogg", "", function()
 		end)
 	end)
@@ -202,6 +204,7 @@ function PANEL:Init()
 
 	self.flash = 0
 	timer.Simple(4.9, function()
+		if not IsValid(self) then return end
 		self.flash = 1
 		for x = 1, self.matrixX do
 			self.TextArray[x] = self.TextArray[x] or {}
@@ -256,6 +259,7 @@ function PANEL:Close()
 	self.haveanicedayalpha = 255
 
 	timer.Simple(1, function()
+		if not IsValid(self) then return end
 		self:CreateAnimation(1, {
 			index = 2,
 			target = {
