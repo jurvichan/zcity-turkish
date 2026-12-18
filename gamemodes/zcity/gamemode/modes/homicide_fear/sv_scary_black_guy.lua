@@ -44,7 +44,7 @@ function EVENT:StartScare( ply )
     local EndIndex = self.Ent:EntIndex()
     timer.Simple(1,function()
         if not IsValid(ply) or not ply:Alive() or not IsValid(self.Ent) then return end
-        ply:SendLua("Entity("..EndIndex.."):EmitSound(\"cry1.wav\")") -- 
+        ply:SendLua("local ent = Entity("..EndIndex..") if IsValid(ent) then ent:EmitSound(\"cry1.wav\") end")
     end)
     self.Started = CurTime()
 end
