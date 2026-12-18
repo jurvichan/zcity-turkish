@@ -14,12 +14,12 @@ local function CheckAttachments(ply,tbl)
     for i, uid in pairs(tbl.AAttachments) do
         if PSmodule.Items[uid] and (!ply:PS_HasItem(uid) and ply:IsPlayer()) then
             tbl.AAttachments[i] = ""
-            ply:ChatPrint(uid .. " - not bought, removed")
+            ply:ChatPrintL("player-ui.not_bought", uid)
         end
 
         if hg.Accessories[uid] and hg.Accessories[uid].disallowinappearance then
             tbl.AAttachments[i] = ""
-            if ply.ChatPrint then ply:ChatPrint(uid .. " - is disallowed in default appearance, removed") end
+            ply:ChatPrintL("player-ui.accessory_disabled", uid)
         end
     end
 
@@ -36,7 +36,7 @@ local function CheckAttachments(ply,tbl)
         --print(bodygroup[2],uid,PSmodule.Items[uid],ply:PS_HasItem(uid))
         if bodygroup[2] and uid and PSmodule.Items[uid] and (!ply:PS_HasItem(uid) and ply:IsPlayer()) then
             tbl.ABodygroups[k] = nil
-            ply:ChatPrint(v .. " - not bought, removed")
+            ply:ChatPrintL("player-ui.not_bought", v)
         end
     end
 

@@ -236,7 +236,7 @@ local function CreateStyledAccessoryMenu(parent, title)
             surface.DrawLine(margin, margin, w - margin, h - margin)
             surface.DrawLine(w - margin, margin, margin, h - margin)
             
-            draw.SimpleText("None", "DermaDefault", w/2, h - ScreenScale(4), colors.mainText, TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
+            draw.SimpleText(hg.L("player-ui.appearance_none"), "DermaDefault", w/2, h - ScreenScale(4), colors.mainText, TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
         end
         
         function ico:Think()
@@ -477,7 +477,7 @@ function PANEL:PostInit()
     local backViewButton = vgui.Create("DButton",downPanel)
     backViewButton:SetSize(ScreenScale(72),ScreenScale(15))
     backViewButton:SetFont("ZCity_Tiny")
-    backViewButton:SetText("Rotate")
+    backViewButton:SetText(hg.L("player-ui.rotate"))
     backViewButton:Dock(LEFT)
     function backViewButton:DoClick()
         viewer.Rotate = not viewer.Rotate
@@ -492,7 +492,7 @@ function PANEL:PostInit()
     local ApplyButton = vgui.Create("DButton",downPanel)
     ApplyButton:SetSize(ScreenScale(72),ScreenScale(15))
     ApplyButton:SetFont("ZCity_Tiny")
-    ApplyButton:SetText("Apply")
+    ApplyButton:SetText(hg.L("player-ui.apply"))
     ApplyButton:Dock(RIGHT)
     function ApplyButton:DoClick()
         hg.Appearance.CreateAppearanceFile(hg.Appearance.SelectedAppearance:GetString(),main.AppearanceTable)
@@ -537,7 +537,7 @@ function PANEL:PostInit()
     savePresetBtn:Dock(LEFT)
     savePresetBtn:SetSize(ScreenScale(30), ScreenScale(16))
     savePresetBtn:SetFont("ZCity_Tiny")
-    savePresetBtn:SetText("Save")
+    savePresetBtn:SetText(hg.L("player-ui.save"))
     savePresetBtn:SetTextColor(colors.mainText)
     savePresetBtn:DockMargin(0,0,5,0)
     function savePresetBtn:Paint(w, h)
@@ -552,21 +552,21 @@ function PANEL:PostInit()
         local presetName = cleanPresetName(presetNameEntry:GetValue())
         if (utf8.len(presetName) or 0) < 2 then
             surface.PlaySound("buttons/button10.wav")
-            notification.AddLegacy("Enter a preset name (min 2 chars)", NOTIFY_ERROR, 3)
+            notification.AddLegacy(hg.L("player-ui.preset_min_chars"), NOTIFY_ERROR, 3)
             return
         end
         
         presetNameEntry:SetText(presetName)
         SavePreset(presetName, main.AppearanceTable)
         surface.PlaySound("buttons/button14.wav")
-        notification.AddLegacy("Preset '" .. presetName .. "' saved!", NOTIFY_GENERIC, 3)
+        notification.AddLegacy(hg.L("player-ui.preset_saved", presetName), NOTIFY_GENERIC, 3)
     end
 
     local loadPresetBtn = vgui.Create("DButton", presetsPanel)
     loadPresetBtn:Dock(LEFT)
     loadPresetBtn:SetSize(ScreenScale(30), ScreenScale(20))
     loadPresetBtn:SetFont("ZCity_Tiny")
-    loadPresetBtn:SetText("Load")
+    loadPresetBtn:SetText(hg.L("player-ui.load"))
     loadPresetBtn:SetTextColor(colors.mainText)
     loadPresetBtn:DockMargin(0,0,5,0)
     function loadPresetBtn:Paint(w, h)
@@ -579,12 +579,12 @@ function PANEL:PostInit()
         local presetList = GetPresetList()
         if #presetList == 0 then
             surface.PlaySound("buttons/button10.wav")
-            notification.AddLegacy("No presets saved yet!", NOTIFY_ERROR, 3)
+            notification.AddLegacy(hg.L("player-ui.preset_empty"), NOTIFY_ERROR, 3)
             return
         end
         
         local presetMenu = vgui.Create("DFrame")
-        presetMenu:SetTitle("Load Preset")
+        presetMenu:SetTitle(hg.L("player-ui.preset_load"))
         presetMenu:SetSize(ScreenScale(120), ScreenScale(100))
         presetMenu:Center()
         presetMenu:MakePopup()
@@ -619,26 +619,26 @@ function PANEL:PostInit()
             
             function presetBtn:DoClick()
                 local loadedPreset = LoadPreset(presetName)
-                if loadedPreset then
+                if hg.Appearance.AppearanceValidater(loadedPreset) then
                     main.AppearanceTable = loadedPreset
                     NameEntry:SetText(loadedPreset.AName or "")
                     modelSelector:SetText(loadedPreset.AModel or "Male 01")
                     presetNameEntry:SetText(presetName)
                     surface.PlaySound("buttons/button14.wav")
-                    notification.AddLegacy("Preset '" .. presetName .. "' loaded!", NOTIFY_GENERIC, 3)
+                    notification.AddLegacy(hg.L("player-ui.preset_loaded", presetName), NOTIFY_GENERIC, 3)
                 else
                     surface.PlaySound("buttons/button10.wav")
-                    notification.AddLegacy("Failed to load preset!", NOTIFY_ERROR, 3)
+                    notification.AddLegacy(hg.L("player-ui.preset_load_failed"), NOTIFY_ERROR, 3)
                 end
                 presetMenu:Close()
             end
             
             function presetBtn:DoRightClick()
                 local confirmMenu = DermaMenu()
-                confirmMenu:AddOption("Delete '" .. presetName .. "'", function()
+                confirmMenu:AddOption(hg.L("player-ui.preset_confirm_delete", presetName), function()
                     DeletePreset(presetName)
                     surface.PlaySound("buttons/button15.wav")
-                    notification.AddLegacy("Preset deleted!", NOTIFY_HINT, 2)
+                    notification.AddLegacy(hg.L("player-ui.preset_deleted"), NOTIFY_HINT, 2)
                     presetBtn:Remove()
                 end):SetIcon("icon16/cross.png")
                 confirmMenu:Open()
@@ -650,7 +650,7 @@ function PANEL:PostInit()
     deletePresetBtn:Dock(LEFT)
     deletePresetBtn:SetSize(ScreenScale(35), ScreenScale(20))
     deletePresetBtn:SetFont("ZCity_Tiny")
-    deletePresetBtn:SetText("Delete")
+    deletePresetBtn:SetText(hg.L("player-ui.delete"))
     deletePresetBtn:SetTextColor(colors.mainText)
     function deletePresetBtn:Paint(w, h)
         local bgCol = self:IsHovered() and Color(180, 50, 50, 255) or Color(140, 40, 40, 230)
@@ -662,17 +662,17 @@ function PANEL:PostInit()
         local presetName = string.Trim(presetNameEntry:GetValue())
         if presetName == "" or cleanPresetName(presetName) ~= presetName then
             surface.PlaySound("buttons/button10.wav")
-            notification.AddLegacy("Enter preset name to delete", NOTIFY_ERROR, 3)
+            notification.AddLegacy(hg.L("player-ui.preset_delete_name"), NOTIFY_ERROR, 3)
             return
         end
         
         if DeletePreset(presetName) then
             surface.PlaySound("buttons/button15.wav")
-            notification.AddLegacy("Preset '" .. presetName .. "' deleted!", NOTIFY_HINT, 3)
+            notification.AddLegacy(hg.L("player-ui.preset_removed", presetName), NOTIFY_HINT, 3)
             presetNameEntry:SetText("")
         else
             surface.PlaySound("buttons/button10.wav")
-            notification.AddLegacy("Preset not found!", NOTIFY_ERROR, 3)
+            notification.AddLegacy(hg.L("player-ui.preset_not_found"), NOTIFY_ERROR, 3)
         end
     end
 
@@ -680,7 +680,7 @@ function PANEL:PostInit()
     presetNameEntry:Dock(FILL)
     presetNameEntry:SetSize(ScreenScale(80), ScreenScale(20))
     presetNameEntry:SetFont("ZCity_Tiny")
-    presetNameEntry:SetPlaceholderText("Preset name...")
+    presetNameEntry:SetPlaceholderText(hg.L("player-ui.preset_name"))
     presetNameEntry:SetContentAlignment(5)
     presetNameEntry:DockMargin(5,0,0,0)
     function presetNameEntry:Paint(w, h)
@@ -704,7 +704,7 @@ function PANEL:PostInit()
     local hatSelector = vgui.Create("DButton",viewer)
     hatSelector:SetSize(ScreenScale(100),ScreenScale(16))
     hatSelector:SetFont("ZCity_Tiny")
-    hatSelector:SetText("Hats")
+    hatSelector:SetText(hg.L("player-ui.hats"))
     function hatSelector:Think()
         if funpos1x then
             hatSelector:SetPos(sizeX * 0.1 + funpos1x, sizeY * 0.2)
@@ -723,7 +723,7 @@ function PANEL:PostInit()
         
         originalAccessory[1] = main.AppearanceTable.AAttachments[1]
         
-        hatSelectMenu = CreateStyledAccessoryMenu(nil, "Select Hat")
+        hatSelectMenu = CreateStyledAccessoryMenu(nil, hg.L("player-ui.hat_select"))
         table.insert(accessoryMenus, hatSelectMenu)
         
         for k, v in SortedPairs(hg.Accessories) do
@@ -768,7 +768,7 @@ function PANEL:PostInit()
     local faceSelector = vgui.Create("DButton",viewer)
     faceSelector:SetSize(ScreenScale(100),ScreenScale(16))
     faceSelector:SetFont("ZCity_Tiny")
-    faceSelector:SetText("Face")
+    faceSelector:SetText(hg.L("player-ui.face"))
     function faceSelector:Think()
         if funpos1x then
             faceSelector:SetPos(sizeX * 0.1 + funpos1x, sizeY * 0.2 + ScreenScale(32))
@@ -786,7 +786,7 @@ function PANEL:PostInit()
         
         originalAccessory[2] = main.AppearanceTable.AAttachments[2]
         
-        faceSelectorMenu = CreateStyledAccessoryMenu(nil, "Select Face Accessory")
+        faceSelectorMenu = CreateStyledAccessoryMenu(nil, hg.L("player-ui.face_select"))
         table.insert(accessoryMenus, faceSelectorMenu)
         
         for k, v in SortedPairs(hg.Accessories) do
@@ -831,7 +831,7 @@ function PANEL:PostInit()
     local bodySelector = vgui.Create("DButton",viewer)
     bodySelector:SetSize(ScreenScale(100),ScreenScale(16))
     bodySelector:SetFont("ZCity_Tiny")
-    bodySelector:SetText("Body")
+    bodySelector:SetText(hg.L("player-ui.body"))
     function bodySelector:Think()
         if funpos3x then
             bodySelector:SetPos(sizeX * 0.1 + funpos1x, sizeY * 0.2 + ScreenScale(64))
@@ -850,7 +850,7 @@ function PANEL:PostInit()
         
         originalAccessory[3] = main.AppearanceTable.AAttachments[3]
         
-        bodySelectorMenu = CreateStyledAccessoryMenu(nil, "Select Body Accessory")
+        bodySelectorMenu = CreateStyledAccessoryMenu(nil, hg.L("player-ui.body_select"))
         table.insert(accessoryMenus, bodySelectorMenu)
         
         for k, v in SortedPairs(hg.Accessories) do
@@ -896,7 +896,7 @@ function PANEL:PostInit()
     local bodyMatSelector = vgui.Create("DButton",viewer)
     bodyMatSelector:SetSize(ScreenScale(100),ScreenScale(16))
     bodyMatSelector:SetFont("ZCity_Tiny")
-    bodyMatSelector:SetText("Jacket")
+    bodyMatSelector:SetText(hg.L("player-ui.jacket"))
     function bodyMatSelector:Think()
         if funpos3x then
             bodyMatSelector:SetPos(sizeX * 0.5 - funpos3x, sizeY * 0.2)
@@ -940,7 +940,7 @@ function PANEL:PostInit()
     local legsMatSelector = vgui.Create("DButton",viewer)
     legsMatSelector:SetSize(ScreenScale(100),ScreenScale(16))
     legsMatSelector:SetFont("ZCity_Tiny")
-    legsMatSelector:SetText("Pants")
+    legsMatSelector:SetText(hg.L("player-ui.pants"))
     function legsMatSelector:Think()
         if funpos3x then
             legsMatSelector:SetPos(sizeX * 0.5 - funpos3x, sizeY * 0.2 + ScreenScale(32))
@@ -978,7 +978,7 @@ function PANEL:PostInit()
     local bootsMatSelector = vgui.Create("DButton",viewer)
     bootsMatSelector:SetSize(ScreenScale(100),ScreenScale(16))
     bootsMatSelector:SetFont("ZCity_Tiny")
-    bootsMatSelector:SetText("Boots")
+    bootsMatSelector:SetText(hg.L("player-ui.boots"))
     function bootsMatSelector:Think()
         if funpos3x then
             bootsMatSelector:SetPos(sizeX * 0.5 - funpos3x, sizeY * 0.2 + ScreenScale(64))
@@ -1016,7 +1016,7 @@ function PANEL:PostInit()
     local glovesSelector = vgui.Create("DButton",viewer)
     glovesSelector:SetSize(ScreenScale(100),ScreenScale(16))
     glovesSelector:SetFont("ZCity_Tiny")
-    glovesSelector:SetText("Gloves")
+    glovesSelector:SetText(hg.L("player-ui.gloves"))
     function glovesSelector:Think()
         if funpos3x then
             glovesSelector:SetPos(sizeX * 0.5 - funpos3x, sizeY * 0.2 + ScreenScale(96))
@@ -1048,7 +1048,7 @@ function PANEL:PostInit()
     local faceMatSelector = vgui.Create("DButton",viewer)
     faceMatSelector:SetSize(ScreenScale(100),ScreenScale(16))
     faceMatSelector:SetFont("ZCity_Tiny")
-    faceMatSelector:SetText("Facemap")
+    faceMatSelector:SetText(hg.L("player-ui.facemap"))
     function faceMatSelector:Think()
         if funpos3x then
             faceMatSelector:SetPos(sizeX * 0.5 - funpos3x, sizeY * 0.2 + ScreenScale(96 + 32))

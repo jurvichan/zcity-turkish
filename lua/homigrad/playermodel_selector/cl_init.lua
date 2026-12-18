@@ -188,7 +188,7 @@ function Menu()
 		content:SetSize(w - 4, h - 4)
 	end
 
-	CloseCross(Category(content, "Player Model Selector", true), frame)
+	CloseCross(Category(content, hg.L("player-ui.model_selector"), true), frame)
 
 	local body = vgui.Create("DPanel", content)
 	body:Dock(FILL)
@@ -205,7 +205,7 @@ function Menu()
 	right:DockMargin(6, 0, 0, 0)
 	right.Paint = nil
 
-	Category(left, "Preview")
+	Category(left, hg.L("player-ui.model_preview"))
 
 	local preview, nickEntry, rebuildCustomize, ApplyToPreview, SetPreviewModel
 
@@ -234,13 +234,13 @@ function Menu()
 	btnRow:DockMargin(0, 8, 0, 0)
 	btnRow.Paint = nil
 
-	local applyBtn = Btn(btnRow, "Apply Now", clr.green, clr.greenhov)
+	local applyBtn = Btn(btnRow, hg.L("player-ui.apply_now"), clr.green, clr.greenhov)
 	applyBtn.DoClick = function()
 		surface.PlaySound(sndClick)
 		SendApply()
 	end
 
-	local resetBtn = Btn(btnRow, "Restore Appearance", clr.red, clr.redhov)
+	local resetBtn = Btn(btnRow, hg.L("player-ui.restore"), clr.red, clr.redhov)
 	resetBtn.DoClick = function()
 		surface.PlaySound(sndClick)
 		timer.Remove("ZC_PMS_AutoApply")
@@ -262,6 +262,8 @@ function Menu()
 		resetBtn:SetSize(half, h)
 	end
 
+	local nameLabel = hg.L("player-ui.model_name")
+	local temporaryHint = hg.L("player-ui.temp_name")
 	local nickPanel = vgui.Create("DPanel", left)
 	nickPanel:Dock(BOTTOM)
 	nickPanel:SetTall(64)
@@ -271,8 +273,8 @@ function Menu()
 		surface.DrawRect(0, 0, w, h)
 		surface.SetDrawColor(clr.rowbar)
 		surface.DrawRect(0, h - 3, w, 3)
-		draw.SimpleText("Appearance Name", "ZB_PMS_Item", 12, 6, clr.text)
-		draw.SimpleText("Temporary - your normal name returns after death", "ZB_PMS_Small", w - 12, 12, clr.dim, TEXT_ALIGN_RIGHT)
+		draw.SimpleText(nameLabel, "ZB_PMS_Item", 12, 6, clr.text)
+		draw.SimpleText(temporaryHint, "ZB_PMS_Small", w - 12, 12, clr.dim, TEXT_ALIGN_RIGHT)
 	end
 
 	nickEntry = vgui.Create("DTextEntry", nickPanel)
@@ -287,7 +289,7 @@ function Menu()
 	end
 	nickEntry.OnEnter = QueueApply
 
-	ToggleRow(left, "Render Armor", function()
+	ToggleRow(left, hg.L("player-ui.show_armor"), function()
 		return not lply:GetNetVar("HideArmorRender", false)
 	end, function()
 		net.Start("ZC_PMS_Armor")
@@ -295,6 +297,7 @@ function Menu()
 		net.SendToServer()
 	end)
 
+	local rotateHint = hg.L("player-ui.rotate_hint")
 	preview = vgui.Create("DModelPanel", left)
 	preview:Dock(FILL)
 	preview:SetFOV(38)
@@ -309,7 +312,7 @@ function Menu()
 	preview.PaintOver = function(self, w, h)
 		surface.SetDrawColor(clr.border)
 		surface.DrawOutlinedRect(0, 0, w, h, 1)
-		draw.SimpleText("Hold LMB to rotate", "ZB_PMS_Small", w / 2, h - 10, clr.dim, TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
+		draw.SimpleText(rotateHint, "ZB_PMS_Small", w / 2, h - 10, clr.dim, TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
 	end
 
 	preview.LayoutEntity = function(self, ent)
@@ -388,13 +391,13 @@ function Menu()
 		rebuildCustomize()
 	end
 
-	Category(right, "Models")
+	Category(right, hg.L("player-ui.models"))
 
 	local searchBar = vgui.Create("DTextEntry", right)
 	searchBar:Dock(TOP)
 	searchBar:DockMargin(0, 0, 0, 8)
 	searchBar:SetTall(32)
-	StyleEntry(searchBar, "Search player models...")
+	StyleEntry(searchBar, hg.L("player-ui.search_model"))
 
 	local customPanel = vgui.Create("DPanel", right)
 	customPanel:Dock(BOTTOM)
@@ -402,7 +405,7 @@ function Menu()
 	customPanel:DockMargin(0, 8, 0, 0)
 	customPanel.Paint = nil
 
-	Category(customPanel, "Customization")
+	Category(customPanel, hg.L("player-ui.customization"))
 
 	local customScroll = vgui.Create("DScrollPanel", customPanel)
 	customScroll:Dock(FILL)
@@ -468,7 +471,7 @@ function Menu()
 
 		if ent:SkinCount() > 1 then
 			hasAny = true
-			ArrowRow("Skin", function() return ent:SkinCount() end, function() return sel.skin end, function(v)
+			ArrowRow(hg.L("player-ui.skin"), function() return ent:SkinCount() end, function() return sel.skin end, function(v)
 				sel.skin, sel.custom = v, true
 				ApplyToPreview()
 				QueueApply()
@@ -480,7 +483,7 @@ function Menu()
 			if count < 2 then continue end
 
 			hasAny = true
-			ArrowRow(bg.name or ("Bodygroup " .. id), function() return count end, function() return sel.groups[id] or 0 end, function(v)
+			ArrowRow(bg.name or (hg.L("player-ui.bodygroup", id)), function() return count end, function() return sel.groups[id] or 0 end, function(v)
 				sel.groups[id] = v
 				ApplyToPreview()
 				QueueApply()
@@ -493,7 +496,7 @@ function Menu()
 			lbl:DockMargin(4, 6, 4, 0)
 			lbl:SetFont("ZB_PMS_Item")
 			lbl:SetTextColor(clr.dim)
-			lbl:SetText("This model has no skins or bodygroups.")
+			lbl:SetText(hg.L("player-ui.no_variants"))
 			lbl:SizeToContents()
 		end
 	end
@@ -548,7 +551,7 @@ concommand.Add("zc_playermodel_selector", function() Menu() end)
 
 local function ReplacePlayerEditor()
 	list.Set("DesktopWindows", "PlayerEditor", {
-		title = "Player Model",
+		title = (hg and hg.L and hg.L("player-ui.player_model")) or "Player Model",
 		icon = "icon64/playermodel.png",
 		width = 960,
 		height = 700,
