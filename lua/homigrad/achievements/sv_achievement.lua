@@ -5,6 +5,15 @@ hg.achievements.achievements_data.created_achevements = {}
 -- Loaded[steamID64] is true once the player's row was read. Saving before that would overwrite the
 -- stored achievements with whatever is in memory (often {}), so SaveToSQL skips those players.
 hg.achievements.Loaded = hg.achievements.Loaded or {}
+-- Dirty[steamID64] is true when the player's achievements changed since the last write. Round modes
+-- save everyone at round end; persistent mode (zb_persistent 1) writes dirty players on an interval.
+hg.achievements.Dirty = hg.achievements.Dirty or {}
+
+local cvSaveInterval = CreateConVar("zb_mrp_achievements_save_interval", "60", FCVAR_ARCHIVE, "Persistent mode: seconds between saves of changed achievements", 10, 3600)
+
+local function IsPersistent()
+    return (zb and zb.IsPersistent and zb.IsPersistent()) and true or false
+end
 
 local function updatePlayer(ply)
     if not IsValid(ply) then return end
@@ -102,6 +111,7 @@ hook.Add("PlayerDisconnected", "savevalues", function(ply)
         if player.GetBySteamID64(steamID64) then return end
 
         hg.achievements.Loaded[steamID64] = nil
+        hg.achievements.Dirty[steamID64] = nil
         hg.achievements.achievements_data.player_achievements[steamID64] = nil
     end)
 end)
@@ -120,6 +130,8 @@ function hg.achievements.SaveToSQL(ply, data)
         updateQuery:Update("steam_name", name)
         updateQuery:Where("steamid", steamID64)
     updateQuery:Execute()
+
+    hg.achievements.Dirty[steamID64] = nil
 end
 
 function hg.achievements.SavePlayerAchievements()
@@ -192,8 +204,33 @@ function hg.achievements.SetPlayerAchievement(ply, key, val)
         net.Send(ply)
     end
 
+    if playerAchievements[key].value ~= val then
+        hg.achievements.Dirty[steamID] = true
+    end
+
     playerAchievements[key].value = val
 end
+
+-- Persistent mode: rounds never end, so SavePlayerAchievements (called at round end) never runs.
+local nextSave = 0
+
+timer.Create("hg_AchievementsPersistentSave", 5, 0, function()
+    if not IsPersistent() or not hg.achievements.SqlActive then return end
+    if nextSave > CurTime() then return end
+    nextSave = CurTime() + cvSaveInterval:GetFloat()
+
+    for _, ply in player.Iterator() do
+        if hg.achievements.Dirty[ply:SteamID64()] then
+            hg.achievements.SaveToSQL(ply)
+        end
+    end
+end)
+
+hook.Add("ShutDown", "hg_AchievementsPersistentSave", function()
+    if not IsPersistent() or not hg.achievements.SqlActive then return end
+
+    hg.achievements.SavePlayerAchievements()
+end)
 
 function hg.achievements.AddPlayerAchievement(ply, key, val)
     local ach = hg.achievements.GetPlayerAchievement(ply, key)
