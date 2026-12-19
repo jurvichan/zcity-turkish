@@ -4,6 +4,12 @@ local function GL(key, fallback, ...)
 end
 
 zb = zb or {}
+
+-- Persistent (Military RP) world: zb_persistent is defined by sh_persistent.lua; until it loads this is false.
+local function IsPersistent()
+	return (zb and zb.IsPersistent and zb.IsPersistent()) and true or false
+end
+
 -- Refresh only the translated controls. Reopening a frame can resend requests or lose edits.
 function zb.BindMenuLanguage(panel, refresh)
 	local onRemove = panel.OnRemove
@@ -326,7 +332,8 @@ net.Receive("RoundInfo", function()
 
 	zb.ROUND_STATE = net.ReadInt(4)
 	
-	if zb.ROUND_STATE == 0 then
+	-- The 7 s black fade marks a new round; a persistent world has none.
+	if zb.ROUND_STATE == 0 and not IsPersistent() then
 		zb.fade = 7
 	end
 
@@ -778,9 +785,12 @@ function GM:ScoreboardShow()
 	end
 
 	local disappearance = lply:GetNetVar("disappearance", nil)
+	-- CurrentRound() is nil until RoundInfo arrives (or for a mode this client lacks); keep the scoreboard working.
+	local round = CurrentRound()
+	local hideDead = round and round.name == "fear"
 	for i, ply in player.Iterator() do -- надо это говно переделать.
 		if ply:Team() == TEAM_SPECTATOR then continue end
-		if CurrentRound().name == "fear" and !ply:Alive() then continue end
+		if hideDead and !ply:Alive() then continue end
 		if disappearance and ply != lply then continue end
 
 		local but = vgui.Create("DButton", playersList)
@@ -812,7 +822,7 @@ function GM:ScoreboardShow()
 
 	for i, ply in player.Iterator() do
 		if ply:Team() ~= TEAM_SPECTATOR then continue end
-		if CurrentRound().name == "fear" and !ply:Alive() then continue end
+		if hideDead and !ply:Alive() then continue end
 		if disappearance and ply != lply then continue end
 
 		local but = vgui.Create("DButton", spectatorsList)
