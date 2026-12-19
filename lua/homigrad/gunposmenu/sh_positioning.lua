@@ -56,34 +56,12 @@ if SERVER then
     hook.Add("PlayerInitialSpawn", "SendGunPos", function(ply)
         hg.GunPositions[ply] = {ply:GetInfoNum("hg_gunorigin_x",0),ply:GetInfoNum("hg_gunorigin_y",0),ply:GetInfoNum("hg_gunorigin_z",0)}
         timer.Simple(1, function()
-            if not IsValid(ply) then return end
-
-            -- only players that are still connected
-            local positions = {}
-            for ent, pos in pairs(hg.GunPositions) do
-                if IsValid(ent) and ent:IsPlayer() then
-                    positions[ent] = pos
-                end
-            end
-
             net.Start("send_positioning")
-                net.WriteTable(positions)
+                net.WriteTable(hg.GunPositions)
             net.Send(ply)
         end)
     end)
-
-    hook.Add("PlayerDisconnected", "ClearGunPos", function(ply)
-        hg.GunPositions[ply] = nil
-    end)
 else
-    gameevent.Listen("player_disconnect")
-    hook.Add("player_disconnect", "ClearGunPos", function(data)
-        local ply = Player(data.userid)
-        if IsValid(ply) and ply != LocalPlayer() then
-            hg.GunPositions[ply] = nil
-        end
-    end)
-
     net.Receive("send_positioning",function()
         local net_tbl = net.ReadTable()
         hg.GunPositions = table.Merge(hg.GunPositions,net_tbl)

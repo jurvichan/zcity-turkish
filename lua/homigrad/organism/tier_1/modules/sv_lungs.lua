@@ -2,24 +2,6 @@ local max, min, Round, Lerp, halfValue2 = math.max, math.min, math.Round, Lerp, 
 --local Organism = hg.organism
 hg.organism.module.lungs = {}
 local module = hg.organism.module.lungs
-
--- Rescue window: divides only the hypoxic share of terminal brain damage (see the end of module[2]).
--- 1.0 = original timing; 2.0 makes the hypoxic brain phase ~5 min instead of ~2.4 min.
-local hg_rescue_window_scale = CreateConVar("hg_rescue_window_scale", "1", {FCVAR_ARCHIVE, FCVAR_NOTIFY}, "Scales how long hypoxia takes to cause brain death (1 = default, 2 = about twice as long). Does not affect bleeding, pain, pulse or direct brain/skull trauma.", 0.1, 20)
-
-function hg.organism.GetRescueWindowScale()
-	return math.Clamp(hg_rescue_window_scale:GetFloat(), 0.1, 20)
-end
-
--- Share of the brain-damage drive in module[2]: min(hypoxia + skull, 1). Only the part that comes from
--- hypoxia (o2 < 0.25) is divided by the scale; the skull part is direct trauma and stays as it is.
-local function brainDamageDrive(org, scale)
-	if scale == 1 then return math.min(((org.o2[1] < 0.25) and 1 or 0) + org.skull, 1) end -- original expression
-	local skull = math.Clamp(org.skull or 0, 0, 1)
-	local drive = math.min(((org.o2[1] < 0.25) and 1 or 0) + skull, 1)
-	return skull + (drive - skull) / scale
-end
-
 module[1] = function(org)
 	org.lungsL = {
 		0, --состояние,пневмотаракс
@@ -435,48 +417,6 @@ module[2] = function(owner, org, timeValue)
 			end
 		end
 		
-		org.brain = min(org.brain + timeValue / (org.brain < 0.3 and 300 or 120) * brainDamageDrive(org, hg.organism.GetRescueWindowScale()), 1)
-	end --~144 seconds from o2 < 0.25 to brain 0.7 at scale 1 (0.3 at 1/300, then 0.4 at 1/120, minus the slow regen above)
-end
-
--- Estimated seconds until org.brain reaches 0.7 (death), or nil when the organism is not on that course
--- right now. "On course" means: alive, not breathing (o2.curregen == 0), not berserk. It assumes nothing
--- changes (no CPR, no adrenaline restart, no mannitol) and ignores skull damage while o2 is still draining,
--- so it is an estimate for a HUD, not a prediction. Mirrors the formulas in module[2] above.
-function hg.organism.EstimateTimeToBrainDeath(org)
-	if not org or not org.alive or not org.o2 or not org.brain then return nil end
-	if org.o2.curregen ~= 0 then return nil end
-	if IsValid(org.owner) and org.owner.IsBerserk and org.owner:IsBerserk() then return nil end
-
-	local scale = hg.organism.GetRescueWindowScale()
-	local o2 = org.o2[1]
-	local t = 0
-
-	-- o2 drain while not breathing: d(o2)/dt = -clamp(o2 / 30, 0.25, 1)
-	if o2 >= 0.25 then
-		if o2 > 7.5 then
-			t = t + 30 * math.log(o2 / 7.5)
-			o2 = 7.5
-		end
-		t = t + (o2 - 0.25) / 0.25
-	end
-
-	local skull = math.Clamp(org.skull or 0, 0, 1)
-	local drive = skull + (1 - skull) / scale -- hypoxic from here on
-	local extra = (skull == 1) and (1 / 1000) or 0 -- separate skull == 1 term
-	local brain = org.brain
-	-- segments with constant rates: [.., 0.1), [0.1, 0.3), [0.3, 0.7)
-	-- (the regen term with mannitol is ignored: it only makes the real time longer)
-	for _, upper in ipairs({0.1, 0.3, 0.7}) do
-		if brain < upper then
-			local up = drive / (upper <= 0.3 and 300 or 120) + extra
-			local down = (upper > 0.1) and (1 / 4000) or 0
-			local rate = up - down
-			if rate <= 0 then return nil end
-			t = t + (upper - brain) / rate
-			brain = upper
-		end
-	end
-
-	return t
+		org.brain = min(org.brain + timeValue / (org.brain < 0.3 and 300 or 120) * math.min(((org.o2[1] < 0.25 and 1 or 0) + org.skull), 1), 1)
+	end --~120 seconds to fully die (0.3 of 300 and 0.4 of 60 seconds after)
 end

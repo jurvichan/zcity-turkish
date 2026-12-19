@@ -678,7 +678,6 @@ local function WhomILookinAt(ply, cone, dist)
 	local CreatureTr, ObjTr, OtherTr
 	for i = 1, 150 * cone do
 		local Tr = hg.eyeTrace(ply, dist)
-		if not Tr then break end -- no eye position (e.g. dead)
 		if Tr.Hit and not Tr.HitSky and Tr.Entity then
 			local Ent, Class = Tr.Entity, Tr.Entity:GetClass()
 			if Ent:IsPlayer() or Ent:IsNPC() then

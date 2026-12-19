@@ -479,40 +479,19 @@ end
 hg.queue_ragdolls = hg.queue_ragdolls or {}
 hg.humans_cached = hg.humans_cached or {}
 
--- Each new ragdoll is forced into every human's PVS once. An entry used to be cleared only when a counter matched
--- #humans exactly, so a player leaving mid-way could leave it in the queue (scanned for every player, every tick)
--- until the ragdoll was removed. Now it is cleared once every connected human has seen it, or after a timeout.
-local hg_ragdoll_pvs_queue_ttl = CreateConVar("hg_ragdoll_pvs_queue_ttl", 10, FCVAR_ARCHIVE, "Seconds a new ragdoll stays in the forced-PVS queue at most (0 = no limit)", 0, 300)
-
 hook.Add("SetupPlayerVisibility", "fuckragdolls", function( ply )
 	local queue = hg.queue_ragdolls
-	if next(queue) == nil then return end
-
-	local time = CurTime()
-	local ttl = hg_ragdoll_pvs_queue_ttl:GetFloat()
 
 	for ent, tbl in pairs(queue) do--ему, наверное, больно
 		if not IsValid(ent) then queue[ent] = nil continue end
+		if queue[ent].count == #hg.humans_cached then queue[ent] = nil continue end
+		if queue[ent][ply] then continue end
 
-		if ttl > 0 then
-			tbl.expire = tbl.expire or (time + ttl)
-			if time >= tbl.expire then queue[ent] = nil continue end
+		if IsValid(ent) then
+			AddOriginToPVS( ent:GetPos() )
+			queue[ent][ply] = true
+			queue[ent].count = (queue[ent].count or 0) + 1
 		end
-
-		if tbl[ply] then continue end
-
-		AddOriginToPVS( ent:GetPos() )
-		tbl[ply] = true
-
-		local seenByAll = true
-		for _, human in ipairs(hg.humans_cached) do
-			if IsValid(human) and not tbl[human] then
-				seenByAll = false
-				break
-			end
-		end
-
-		if seenByAll then queue[ent] = nil end
 	end
 
 end)

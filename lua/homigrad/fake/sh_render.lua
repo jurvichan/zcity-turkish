@@ -101,10 +101,6 @@ local IsValid, math_Clamp = IsValid, math.Clamp
 
 		hg.RenderTourniquets(ent, ply)
 
-		-- Extension point for body-attached visuals (e.g. Military RP uniform parts): runs for the entity that is
-		-- actually being drawn (the player, their fake ragdoll or a corpse), in the same render pass as armour.
-		hook.Run("HG_PostRenderBody", ent, ply)
-
 		hg.GoreCalc(ent, ply)
 
 		--local current = ent:GetManipulateBoneScale(lkp)

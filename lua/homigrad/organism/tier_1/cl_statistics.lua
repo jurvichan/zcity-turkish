@@ -1,6 +1,11 @@
 hg.organism_ents = hg.organism_ents or {}
 
-local function receive_organism(org, force, spectatov_ne_trogaem, moreinfopls, add)
+net.Receive("organism_send", function()
+	local org = net.ReadTable()
+	local force = net.ReadBool()
+	local spectatov_ne_trogaem = net.ReadBool()
+	local moreinfopls = net.ReadBool()
+	local add = net.ReadBool()
 	local ply = org.owner
 	if not IsValid(ply) then return end
 	
@@ -44,88 +49,6 @@ local function receive_organism(org, force, spectatov_ne_trogaem, moreinfopls, a
 	--[[jit.on()
 	jit.collectgarbage()--]]
 	--print(collectgarbage("collect"))
-end
-
--- old format: net.WriteTable (developer full dump, hg_net_organism_typed 0, and the small "add" merges)
-net.Receive("organism_send", function()
-	local org = net.ReadTable()
-	local force = net.ReadBool()
-	local spectatov_ne_trogaem = net.ReadBool()
-	local moreinfopls = net.ReadBool()
-	local add = net.ReadBool()
-
-	receive_organism(org, force, spectatov_ne_trogaem, moreinfopls, add)
-end)
-
--- typed format, see "Typed organism sends" in sv_organism.lua and zb.net.OrganismSchemas.
--- typed_cache[entindex][schema id] = last field values, the base for deltas.
--- Not cleared on entity removal: the server keys its base by entity object, so a new
--- entity on a reused index always gets a full send first, which replaces the entry.
--- It is never handed out: every message builds a fresh table and copies nested tables,
--- so code that edits ply.organism cannot change the base.
-local typed_cache = {}
-local warned_schema = false
-
-net.Receive("organism_send_typed", function()
-	-- raw index, not net.ReadEntity: the owner may be outside our PVS (NULL here), and the
-	-- delta base must still be stored under its real index to match the server's
-	local index = net.ReadUInt(16)
-	local owner = Entity(index)
-	local force = net.ReadBool()
-	local spectatov_ne_trogaem = net.ReadBool()
-	local moreinfopls = net.ReadBool()
-	local add = net.ReadBool()
-	local schema_id = net.ReadUInt(4)
-	local count = net.ReadUInt(8)
-	local is_delta = net.ReadBool()
-
-	local schema = zb and zb.net and zb.net.OrganismSchemas and zb.net.OrganismSchemas[schema_id]
-	if not schema or #schema ~= count then
-		if not warned_schema then
-			warned_schema = true
-			print("[organism_send_typed] schema " .. tostring(schema_id) .. " mismatch (server " .. count .. " fields), message dropped")
-		end
-		return
-	end
-
-	local by_schema = typed_cache[index]
-	local base = by_schema and by_schema[schema_id]
-
-	local values
-	if is_delta then
-		values = {}
-		for i = 1, count do
-			if net.ReadBool() then
-				values[i] = net.ReadType()
-			elseif base then
-				values[i] = base[i]
-			end
-		end
-
-		-- no base (e.g. after a lua refresh): wait for the next full send
-		if not base then return end
-	else
-		values = {}
-		for i = 1, count do
-			values[i] = net.ReadType()
-		end
-	end
-
-	if not by_schema then
-		by_schema = {}
-		typed_cache[index] = by_schema
-	end
-	by_schema[schema_id] = values
-
-	local org = {}
-	for i = 1, count do
-		local value = values[i]
-		if istable(value) then value = table.Copy(value) end
-		org[schema[i]] = value
-	end
-	org.owner = owner
-
-	receive_organism(org, force, spectatov_ne_trogaem, moreinfopls, add)
 end)
 
 hook.Add("Player_Death","removeorg",function(ply)

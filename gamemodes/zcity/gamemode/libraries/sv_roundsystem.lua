@@ -54,13 +54,8 @@ local function HasChangelevelTrigger()
 	return changelevelFound
 end
 
--- Key of the mode the persistent world runs (sh_persistent.lua), or nil when rounds are normal.
-local function PersistentMode()
-	return zb.GetPersistentMode and zb.GetPersistentMode() or nil
-end
-
 function CurrentRound()
-	if not PersistentMode() and HasChangelevelTrigger() then
+	if HasChangelevelTrigger() then
 		zb.nextround = "coop"
 		zb.CROUND = zb.CROUND or "coop"
 		return zb.modes["coop"]
@@ -78,7 +73,7 @@ function CurrentRound()
 end
 
 function NextRound(round)
-	if not PersistentMode() and HasChangelevelTrigger() then
+	if HasChangelevelTrigger() then
 		zb.nextround = "coop"
 	else
 		zb.nextround = round
@@ -86,27 +81,6 @@ function NextRound(round)
 end
 
 function zb:PreRound()
-	-- Persistent world: no RTV, no player minimum; keep the configured mode running forever.
-	local persistentMode = PersistentMode()
-	if persistentMode then
-		if zb.ROUND_STATE ~= 3 and zb.CROUND ~= persistentMode then
-			-- first start after map load (or zb_persistent switched on): go through the normal
-			-- end -> intermission path once, the same path a lone player triggers today
-			NextRound(persistentMode)
-			zb:EndRound()
-			return
-		end
-
-		if zb.ROUND_STATE == 0 then
-			zb.END_TIME = nil
-
-			zb.START_TIME = zb.START_TIME or CurTime() + (CurrentRound().start_time or 5)
-			if zb.START_TIME < CurTime() then zb:RoundStart() end
-		end
-
-		return
-	end
-
 	if ((((zb.Roundscount or 0) > 15) and !GetConVar("zb_dev"):GetBool()) or ( (player.GetCount() > 1) and zb.ROUND_STATE == 0 and zb.CheckRTVVotes() )) and !(zb.RoundsLeft and zb.CROUND == "cstrike") then
 		zb.StartRTV(20)
 		zb.ROUND_STATE = 0
@@ -128,7 +102,6 @@ function zb:RoundThink()
 end
 
 hook.Add("CanListenOthers","RoundStartChat",function(output, input, isChat, teamonly, text)
-	if PersistentMode() then return end -- no lobby all-talk in the persistent world
 	if zb.ROUND_STATE == 0 or zb.ROUND_STATE == 3 then return true, false end
 end)
 
@@ -217,7 +190,7 @@ function zb:EndRoundThink()
 			hook.Run("ZB_PreRoundStart")
 			hook.Run("TTTPrepareRound") -- stormfox2 random_round_weather
 
-			zb.CROUND = PersistentMode() or zb.nextround or "hmcd"
+			zb.CROUND = zb.nextround or "hmcd"
 			if CurrentRound().shouldfreeze then zb:Freeze() end
 
 			--PrintMessage(HUD_PRINTTALK, "Gamemode: " .. CurrentRound().PrintName or "None")
@@ -659,23 +632,19 @@ function zb:RoundStart()
 
 	CurrentRound():RoundStart()
 
-	local persistentMode = PersistentMode()
-	if persistentMode then
-		-- no rotation: the next "round" is the same persistent mode
-		NextRound(persistentMode)
-	else
-		local nextMode
+	local nextMode
 
-		if #zb.RoundList == 0 then
-			zb.RerollChances()
-		end
-
-		nextMode = table.remove(zb.RoundList, 1)
-
-		print("Next game mode is " .. nextMode)
-
-		NextRound(forcemode ~= "random" and forcemode or (nextMode or "hmcd"))
+	if #zb.RoundList == 0 then
+		zb.RerollChances()
 	end
+
+	nextMode = table.remove(zb.RoundList, 1)
+
+	local currentMode = mode.Type or round
+
+	print("Next game mode is " .. nextMode)
+
+	NextRound(forcemode ~= "random" and forcemode or (nextMode or "hmcd"))
 
 	if CurrentRound().RoundStartPost then
 		CurrentRound():RoundStartPost()

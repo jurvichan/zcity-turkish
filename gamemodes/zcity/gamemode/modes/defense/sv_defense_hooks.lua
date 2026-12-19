@@ -333,19 +333,8 @@ local lastNPCUpdate = 0
 local lastNPCList = {}
 local lastSentTime = 0
 
--- CurTime() % N is only ever exactly 0 when the tick interval divides N exactly (e.g. 64 tick), so on a default
--- 66 tick server the checks below never ran. 1 = run them on a real 5 s / 15 s interval, 0 = legacy modulo gate.
--- Default 0 keeps today's behaviour: turning it on wakes code that has effectively never run (see PR notes).
-local zb_defense_interval_checks = CreateConVar("zb_defense_interval_checks", 0, FCVAR_ARCHIVE, "Run Defense NPC validity (5 s) and cleanup (15 s) checks on a real interval (0 = legacy CurTime() % N gate)", 0, 1)
-local nextValidityCheck = 0
-local nextCleanupCheck = 0
-
 hook.Add("Think", "DefenseNPCValidityCheck", function()
-    if zb_defense_interval_checks:GetBool() then
-        local time = CurTime()
-        if time < nextValidityCheck then return end
-        nextValidityCheck = time + 5
-    elseif CurTime() % 5 != 0 then return end
+    if CurTime() % 5 != 0 then return end 
     
     local MODE = CurrentRound()
     if not MODE or MODE.name ~= "defense" then return end
@@ -420,11 +409,7 @@ hook.Add("Think", "DefenseNPCValidityCheck", function()
 end)
 
 hook.Add("Think", "DefenseCleanupCheck", function()
-    if zb_defense_interval_checks:GetBool() then
-        local time = CurTime()
-        if time < nextCleanupCheck then return end
-        nextCleanupCheck = time + 15
-    elseif CurTime() % 15 != 0 then return end
+    if CurTime() % 15 != 0 then return end 
     
     local MODE = CurrentRound()
     if not MODE or MODE.name ~= "defense" then return end

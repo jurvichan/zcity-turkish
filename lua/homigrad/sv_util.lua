@@ -1563,7 +1563,6 @@ hook.Add( "KeyPress", "snowballs_pickup", function( ply, key )
 
 	if ( key == IN_USE ) then
 		local tr = hg.eyeTrace(ply, 120)
-		if not tr then return end
 		if tr.MatType == MAT_SNOW then
 			ply:EmitSound("player/footsteps/snow1.wav",65,math.Rand(90,110))
 			ply.SnowBallPickupCD = CurTime() + 1 

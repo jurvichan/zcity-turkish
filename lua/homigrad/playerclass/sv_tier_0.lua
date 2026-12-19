@@ -9,13 +9,12 @@ function Player:SetPlayerClass(value, data)
 	old = classList[old]
 	if old and old.Off then old.Off(self) end
 	self.PlayerClassName = value
-	self.PlayerClassData = data -- resent to players who join later
 	self:PlayerClassEvent("On", data) -- WHO WRITE THIS SHIT
 	net.Start("setupclass")
 		net.WriteEntity(self)
 		net.WriteString(value)
 		net.WriteString(self.PlayerClassNameOld or "")
-		player.WriteClassData(data)
+		net.WriteTable(data)
 	net.Broadcast()
 	--if self:Alive() then
 	--	hg.FakeUp(self, true, true)
@@ -33,34 +32,19 @@ function Player:GiveSwep(list, mulClip1) -- улучшенный tdm.GiveSwep
 end
 
 util.AddNetworkString("setupclass")
-util.AddNetworkString("setupclass_request")
-
--- Late join sync. The client asks once its entities exist (InitPostEntity), so the player
--- entities it reads are valid. Only the other players' current classes are sent; the old class
--- is sent empty because the joining client never ran its On.
-local CLASS_SYNC_COOLDOWN = 5
-net.Receive("setupclass_request", function(len, plySend)
-	if not IsValid(plySend) then return end
-	if (plySend.PlayerClassSyncNext or 0) > CurTime() then return end
-	plySend.PlayerClassSyncNext = CurTime() + CLASS_SYNC_COOLDOWN
-
+hook.Add("PlayerInitializeSpawn", "PlayerClass", function(plySend)
 	for i, ply in player.Iterator() do
-		if ply == plySend or not ply:GetPlayerClass() then continue end
+		if not ply:GetPlayerClass() then continue end
 		net.Start("setupclass")
-			net.WriteEntity(ply)
-			net.WriteString(ply.PlayerClassName)
-			net.WriteString("")
-			player.WriteClassData(ply.PlayerClassData)
+		net.WriteEntity(ply)
+		net.WriteString(ply:GetNWString("Class"))
+		net.WriteString(ply:GetNWString("ClassOld"))
 		net.Send(plySend)
 	end
 end)
 
 hook.Add("PostPostPlayerDeath", "PlayerClass", function(ply, ragdoll)
 	ply:PlayerClassEvent("PlayerDeath")
-	-- persistent world (Military RP): a class marked KeepOnDeath stays, the player respawns as the same character.
-	-- With zb_persistent 0 every class is reset as before.
-	local class = ply:GetPlayerClass()
-	if class and class.KeepOnDeath and zb and zb.IsPersistent and zb.IsPersistent() then return end
 	ply:SetPlayerClass()
 end)
 
