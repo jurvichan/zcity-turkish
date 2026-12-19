@@ -57,7 +57,8 @@ hook.Add("radialOptions", "ReloadOnFloor", function()
 	if !lply:Alive() or !lply.organism or lply.organism.otrub then return end
 	local org = lply.organism
 	if org.pain > 50 or (org.rarmamputated and org.larmamputated) then return end
-	local ent = (IsValid(hg.eyeTrace(lply).Entity) and hg.eyeTrace(lply).Entity) or (IsValid(lply:GetNetVar("carryent")) and lply:GetNetVar("carryent"))
+	local eyetr = hg.eyeTrace(lply)
+	local ent = (eyetr and IsValid(eyetr.Entity) and eyetr.Entity) or (IsValid(lply:GetNetVar("carryent")) and lply:GetNetVar("carryent"))
 	if not IsValid(ent) then return end
 	if not ishgweapon(ent) then return end
 	local clip, maxclip = ent:Clip1(), ent:GetMaxClip1()
