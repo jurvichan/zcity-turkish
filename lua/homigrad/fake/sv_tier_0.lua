@@ -75,6 +75,20 @@ local function cacheModel(ragdoll)
 		for i, bone in pairs(tbl) do
 			hg.cachedmodels[model][bone] = i
 		end
+
+		-- The fake-ragdoll control addresses the torso as "Spine2" (the HL2 ragdoll layout). Some models put the torso
+		-- physics part on another spine bone; without an alias the lookup falls back to part 0 (the pelvis) and every
+		-- torso force lands there. Alias the torso to the nearest spine part the model actually has.
+		local cached = hg.cachedmodels[model]
+		if cached["ValveBiped.Bip01_Spine2"] == nil then
+			local alternatives = {"ValveBiped.Bip01_Spine4", "ValveBiped.Bip01_Spine1", "ValveBiped.Bip01_Spine"}
+			for _, alt in ipairs(alternatives) do
+				if cached[alt] ~= nil then
+					cached["ValveBiped.Bip01_Spine2"] = cached[alt]
+					break
+				end
+			end
+		end
 	end
 end
 
