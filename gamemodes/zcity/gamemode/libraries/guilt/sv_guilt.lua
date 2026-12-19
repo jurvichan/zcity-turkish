@@ -584,6 +584,18 @@ timer.Create("ZB_GuiltPersistentSave", 5, 0, function()
     end
 end)
 
+-- Persistent mode: a new life starts clean, like a new round does in round modes. Without this the
+-- harm received in an earlier life would still count (kill credit in experience/sh_util.lua reads
+-- zb.HarmDone[victim], the forgive menu reads zb.HarmDoneKarma[victim]).
+hook.Add("PlayerSpawn", "ZB_GuiltPersistentNewLife", function(ply)
+    -- OverrideSpawn: getting up from a ragdoll (hg.FakeUp) also calls ply:Spawn(); that is the same life.
+    if OverrideSpawn or not IsPersistent() then return end
+
+    zb.HarmDone[ply] = nil
+    zb.HarmDoneKarma[ply] = nil
+    zb.HarmLastTouch[ply] = nil
+end)
+
 -- Persistent mode: also write on shutdown/map change (sqlite writes immediately; MySQL may not finish).
 hook.Add("ShutDown", "ZB_GuiltPersistentSave", function()
     if not IsPersistent() or not zb.GuiltSQL.Active then return end
