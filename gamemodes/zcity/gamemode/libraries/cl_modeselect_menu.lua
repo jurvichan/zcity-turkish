@@ -666,6 +666,12 @@ if CLIENT then
 
     hook.Add("PlayerButtonDown", "OpenAdminMenuF6", function(ply, key)
         if key == f6Key and LocalPlayer():IsAdmin() and not IsValid(isMenuOpen) then
+            -- Persistent world: no mode queue and no rounds to end, so the panel stays closed.
+            if zb.IsPersistent and zb.IsPersistent() then
+                if not IsFirstTimePredicted() then return end
+                chat.AddText(COL_TEXT, GL("milrp.round_admin_menu_disabled", "The mode queue panel is disabled while the persistent world (zb_persistent) is on."))
+                return
+            end
             OpenAdminMenu()
         end
     end)
