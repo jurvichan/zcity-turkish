@@ -174,3 +174,67 @@ end)
 
 -- 1: no-op baseline, so the mechanism and mrp_schema_version exist before any Military RP table does.
 hg.db.RegisterMigration(1, "baseline", {})
+
+--[[
+	2-6: Military RP characters (docs/milrp/contracts/character.md).
+	Ids from the registry (faction, branch, rank, unit, specialty) are ASCII snake_case, at most 32 bytes.
+	Times are Unix seconds (os.time()). Actors are a SteamID64 or "console".
+	MySQL tables are utf8mb4 with a binary collation: names hold Turkish letters, and name_key (the
+	case-folded name, see sh_characters.lua) is compared byte for byte on both backends.
+	Soft delete: deleted_at is set, slot becomes -id and name_key NULL, so the (steamid64, slot) and
+	(faction, name_key) unique keys only bind live characters (NULLs never collide on either backend).
+--]]
+local MYSQL_TABLE = " ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin"
+
+hg.db.RegisterMigration(2, "create mrp_characters", {
+	sqlite = {
+		"CREATE TABLE IF NOT EXISTS `mrp_characters` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `steamid64` VARCHAR(20) NOT NULL, `slot` INTEGER NOT NULL, `name` VARCHAR(96) NOT NULL, `name_key` VARCHAR(96), `faction` VARCHAR(32) NOT NULL, `branch` VARCHAR(32) NOT NULL, `unit` VARCHAR(32), `rank_id` VARCHAR(32) NOT NULL, `status` VARCHAR(16) NOT NULL DEFAULT 'active', `created_at` INTEGER NOT NULL, `last_seen_at` INTEGER NOT NULL, `deleted_at` INTEGER, UNIQUE (`steamid64`, `slot`), UNIQUE (`faction`, `name_key`))",
+		"CREATE INDEX IF NOT EXISTS `mrp_characters_owner` ON `mrp_characters` (`steamid64`, `deleted_at`)",
+		"CREATE INDEX IF NOT EXISTS `mrp_characters_name` ON `mrp_characters` (`name_key`)",
+	},
+	mysqloo = {
+		"CREATE TABLE IF NOT EXISTS `mrp_characters` (`id` INTEGER NOT NULL AUTO_INCREMENT PRIMARY KEY, `steamid64` VARCHAR(20) NOT NULL, `slot` INTEGER NOT NULL, `name` VARCHAR(96) NOT NULL, `name_key` VARCHAR(96) NULL, `faction` VARCHAR(32) NOT NULL, `branch` VARCHAR(32) NOT NULL, `unit` VARCHAR(32) NULL, `rank_id` VARCHAR(32) NOT NULL, `status` VARCHAR(16) NOT NULL DEFAULT 'active', `created_at` INTEGER NOT NULL, `last_seen_at` INTEGER NOT NULL, `deleted_at` INTEGER NULL, UNIQUE KEY `mrp_characters_slot` (`steamid64`, `slot`), UNIQUE KEY `mrp_characters_faction_name` (`faction`, `name_key`), KEY `mrp_characters_owner` (`steamid64`, `deleted_at`), KEY `mrp_characters_name` (`name_key`))" .. MYSQL_TABLE,
+	},
+})
+
+hg.db.RegisterMigration(3, "create mrp_char_specialties", {
+	sqlite = {
+		"CREATE TABLE IF NOT EXISTS `mrp_char_specialties` (`char_id` INTEGER NOT NULL, `specialty` VARCHAR(32) NOT NULL, `granted_by` VARCHAR(32) NOT NULL, `granted_at` INTEGER NOT NULL, PRIMARY KEY (`char_id`, `specialty`))",
+	},
+	mysqloo = {
+		"CREATE TABLE IF NOT EXISTS `mrp_char_specialties` (`char_id` INTEGER NOT NULL, `specialty` VARCHAR(32) NOT NULL, `granted_by` VARCHAR(32) NOT NULL, `granted_at` INTEGER NOT NULL, PRIMARY KEY (`char_id`, `specialty`))" .. MYSQL_TABLE,
+	},
+})
+
+-- branch '' = the whole faction
+hg.db.RegisterMigration(4, "create mrp_whitelists", {
+	sqlite = {
+		"CREATE TABLE IF NOT EXISTS `mrp_whitelists` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `steamid64` VARCHAR(20) NOT NULL, `faction` VARCHAR(32) NOT NULL, `branch` VARCHAR(32) NOT NULL DEFAULT '', `added_by` VARCHAR(32) NOT NULL, `added_at` INTEGER NOT NULL, UNIQUE (`steamid64`, `faction`, `branch`))",
+	},
+	mysqloo = {
+		"CREATE TABLE IF NOT EXISTS `mrp_whitelists` (`id` INTEGER NOT NULL AUTO_INCREMENT PRIMARY KEY, `steamid64` VARCHAR(20) NOT NULL, `faction` VARCHAR(32) NOT NULL, `branch` VARCHAR(32) NOT NULL DEFAULT '', `added_by` VARCHAR(32) NOT NULL, `added_at` INTEGER NOT NULL, UNIQUE KEY `mrp_whitelists_entry` (`steamid64`, `faction`, `branch`))" .. MYSQL_TABLE,
+	},
+})
+
+-- detail: JSON object or NULL
+hg.db.RegisterMigration(5, "create mrp_service_record", {
+	sqlite = {
+		"CREATE TABLE IF NOT EXISTS `mrp_service_record` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `char_id` INTEGER NOT NULL, `event` VARCHAR(32) NOT NULL, `detail` TEXT, `actor` VARCHAR(32) NOT NULL, `created_at` INTEGER NOT NULL)",
+		"CREATE INDEX IF NOT EXISTS `mrp_service_record_char` ON `mrp_service_record` (`char_id`, `created_at`)",
+	},
+	mysqloo = {
+		"CREATE TABLE IF NOT EXISTS `mrp_service_record` (`id` INTEGER NOT NULL AUTO_INCREMENT PRIMARY KEY, `char_id` INTEGER NOT NULL, `event` VARCHAR(32) NOT NULL, `detail` TEXT NULL, `actor` VARCHAR(32) NOT NULL, `created_at` INTEGER NOT NULL, KEY `mrp_service_record_char` (`char_id`, `created_at`))" .. MYSQL_TABLE,
+	},
+})
+
+hg.db.RegisterMigration(6, "create mrp_audit_log", {
+	sqlite = {
+		"CREATE TABLE IF NOT EXISTS `mrp_audit_log` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `actor` VARCHAR(32) NOT NULL, `actor_name` VARCHAR(64), `action` VARCHAR(32) NOT NULL, `target_steamid64` VARCHAR(20), `char_id` INTEGER, `detail` TEXT, `created_at` INTEGER NOT NULL)",
+		"CREATE INDEX IF NOT EXISTS `mrp_audit_log_char` ON `mrp_audit_log` (`char_id`)",
+		"CREATE INDEX IF NOT EXISTS `mrp_audit_log_target` ON `mrp_audit_log` (`target_steamid64`)",
+		"CREATE INDEX IF NOT EXISTS `mrp_audit_log_time` ON `mrp_audit_log` (`created_at`)",
+	},
+	mysqloo = {
+		"CREATE TABLE IF NOT EXISTS `mrp_audit_log` (`id` INTEGER NOT NULL AUTO_INCREMENT PRIMARY KEY, `actor` VARCHAR(32) NOT NULL, `actor_name` VARCHAR(64) NULL, `action` VARCHAR(32) NOT NULL, `target_steamid64` VARCHAR(20) NULL, `char_id` INTEGER NULL, `detail` TEXT NULL, `created_at` INTEGER NOT NULL, KEY `mrp_audit_log_char` (`char_id`), KEY `mrp_audit_log_target` (`target_steamid64`), KEY `mrp_audit_log_time` (`created_at`))" .. MYSQL_TABLE,
+	},
+})
