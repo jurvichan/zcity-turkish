@@ -6,4 +6,6 @@ hg.Lang.Add("en", {
 	["milrp.casualty_medic_approaching"] = "Nearest medic: %s (%d m, on the way)",
 	["milrp.casualty_no_medic"] = "No medic nearby",
 	["milrp.casualty_time_left"] = "Time left: %d:%02d",
+	["milrp.casualty_dead"] = "You died",
+	["milrp.casualty_respawn"] = "Respawn in %d:%02d",
 })
