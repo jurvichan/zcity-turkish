@@ -13,6 +13,11 @@ local thirdPerson = GetConVar("hg_thirdperson")
 local firstPersonRag = GetConVar("hg_firstperson_ragdoll")
 local firstPersonDeath = GetConVar("hg_firstperson_death")
 local goPro = GetConVar("hg_gopro")
+-- The pack's base body has a coarse shadow-only mesh (material ".../shadow"). With the camera inside the head it can
+-- show up as large dark triangles when looking down, so it is not drawn on the body the viewer is looking out of.
+-- Set to 1 to draw it anyway (also the quickest way to check whether an artefact comes from that mesh).
+local firstPersonShadowMesh = CreateClientConVar("hg_mrp_uniform_fp_shadowmesh", "0", true, false,
+	"Draw the base body's shadow-only mesh on your own first-person body", 0, 1)
 
 local function persistent()
 	return zb and zb.IsPersistent and zb.IsPersistent()
@@ -23,6 +28,7 @@ local function release(ent)
 	if not body then return end
 
 	bodies[ent] = nil
+	if body.shadowHidden and body.shadowIndex and IsValid(ent) then ent:SetSubMaterial(body.shadowIndex, nil) end
 	for _, model in pairs(body.models) do
 		if IsValid(model) then model:Remove() end
 	end
@@ -214,6 +220,22 @@ hook.Add("HG_PostRenderBody", id, function(ent, ply)
 	end
 
 	local hidden = hideHead(ent, ply)
+
+	local hideShadowMesh = hidden and not firstPersonShadowMesh:GetBool()
+	if (body.shadowHidden or false) ~= hideShadowMesh then
+		if body.shadowIndex == nil then
+			body.shadowIndex = false
+			local materials = ent:GetMaterials()
+			for i = 1, #materials do
+				if string.EndsWith(string.lower(materials[i]), "/shadow") then
+					body.shadowIndex = i - 1
+					break
+				end
+			end
+		end
+		if body.shadowIndex then ent:SetSubMaterial(body.shadowIndex, hideShadowMesh and "null" or nil) end
+		body.shadowHidden = hideShadowMesh
+	end
 	local frame = FrameNumber()
 	local retry = not body.retryAt or now >= body.retryAt
 	for slot, part in pairs(uniform.parts) do
