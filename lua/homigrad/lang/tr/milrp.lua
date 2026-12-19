@@ -208,4 +208,6 @@ hg.Lang.Add("tr", {
 	["milrp.char_cmd_done"] = "Tamam.",
 	["milrp.char_cmd_find_none"] = "Karakter bulunamadı.",
 	["milrp.char_cmd_find_entry"] = "#%d %s | %s | %s / %s | rütbe: %s | birlik: %s | %s",
+	-- soldier (p2-soldier)
+	["milrp.soldier_appearance_locked"] = "Üniformanı birliğin belirler; görevdeyken görünüm menüsü kapalı.",
 })
