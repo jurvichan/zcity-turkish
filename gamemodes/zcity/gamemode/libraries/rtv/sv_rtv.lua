@@ -11,6 +11,13 @@ util.AddNetworkString("ZB_RockTheVote_vote")
 util.AddNetworkString("ZB_RockTheVote_voteCLreg")
 util.AddNetworkString("ZB_RockTheVote_end")
 zb = zb or {}
+
+-- Persistent mode (zb_persistent 1): no player or automatic map votes; admins can still force one
+-- (!forcertv) or change the map directly.
+local function IsPersistent()
+    return (zb and zb.IsPersistent and zb.IsPersistent()) and true or false
+end
+
 local cooldown = {}
 local votes = {}
 zb.votestarted = false
@@ -302,8 +309,10 @@ local function getMapWeight(map)
     return 1 - (pop / 100) 
 end
 
-function zb.StartRTV(time)
+-- bForce: started by an admin; the only way to start a vote in persistent mode.
+function zb.StartRTV(time, bForce)
     if zb.votestarted then return end
+    if IsPersistent() and not bForce then return end
     
     getmaps()
 
@@ -457,7 +466,7 @@ end
 
 COMMANDS.forcertv = {function(ply, args)
 	if not ply:IsAdmin() then ply:ChatPrint(GL("gm-core.no_access", "You don't have access")) return end
-		zb.StartRTV(20)
+		zb.StartRTV(20, true)
 	end,
 	0
 }
@@ -477,6 +486,8 @@ end
 
 -- ДЕКА КАК ТЫ ТАК СМОГ СДЕЛАТЬ, ЧТО ОНО СРЕТ БЕЗ ОСТНАОВКИ МНЕ ПРИНТОМ, ЧТО РТВ СОСТОИТСЯ, ГДЕ ТЫ НАСРАЛ 
 function zb.CheckRTVVotes(needPrint)
+    if IsPersistent() then return false end
+
     local votesNeeded = math.ceil(#player.GetAll() / 2)
     local votes = table.Count(rtvVotes)
     
@@ -498,6 +509,15 @@ local function rtv(ply, args)
 		zb.RTVMenu(ply)
 		return
 	end
+
+    if IsPersistent() then
+        if ply.ChatPrintL then
+            ply:ChatPrintL("milrp.rtv_disabled")
+        else
+            ply:ChatPrint(GL("milrp.rtv_disabled", "Map voting is disabled on this server. Ask an admin for a map change."))
+        end
+        return
+    end
 
     local steamID = ply:SteamID()
     
