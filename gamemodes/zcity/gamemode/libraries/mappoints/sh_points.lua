@@ -66,7 +66,10 @@ if CLIENT then
         angeye:RotateAroundAxis( angeye:Forward(), 90 )
         angeye:RotateAroundAxis( angeye:Right(), 90 )
     
-        for id, points in ipairs(zb.ClPoints) do
+        -- point groups are keyed by name, so pairs (ipairs never visited any group)
+        for id, points in pairs(zb.ClPoints) do
+            if not zb.Points[id] or not istable(points) then continue end
+
             for id2, point in ipairs(points) do
                 local pos = point.pos
                 local ang = point.ang
