@@ -181,7 +181,23 @@ end
 function GM:PlayerSelectSpawn(ply, transition)
 end
 
+local function IsPersistent()
+	return zb.IsPersistent and zb.IsPersistent() or false
+end
+
 local function PlayerSelectSpawn(ply, transition)
+	-- A mode may place players itself: MODE:SelectSpawnPos(ply) -> Vector[, Angle], or nil for the default below.
+	local mode = CurrentRound()
+	if mode and mode.SelectSpawnPos then
+		local pos, ang = mode:SelectSpawnPos(ply)
+		if pos then
+			ply:SetPos(pos)
+			if ang then ply:SetEyeAngles(Angle(0, ang.y, 0)) end
+
+			return
+		end
+	end
+
 	if CurrentRound().randomSpawns then
 		local randSpawn = zb:GetRandomSpawn()
 		ply:SetPos(randSpawn)
@@ -197,6 +213,12 @@ local function PlayerSelectSpawn(ply, transition)
 	else
 		ply:SetPos(spawnPos)
 	end
+end
+
+-- Place a player at the current mode's spawn (MODE:SelectSpawnPos, team spawns or random spawns)
+-- without touching their team or inventory.
+function zb.PlacePlayer(ply)
+	PlayerSelectSpawn(ply)
 end
 
 function PLAYER:SetupTeam(team_)
@@ -219,10 +241,14 @@ function GM:PlayerSpawn(ply)
     ply:SetMoveType(MOVETYPE_WALK)
 
     if ply.initialspawn then
-        ply:KillSilent()
-        ply:SetTeam(1001)
         ply.initialspawn = nil
-        return
+
+        -- persistent world: late joiners take the mode's normal spawn path instead of spectating
+        if not IsPersistent() then
+            ply:KillSilent()
+            ply:SetTeam(1001)
+            return
+        end
     end
 
     if CurrentRound() and not CurrentRound().OverrideSpawn then
@@ -231,6 +257,10 @@ function GM:PlayerSpawn(ply)
         ply:SetTeam(zb:BalancedChoice(0, 1))
     end
 
+    -- persistent world: every (re)spawn is placed by the mode, not only round starts
+    if IsPersistent() then
+        PlayerSelectSpawn(ply)
+    end
 end
 
 function GM:PlayerDisconnected()
@@ -356,6 +386,11 @@ end)
 
 function GM:PlayerDeathThink(ply)
 	if not ply:CanSpawn() then return false end
+
+	-- persistent world: respawn automatically as soon as the mode allows it (its CanSpawn holds the delay)
+	if IsPersistent() and ply:Team() ~= TEAM_SPECTATOR then
+		ply:Spawn()
+	end
 end
 
 function GM:PlayerDeath(ply)
@@ -386,7 +421,7 @@ hg.addbot = hg.addbot or false
 function GM:PlayerInitialSpawn(ply)
 	ply.initialspawn = true
 
-	if #player.GetAll() == 1 then
+	if #player.GetAll() == 1 and not IsPersistent() then
 		RunConsoleCommand("bot")
 		hg.addbot = true
 		zb:EndRound()
