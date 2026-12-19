@@ -13,8 +13,116 @@ zb.HarmDoneDetailed = zb.HarmDoneDetailed or {}
 zb.HarmAttacked = zb.HarmAttacked or {}
 zb.GuiltSQL = zb.GuiltSQL or {}
 zb.GuiltSQL.PlayerInstances = zb.GuiltSQL.PlayerInstances or {}
+-- Loaded[steamID64] is true once the player's row was read. Until then nothing is written for that
+-- player: guilt_GetValue returns 100 for an unloaded player, and writing it would reset the stored karma.
+zb.GuiltSQL.Loaded = zb.GuiltSQL.Loaded or {}
+-- HarmLastTouch[victim][attacker] = CurTime() of the last harm; used to forget old harm in persistent mode.
+zb.HarmLastTouch = zb.HarmLastTouch or {}
 
 local hg_developer = ConVarExists("hg_developer") and GetConVar("hg_developer") or CreateConVar("hg_developer",0,FCVAR_SERVER_CAN_EXECUTE,"Toggle developer mode (enables damage traces)",0,1)
+
+-- Persistent mode (zb_persistent 1) only; round-based modes ignore these.
+local cvKarmaSaveInterval = CreateConVar("zb_mrp_karma_save_interval", "60", FCVAR_ARCHIVE, "Persistent mode: seconds between saves of changed karma", 10, 3600)
+local cvKarmaAutoBan = CreateConVar("zb_mrp_karma_autoban", "0", FCVAR_ARCHIVE, "Persistent mode: 1 = keep the automatic karma/team damage bans, 0 = only notify staff and run ZB_MRP_KarmaThreshold", 0, 1)
+local cvHarmForget = CreateConVar("zb_mrp_harm_forget", "600", FCVAR_ARCHIVE, "Persistent mode: seconds after which harm between two players is forgotten (round modes reset it every round)", 30, 86400)
+
+local function IsPersistent()
+	return (zb and zb.IsPersistent and zb.IsPersistent()) and true or false
+end
+
+-- Automatic bans and kicks happen in round modes, and in persistent mode only with zb_mrp_karma_autoban 1.
+local function KarmaAutoBan()
+	return not IsPersistent() or cvKarmaAutoBan:GetBool()
+end
+
+-- Instead of a ban: log for staff and let other code (admin tools, a future MRP staff system) react.
+-- reason: "karma_low" (karma fell to 0 or below), "join_negative" (joined with negative stored karma),
+-- "team_damage" (the mode's GuiltCheck asked for a team damage ban).
+local function KarmaThreshold(ply, karma, reason)
+	if not IsValid(ply) then return end
+
+	ServerLog(string.format("[MRP] Karma threshold (%s): %s (%s) karma %s, automatic ban disabled (zb_mrp_karma_autoban 0)\n", reason, ply:Name(), ply:SteamID(), tostring(math.Round(karma or 0, 1))))
+	hook.Run("ZB_MRP_KarmaThreshold", ply, karma, reason)
+end
+
+local function LoadPlayer( ply )
+	if not IsValid(ply) or not zb.GuiltSQL.Active then return end
+
+	local name = ply:Name()
+	local steamID64 = ply:SteamID64()
+
+	if zb.GuiltSQL.Loaded[steamID64] then
+		-- Reconnected within the few seconds the session is kept: give the new entity the saved karma.
+		local instance = zb.GuiltSQL.PlayerInstances[steamID64]
+		if instance and instance.value and not ply.Karma then
+			ply.Karma = instance.value
+			ply:SetNetVar("Karma", ply.Karma)
+		end
+		return
+	end
+
+	local query = mysql:Select("zb_guilt")
+		query:Select("value")
+		query:Where("steamid", steamID64)
+		query:Callback(function(result)
+			-- Left before the row arrived: do not insert or overwrite anything for them.
+			if not IsValid(ply) or zb.GuiltSQL.Loaded[steamID64] then return end
+
+			-- Karma gained or lost before the load (ply.Karma starts at 100 when unset) is kept on top of the stored value.
+			local delta = (ply.Karma or 100) - 100
+
+			if (istable(result) and #result > 0 and result[1].value) then
+				local updateQuery = mysql:Update("zb_guilt")
+					updateQuery:Update("steam_name", name)
+					updateQuery:Where("steamid", steamID64)
+				updateQuery:Execute()
+
+				zb.GuiltSQL.PlayerInstances[steamID64] = {}
+
+				zb.GuiltSQL.PlayerInstances[steamID64].value = tonumber(result[1].value) or 100
+			else
+				local insertQuery = mysql:Insert("zb_guilt")
+					insertQuery:Insert("steamid", steamID64)
+					insertQuery:Insert("steam_name", name)
+					insertQuery:Insert("value", 100)
+				insertQuery:Execute()
+
+				zb.GuiltSQL.PlayerInstances[steamID64] = {}
+
+				zb.GuiltSQL.PlayerInstances[steamID64].value = 100
+			end
+
+			zb.GuiltSQL.Loaded[steamID64] = true
+
+			local stored = zb.GuiltSQL.PlayerInstances[steamID64].value
+
+			ply.Karma = ply:guilt_GetValue()
+			if delta ~= 0 then
+				ply.Karma = math.Clamp(ply.Karma + delta, -60, zb.MaxKarma or 120)
+			end
+			ply:SetNetVar("Karma", ply.Karma)
+
+			if stored < 0 then
+				if not KarmaAutoBan() then
+					KarmaThreshold(ply, stored, "join_negative")
+					return
+				end
+
+				ply:guilt_SetValue( 10 )
+				local karma = stored
+
+				ply.Karma = 10
+				ply:SetNetVar("Karma", ply.Karma)
+
+				timer.Simple(0, function()
+					if not IsValid(ply) then return end
+					ply:Ban(5, false)
+					ply:Kick(GL("gm-core.guilt_kick", "Your karma is too low: %s. Try again in 5 minutes.", math.Round( karma, 0 )))
+				end)
+			end
+		end)
+	query:Execute()
+end
 
 hook.Add("DatabaseConnected", "GuiltCreateData", function()
 	local query
@@ -27,63 +135,15 @@ hook.Add("DatabaseConnected", "GuiltCreateData", function()
 	query:Execute()
 
     zb.GuiltSQL.Active = true
+
+	-- Players who joined before the database connected (slow MySQL, sqlite fallback, lua refresh).
+	for _, ply in player.Iterator() do
+		LoadPlayer(ply)
+	end
 end)
 
 hook.Add( "PlayerInitialSpawn","ZB_GuiltSQL", function( ply )
-    local name = ply:Name()
-	local steamID64 = ply:SteamID64()
-
-    --if not zb.GuiltSQL.Active then
-    --    zb.GuiltSQL.PlayerInstances[steamID64] = {}
-    --    return
-    --end 
-
-	local query = mysql:Select("zb_guilt")
-		query:Select("value")
-		query:Where("steamid", steamID64)
-		query:Callback(function(result)
-			if (IsValid(ply) and istable(result) and #result > 0 and result[1].value) then
-				local updateQuery = mysql:Update("zb_guilt")
-					updateQuery:Update("steam_name", name)
-					updateQuery:Where("steamid", steamID64)
-				updateQuery:Execute()
-
-				zb.GuiltSQL.PlayerInstances[steamID64] = {}
-
-                zb.GuiltSQL.PlayerInstances[steamID64].value = tonumber(result[1].value)
-
-                ply.Karma = ply:guilt_GetValue()
-                ply:SetNetVar("Karma", ply.Karma)
-
-                if zb.GuiltSQL.PlayerInstances[steamID64].value < 0 then
-                    ply:guilt_SetValue( 10 )
-                    local karma = ply.Karma
-
-                    ply.Karma = 10
-                    ply:SetNetVar("Karma", ply.Karma)
-
-                    timer.Simple(0, function()
-                        ply:Ban(5, false)
-                        ply:Kick(GL("gm-core.guilt_kick", "Your karma is too low: %s. Try again in 5 minutes.", math.Round( karma, 0 )))
-                    end)
-                end
-			else
-				local insertQuery = mysql:Insert("zb_guilt")
-					insertQuery:Insert("steamid", steamID64)
-					insertQuery:Insert("steam_name", name)
-					insertQuery:Insert("value", 100)
-				insertQuery:Execute()
-
-				zb.GuiltSQL.PlayerInstances[steamID64] = {}
-
-				zb.GuiltSQL.PlayerInstances[steamID64].value = 100
-
-                ply.Karma = ply:guilt_GetValue()
-                ply:SetNetVar("Karma",ply.Karma)
-			end
-		end)
-	query:Execute()
-
+	LoadPlayer( ply )
 end)
 
 local plyMeta = FindMetaTable("Player")
@@ -94,19 +154,22 @@ function plyMeta:guilt_GetValue()
 
 end
 
+-- Stores and writes the karma. Returns false (and writes nothing) while the player's row is not loaded.
 function plyMeta:guilt_SetValue( zb_guilt )
 
     local steamID64 = self:SteamID64()
-	
-	zb.GuiltSQL.PlayerInstances[self:SteamID64()] = zb.GuiltSQL.PlayerInstances[self:SteamID64()] or {}
-	zb.GuiltSQL.PlayerInstances[self:SteamID64()].value = zb.GuiltSQL.PlayerInstances[self:SteamID64()].value or 100
-	
-    zb.GuiltSQL.PlayerInstances[self:SteamID64()].value = zb_guilt
+
+	if not zb.GuiltSQL.Loaded[steamID64] then return false end
+
+	zb.GuiltSQL.PlayerInstances[steamID64] = zb.GuiltSQL.PlayerInstances[steamID64] or {}
+    zb.GuiltSQL.PlayerInstances[steamID64].value = zb_guilt
 
 	local updateQuery = mysql:Update("zb_guilt")
 		updateQuery:Update("value", zb_guilt)
 		updateQuery:Where("steamid", steamID64)
 	updateQuery:Execute()
+
+	return true
 end
 
 local function IsLookingAt(ply, targetVec)
@@ -141,6 +204,9 @@ hook.Add("HomigradDamage", "GuiltReg", function(ply, dmgInfo, hitgroup, ent, har
     
     zb.HarmAttacked[Attacker] = zb.HarmAttacked[Attacker] or 0
     zb.HarmAttacked[Attacker] = zb.HarmAttacked[Attacker] + harm
+
+    zb.HarmLastTouch[Victim] = zb.HarmLastTouch[Victim] or {}
+    zb.HarmLastTouch[Victim][Attacker] = CurTime()
 
     local newharm = math.min(harm + oldharmdone, maxharm)
     local harm = newharm - oldharmdone
@@ -231,7 +297,14 @@ hook.Add("HomigradDamage", "GuiltReg", function(ply, dmgInfo, hitgroup, ent, har
 
     zb.HarmDoneKarma[Victim][Attacker] = zb.HarmDoneKarma[Victim][Attacker] + add
 
-    if shouldBanGuilt and Attacker.Guilt >= 100 then
+    if Attacker.Guilt < 100 then Attacker.MRP_TeamDamageNotified = nil end
+
+    if shouldBanGuilt and Attacker.Guilt >= 100 and not KarmaAutoBan() then
+        if not Attacker.MRP_TeamDamageNotified then
+            Attacker.MRP_TeamDamageNotified = true
+            KarmaThreshold(Attacker, Attacker.Karma, "team_damage")
+        end
+    elseif shouldBanGuilt and Attacker.Guilt >= 100 then
 		-- if ULib then
         	ULib.addBan( Attacker:SteamID(), 30, "Kicked and banned for dealing too much team damage.", Attacker:Name(), "System" )
 		-- else
@@ -245,7 +318,15 @@ hook.Add("HomigradDamage", "GuiltReg", function(ply, dmgInfo, hitgroup, ent, har
     
     zb.GuiltTable[Attacker][Victim] = math.Clamp((zb.GuiltTable[Attacker][Victim] or 0) + guiltadd, 0, 200)
 
-    if Attacker.Karma <= 0 then
+    if Attacker.Karma > 0 then Attacker.MRP_KarmaLowNotified = nil end
+
+    if Attacker.Karma <= 0 and not KarmaAutoBan() then
+        -- Once per drop below zero; the stored karma is not reset to 10 since nobody is banned.
+        if not Attacker.MRP_KarmaLowNotified then
+            Attacker.MRP_KarmaLowNotified = true
+            KarmaThreshold(Attacker, Attacker.Karma, "karma_low")
+        end
+    elseif Attacker.Karma <= 0 then
         local steamID = Attacker:SteamID()
         local name = Attacker:Name()
         local karma = Attacker.Karma
@@ -290,6 +371,16 @@ end
 
 hook.Add("PlayerDisconnected","GuiltSaveOnDisconect",function(ply)
     ply:guilt_SetValue( ply.Karma or 100 )
+
+    local steamID64 = ply:SteamID64()
+
+    -- Saved above (if loaded); forget the session a little later unless the player is already back.
+    timer.Simple(5, function()
+        if player.GetBySteamID64(steamID64) then return end
+
+        zb.GuiltSQL.Loaded[steamID64] = nil
+        zb.GuiltSQL.PlayerInstances[steamID64] = nil
+    end)
 end)
 
 hook.Add("Player Spawn","SlowlyRestoreKarma",function(ply)
@@ -387,6 +478,7 @@ hook.Add("ZB_StartRound","NO_HARM",function()
     
     zb.HarmDone = {}
     zb.HarmDoneKarma = {}
+    zb.HarmLastTouch = {}
 end)
 
 util.AddNetworkString("get_karma")
@@ -470,4 +562,116 @@ hook.Add("ZC_SomeoneGetFallBy","IdiotsMustBeKilled",function(Attacker,Victim)
 
     Attacker.Guilt = Attacker.Guilt or 0
     Attacker.Guilt = Attacker.Guilt < 4 and 5 or Attacker.Guilt 
+end)
+
+-- Persistent mode: rounds never end, so karma is not saved by ZB_EndRound. Write the karma of every
+-- loaded player whose value changed since the last write (the stored value is the dirty check, so
+-- every place that changes ply.Karma is covered).
+local nextKarmaSave = 0
+
+timer.Create("ZB_GuiltPersistentSave", 5, 0, function()
+    if not IsPersistent() or not zb.GuiltSQL.Active then return end
+    if nextKarmaSave > CurTime() then return end
+    nextKarmaSave = CurTime() + cvKarmaSaveInterval:GetFloat()
+
+    for _, ply in player.Iterator() do
+        local steamID64 = ply:SteamID64()
+        local instance = zb.GuiltSQL.PlayerInstances[steamID64]
+
+        if zb.GuiltSQL.Loaded[steamID64] and instance and isnumber(ply.Karma) and math.abs((instance.value or 100) - ply.Karma) > 0.01 then
+            ply:guilt_SetValue(ply.Karma)
+        end
+    end
+end)
+
+-- Persistent mode: also write on shutdown/map change (sqlite writes immediately; MySQL may not finish).
+hook.Add("ShutDown", "ZB_GuiltPersistentSave", function()
+    if not IsPersistent() or not zb.GuiltSQL.Active then return end
+
+    for _, ply in player.Iterator() do
+        if isnumber(ply.Karma) then ply:guilt_SetValue(ply.Karma) end
+    end
+end)
+
+-- Persistent mode: harm tables are no longer emptied by ZB_StartRound. Forget harm older than
+-- zb_mrp_harm_forget seconds and entries of entities that no longer exist, so the tables stay bounded.
+local function Expired(time, now, forget)
+    return not time or now - time > forget
+end
+
+timer.Create("ZB_GuiltPersistentHarmDecay", 30, 0, function()
+    if not IsPersistent() then return end
+
+    local now = CurTime()
+    local forget = cvHarmForget:GetFloat()
+
+    -- HarmDone / HarmDoneKarma[victim][attacker], timed by HarmLastTouch[victim][attacker].
+    for _, tbl in ipairs({zb.HarmDone, zb.HarmDoneKarma}) do
+        for victim, attackers in pairs(tbl) do
+            local touch = zb.HarmLastTouch[victim]
+
+            if not IsValid(victim) or not istable(attackers) then
+                tbl[victim] = nil
+            else
+                for attacker in pairs(attackers) do
+                    if not IsValid(attacker) or Expired(touch and touch[attacker], now, forget) then
+                        attackers[attacker] = nil
+                    end
+                end
+
+                if next(attackers) == nil then tbl[victim] = nil end
+            end
+        end
+    end
+
+    -- Last attack time of each attacker, for the per-attacker tables below.
+    local lastAttack = {}
+
+    for victim, attackers in pairs(zb.HarmLastTouch) do
+        if not IsValid(victim) then
+            zb.HarmLastTouch[victim] = nil
+        else
+            for attacker, time in pairs(attackers) do
+                if not IsValid(attacker) or Expired(time, now, forget) then
+                    attackers[attacker] = nil
+                else
+                    lastAttack[attacker] = math.max(lastAttack[attacker] or 0, time)
+                end
+            end
+
+            if next(attackers) == nil then zb.HarmLastTouch[victim] = nil end
+        end
+    end
+
+    -- HarmAttacked[attacker] (total harm dealt) and GuiltTable[attacker][victim].
+    for attacker in pairs(zb.HarmAttacked) do
+        if not lastAttack[attacker] then zb.HarmAttacked[attacker] = nil end
+    end
+
+    for attacker, victims in pairs(zb.GuiltTable) do
+        if not IsValid(attacker) or not istable(victims) then
+            zb.GuiltTable[attacker] = nil
+        else
+            for victim in pairs(victims) do
+                if not IsValid(victim) or not lastAttack[attacker] then victims[victim] = nil end
+            end
+
+            if next(victims) == nil and not lastAttack[attacker] then zb.GuiltTable[attacker] = nil end
+        end
+    end
+
+    -- HarmDoneDetailed[victim id][attacker id] = { lastattacked = CurTime(), ... }
+    for id, attackers in pairs(zb.HarmDoneDetailed) do
+        if not istable(attackers) then
+            zb.HarmDoneDetailed[id] = nil
+        else
+            for id2, info in pairs(attackers) do
+                if not istable(info) or Expired(info.lastattacked, now, forget) then
+                    attackers[id2] = nil
+                end
+            end
+
+            if next(attackers) == nil then zb.HarmDoneDetailed[id] = nil end
+        end
+    end
 end)
