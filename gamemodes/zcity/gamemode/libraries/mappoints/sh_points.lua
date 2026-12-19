@@ -13,6 +13,23 @@ zb.Points.RandomSpawns = zb.Points.RandomSpawns or {}
 zb.Points.RandomSpawns.Color = Color(122,122,0)
 zb.Points.RandomSpawns.Name = "RandomSpawns"
 
+-- Military RP (persistent world) point groups; docs/milrp/persistent-mode.md
+zb.Points.MRP_BASE_SPAWN = zb.Points.MRP_BASE_SPAWN or {}
+zb.Points.MRP_BASE_SPAWN.Color = Color(0,200,80)
+zb.Points.MRP_BASE_SPAWN.Name = "MRP_BASE_SPAWN"
+
+zb.Points.MRP_HOSPITAL = zb.Points.MRP_HOSPITAL or {}
+zb.Points.MRP_HOSPITAL.Color = Color(255,60,60)
+zb.Points.MRP_HOSPITAL.Name = "MRP_HOSPITAL"
+
+zb.Points.MRP_ARMORY = zb.Points.MRP_ARMORY or {}
+zb.Points.MRP_ARMORY.Color = Color(80,140,255)
+zb.Points.MRP_ARMORY.Name = "MRP_ARMORY"
+
+zb.Points.MRP_FOB = zb.Points.MRP_FOB or {}
+zb.Points.MRP_FOB.Color = Color(255,160,0)
+zb.Points.MRP_FOB.Name = "MRP_FOB"
+
 if SERVER then
     util.AddNetworkString("zb_getallpoints")
     util.AddNetworkString("zb_getspecificpoints")
@@ -49,7 +66,10 @@ if CLIENT then
         angeye:RotateAroundAxis( angeye:Forward(), 90 )
         angeye:RotateAroundAxis( angeye:Right(), 90 )
     
-        for id, points in ipairs(zb.ClPoints) do
+        -- point groups are keyed by name, so pairs (ipairs never visited any group)
+        for id, points in pairs(zb.ClPoints) do
+            if not zb.Points[id] or not istable(points) then continue end
+
             for id2, point in ipairs(points) do
                 local pos = point.pos
                 local ang = point.ang
