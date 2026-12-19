@@ -208,6 +208,8 @@ hg.Lang.Add("en", {
 	["milrp.char_cmd_done"] = "Done.",
 	["milrp.char_cmd_find_none"] = "No character found.",
 	["milrp.char_cmd_find_entry"] = "#%d %s | %s | %s / %s | rank: %s | unit: %s | %s",
+	-- soldier (p2-soldier)
+	["milrp.soldier_appearance_locked"] = "Your uniform is set by your unit; the appearance menu is disabled while you serve.",
 })
 
 -- Character screen (v-character).

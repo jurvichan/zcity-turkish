@@ -128,6 +128,7 @@ end)
 
 function ApplyAppearance(Client,tAppearance,bRandom,bResponeIsValid,bUseCahsed)
     if not IsValid(Client) then return end
+    if hook.Run("HG_CanChangeAppearance", Client) == false then return end
     if !bResponeIsValid then tWaitResponse[Client] = nil end
     if bRandom or (Client.IsBot and Client:IsBot()) or (Client.IsRagdoll and Client:IsRagdoll()) then
         tAppearance = APmodule.GetRandomAppearance()

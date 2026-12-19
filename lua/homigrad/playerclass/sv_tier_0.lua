@@ -57,6 +57,10 @@ end)
 
 hook.Add("PostPostPlayerDeath", "PlayerClass", function(ply, ragdoll)
 	ply:PlayerClassEvent("PlayerDeath")
+	-- persistent world (Military RP): a class marked KeepOnDeath stays, the player respawns as the same character.
+	-- With zb_persistent 0 every class is reset as before.
+	local class = ply:GetPlayerClass()
+	if class and class.KeepOnDeath and zb and zb.IsPersistent and zb.IsPersistent() then return end
 	ply:SetPlayerClass()
 end)
 

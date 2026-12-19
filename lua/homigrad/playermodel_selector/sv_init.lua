@@ -13,6 +13,7 @@ end
 
 net.Receive("ZC_PMS_Apply", function(len, ply)
 	if not CanUse(ply) or len < 32 or len > 4096 * 8 then return end
+	if hook.Run("HG_CanChangeAppearance", ply) == false then return end
 	if (ply.zc_pms_next or 0) > CurTime() then return end
 	ply.zc_pms_next = CurTime() + 0.15
 	if not ply:Alive() then ply:ChatPrintL("player-ui.model_alive") return end
@@ -57,6 +58,7 @@ end)
 
 net.Receive("ZC_PMS_Reset", function(len, ply)
 	if not CanUse(ply) or len ~= 0 or not ply:Alive() then return end
+	if hook.Run("HG_CanChangeAppearance", ply) == false then return end
 	if (ply.nextModelReset or 0) > CurTime() then return end
 	ply.nextModelReset = CurTime() + 0.15
 
