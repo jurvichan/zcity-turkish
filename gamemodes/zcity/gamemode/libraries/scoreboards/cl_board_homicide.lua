@@ -1,377 +1,420 @@
--- Homicide scoreboards, one per round type. Every player tile looks the same on purpose.
+-- Scoreboards of the Homicide types.
 local ui = zb.BoardUI
-local S, Rect, Text = ui.S, ui.Rect, ui.Text
-local center, right = TEXT_ALIGN_CENTER, TEXT_ALIGN_RIGHT
+local Tint, S, Art, Stamp, Write, Random = ui.Tint, ui.S, ui.Art, ui.Stamp, ui.Write, ui.Random
+local left, center, top = TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP
 
-local function Ping(ply) return tostring(ply:Ping() or 0) end
+--\\ Standard: photos dry on ropes in a darkroom
+function zb.Boards.hmcd_standard(b)
+	local ink, cream = Tint(38, 26, 24), Tint(240, 228, 210)
+	local red, blood, rope = Tint(255, 40, 30), Tint(150, 8, 12), Tint(150, 120, 92)
+	local audience = ui.Audience(b, {face = "hand", size = 19, title = Tint(255, 120, 105), color = cream, ring = Tint(150, 40, 36)})
 
---\\ Standard: suspects pinned on the detective's board
-do
-	local paper, paperEdge, ink = Color(222, 214, 196), Color(180, 170, 148), Color(38, 30, 26)
-	local cork, corkEdge = Color(58, 40, 27, 235), Color(98, 68, 44)
-	local folder, note, noteLine = Color(196, 170, 122), Color(212, 196, 138), Color(120, 100, 60, 70)
-	local pin, thread, shade = Color(205, 25, 30), Color(190, 20, 25, 170), Color(0, 0, 0, 110)
+	local function Tall(w) return math.floor(w * 208 / 176) end
+	local function Bend(t, row) return S(row % 2 == 0 and 46 or 58) * (1 - (2 * t - 1) ^ 2) end
 
-	zb.Boards.hmcd_standard = {wide = 0.8, tall = 0.86, build = function(b)
-		local mono, heading = ui.Font("mono", 19), ui.Font("mono", 26)
-		local sideW = S(330)
-		local boardW = b.w - sideW - b.gap
-		local headTall = ui.Tall(heading) + b.gap * 2
-		local titleFont = ui.Font("mono", 46)
-		local tabW, tabH = S(560), b.y - b.gap * 0.5
-		local tab = ui.Poly(b.gap, b.gap, b.gap + tabW - S(50), b.gap, b.gap + tabW, tabH, b.gap, tabH)
-		local pins = {}
+	local places, tileW, scrolls = ui.Cluster(b, b.x, b.y + S(14), b.wide, b.tall - S(14), b.players, {max = 210, min = 104, gap = 20, line = 26, tall = Tall, bend = Bend}, function(parent, ply, x, y, w, h, index)
+		local scale = w / 176
+		local name = math.Clamp(w / S(1) * 0.115, 17, 24)
+		local pegW, pegH = 26 * scale, 62 * scale
 
-		local cards = ui.Grid(b, b.x + b.gap, b.y + headTall, boardW - b.gap * 2, b.h - headTall - b.gap, b.players, {ratio = 1.32, min = 104, max = 206, gap = S(20)}, function(scroll, ply, x, y, w, h, i)
-			local drop = i % 2 == 0 and S(10) or 0
-			local pad = math.floor(w * 0.08)
-			local photo = math.min(w - pad * 2, h - drop - pad * 1.4 - ui.Tall(mono) * 2)
-			local photoX = math.floor((w - photo) / 2)
-			local pinSize = math.max(3, S(6))
-			local pinTop, pinDot = ui.Disc(w / 2, pinSize + 1, pinSize, 16), ui.Disc(w / 2 - 1, pinSize - 1, pinSize * 0.35, 8)
-			local textY = pad + photo + (h - drop - pad - photo) * 0.3
-			local pingY = pad + photo + (h - drop - pad - photo) * 0.74
+		ui.Token(b, parent, ply, x, y, w, h, {
+			face = {"square", 18 * scale, 18 * scale, 140 * scale, 140 * scale},
+			badge = {146 * scale, 145 * scale},
+			tilt = (Random(index) - 0.5) * 9,
+			sway = 1.6,
+			pivot = 0,
+			back = function(_, hover, wide, high)
+				Stamp("softbox", wide / 2 + S(5), high / 2 + S(8), wide * 1.5, high * 1.5, color_black, 200)
+				Stamp("photo", wide / 2, high / 2, wide, high, color_white)
+				if hover > 0 then Stamp("glow", wide / 2, high / 2, wide * 1.8, high * 1.8, red, 90 * hover) end
+			end,
+			front = function(target, _, wide, high)
+				Art("shine", 10 * scale, 14 * scale, 120 * scale, 120 * scale, color_white, 34)
+				Write(target:Name(), "hand", name, wide / 2, 178 * scale, ink, center, center, 146 * scale, false)
 
-			local card = ui.Tile(b, scroll, ply, x, y + drop, w, h - drop, function(wide, tall, target, self)
-				Rect(0, 0, wide, tall, self:IsHovered() and color_white or paper)
-				ui.Outline(0, 0, wide, tall, paperEdge)
-				Rect(photoX - 2, pad - 2, photo + 4, photo + 4, ink)
-				Text(target:Name(), mono, wide / 2, textY, ink, center, center, wide - 8)
-				ui.PingBars(pad, pingY - S(7), S(14), target, ink)
-				Text(Ping(target), mono, wide - pad, pingY, ink, right, center)
-			end)
-			ui.Avatar(card, ply, photoX, pad, photo)
-			ui.Sound(card, w / 2 - S(8), pingY - S(8), math.max(12, S(16)))
-			card.PaintOver = function()
-				ui.Fill(pinTop, pin)
-				ui.Fill(pinDot, color_white)
-			end
+				local ping = tostring(target:Ping() or 0)
+				Stamp("disc", 30 * scale, 145 * scale, S(9), S(9), ui.PingColor(target))
+				Write(ping, "bold", 15, 30 * scale + S(9), 145 * scale, color_white, left, center)
+				Stamp("peg", wide / 2, pegH * 0.12, pegW, pegH, color_white)
+			end,
+		})
+	end)
 
-			pins[i] = {x = x + w / 2, y = y + drop + pinSize, row = y}
-		end)
+	-- One rope for every row, hanging like the photos on it
+	local ropes = {}
+	if not scrolls then
+		for i, place in ipairs(places) do
+			if i == 1 or places[i - 1].row ~= place.row then
+				local t = (place.x + tileW / 2 - b.x) / b.wide
+				local height = place.y - Bend(t, place.row)
+				local points = {}
 
-		local threads = {}
-		for i = 2, #pins do
-			local from, to = pins[i - 1], pins[i]
-			if from.row == to.row then threads[#threads + 1] = ui.Bar(from.x, from.y, to.x, to.y, 2) end
-		end
-
-		cards:GetCanvas().PaintOver = function()
-			for _, line in ipairs(threads) do ui.Fill(line, thread) end
-		end
-
-		local sideX = b.x + boardW + b.gap
-		local _, rowTall = ui.List(b, sideX + S(30), b.y + headTall + b.gap, sideW - S(40), b.h - headTall - b.gap * 2, b.watchers, {text = ink, face = "mono", gap = 0})
-
-		b.Paint = function(w)
-			ui.Fill(tab, folder)
-			Rect(b.gap, tabH, w - b.gap * 2, S(3), folder)
-			Text(ui.Label(b, "title"), titleFont, b.gap + S(22), (b.gap + tabH) / 2, ink, nil, center, tabW - S(80))
-
-			local small = ui.Font("mono", 21)
-			local infoX, infoW = b.gap + tabW + S(16), w - tabW - b.sideW - S(40)
-			Text(GetHostName(), small, infoX, b.gap, ColorAlpha(color_white, 150), nil, nil, infoW)
-			Text(zb.GetModeTitle(), ui.Font("mono", 28), infoX, b.gap + ui.Tall(small), hg.MenuTheme.title, nil, nil, infoW)
-			Text(zb.GetModeSlogan(), small, infoX, b.gap + ui.Tall(small) + ui.Tall(ui.Font("mono", 28)), hg.MenuTheme.accent, nil, nil, infoW)
-			ui.Info(b, right, nil, "mono")
-
-			Rect(b.x, b.y, boardW, b.h, cork)
-			ui.Outline(b.x, b.y, boardW, b.h, corkEdge, math.max(2, S(6)))
-			Text(ui.Label(b, "players") .. " (" .. #b.players .. ")", heading, b.x + b.gap * 2, b.y + b.gap, paper)
-
-			Rect(sideX + S(5), b.y + S(5), sideW - S(5), b.h - S(5), shade)
-			Rect(sideX, b.y, sideW - S(5), b.h - S(5), note)
-			for y = b.y + headTall + b.gap + rowTall, b.y + b.h - S(20), rowTall do Rect(sideX, y, sideW - S(5), 1, noteLine) end
-			Rect(sideX + S(24), b.y, 2, b.h - S(5), thread)
-			Text(ui.Label(b, "watchers"), heading, sideX + S(38), b.y + b.gap, ink, nil, nil, sideW - S(50))
-			if #b.watchers == 0 then Text(hg.L("mode-themes.nobody"), mono, sideX + S(38), b.y + headTall + b.gap * 2, ink) end
-		end
-	end}
-end
---//
-
---\\ State of emergency: the registry on the emergency broadcast
-do
-	local black, rowColor, rowAlt = Color(14, 13, 8, 240), Color(44, 40, 18, 230), Color(34, 31, 15, 230)
-	local band = Color(12, 11, 6)
-
-	zb.Boards.hmcd_soe = {wide = 0.8, tall = 0.84, build = function(b)
-		local yellow = hg.MenuTheme.accent
-		local chips = ui.ChipsTall()
-		local listY = b.y + S(24)
-		local name, number = ui.Font("main", 25), ui.Font("mono", 23)
-		local stripes = {}
-
-		for x = 0, b.frame:GetWide() + S(60), S(56) do
-			stripes[#stripes + 1] = ui.Poly(x - S(28), b.y, x, b.y, x - S(14), b.y + S(14), x - S(42), b.y + S(14))
-		end
-
-		ui.Rows(b, b.x + b.gap, listY, b.w - b.gap * 2, b.h - chips - S(24) - b.gap, b.players, {tall = 50, min = 430, columns = 2}, function(scroll, ply, x, y, w, h, i)
-			local icon = math.max(12, S(18))
-			local boxW = S(74)
-			local row = ui.Tile(b, scroll, ply, x, y, w, h, function(wide, tall, target, self)
-				Rect(0, 0, wide, tall, self:IsHovered() and hg.MenuTheme.hover or i % 2 == 0 and rowAlt or rowColor)
-				Rect(0, 0, boxW, tall, yellow)
-				Text(string.format("%03d", i), number, boxW / 2, tall / 2, band, center, center)
-				Text(target:Name(), name, boxW + tall + S(12), tall / 2, color_white, nil, center, wide - boxW - tall - icon - S(120))
-				Text(Ping(target), number, wide - S(12), tall / 2, yellow, right, center)
-				Rect(boxW, tall - 1, wide - boxW, 1, hg.MenuTheme.line)
-			end)
-			ui.Avatar(row, ply, boxW + S(3), 3, h - 6)
-			ui.Sound(row, w - S(76) - icon, (h - icon) / 2, icon)
-		end)
-
-		local DrawChips = ui.Chips(b, 0, b.y + b.h - chips, b.frame:GetWide(), chips, b.watchers, {bar = yellow, title = band, text = color_white, chip = band})
-
-		b.Paint = function(w)
-			Rect(0, ScreenScale(3), w, b.y + S(14) - ScreenScale(3), black)
-			for _, stripe in ipairs(stripes) do ui.Fill(stripe, yellow) end
-			ui.Header(b, center, "bold", yellow)
-			ui.Info(b, TEXT_ALIGN_LEFT, yellow, "mono")
-			DrawChips()
-		end
-	end}
-end
---//
-
---\\ Wild West: wanted posters
-do
-	local paper, paperHover, edge, ink = Color(205, 172, 118), Color(225, 194, 142), Color(120, 84, 46), Color(52, 30, 16)
-	local wood, woodDark, nail = Color(74, 48, 27), Color(48, 30, 17), Color(30, 24, 20)
-
-	zb.Boards.hmcd_wildwest = {wide = 0.8, tall = 0.87, build = function(b)
-		local chips = ui.ChipsTall()
-		local name, small = ui.Font("serif", 21), ui.Font("serif", 16)
-		local middle = b.frame:GetWide() / 2
-		local diamonds = {}
-
-		for _, side in ipairs({-1, 1}) do
-			local x, y = middle + side * S(330), b.y - S(8)
-			diamonds[#diamonds + 1] = ui.Poly(x, y - S(6), x + S(6), y, x, y + S(6), x - S(6), y)
-		end
-
-		ui.Grid(b, b.x + b.gap, b.y + b.gap * 2, b.w - b.gap * 2, b.h - chips - b.gap * 4, b.players, {ratio = 1.34, min = 122, max = 230, gap = S(18)}, function(scroll, ply, x, y, w, h)
-			local wanted = ui.Font("serif", w < S(175) and 19 or 27)
-			local pad = math.floor(w * 0.07)
-			local top = ui.Tall(wanted) + pad
-			local bottom = ui.Tall(name) + ui.Tall(small) + pad + S(4)
-			local photo = math.min(w - pad * 4, h - top - bottom - S(8))
-			local photoX = math.floor((w - photo) / 2)
-
-			local poster = ui.Tile(b, scroll, ply, x, y, w, h, function(wide, tall, target, self)
-				Rect(0, 0, wide, tall, self:IsHovered() and paperHover or paper)
-				ui.Outline(0, 0, wide, tall, edge, 2)
-				ui.Outline(pad / 2, pad / 2, wide - pad, tall - pad, edge)
-				Text(hg.L("mode-themes.wanted"), wanted, wide / 2, pad * 0.7, ink, center, nil, wide - pad * 2)
-				Rect(photoX - 3, top - 3, photo + 6, photo + 6, ink)
-				Text(target:Name(), name, wide / 2, tall - bottom, ink, center, nil, wide - pad * 2)
-				Text(hg.L("mode-themes.ping", target:Ping() or 0), small, pad * 1.3, tall - pad - ui.Tall(small), ink)
-
-				for _, nailX in ipairs({4, wide - 8}) do Rect(nailX, 4, 4, 4, nail) end
-			end)
-			ui.Avatar(poster, ply, photoX, top, photo)
-			local icon = math.max(12, S(16))
-			ui.Sound(poster, w - pad * 1.3 - icon, h - pad - icon, icon)
-		end)
-
-		local signY = b.y + b.h - chips
-		local DrawChips = ui.Chips(b, b.x, signY, b.w, chips, b.watchers, {bar = wood, title = paper, text = color_white, chip = woodDark, face = "serif"})
-
-		b.Paint = function(w)
-			ui.Header(b, center, "serif", hg.MenuTheme.accent, paperHover)
-			ui.Info(b, TEXT_ALIGN_LEFT, paperHover, "serif")
-			Rect(middle - S(310), b.y - S(9), S(620), 2, hg.MenuTheme.line)
-			for _, diamond in ipairs(diamonds) do ui.Fill(diamond, hg.MenuTheme.accent) end
-			DrawChips()
-			ui.Outline(b.x, signY, b.w, chips, woodDark, math.max(2, S(4)))
-		end
-	end}
-end
---//
-
---\\ Gun free zone: visitor badges at the security desk
-do
-	local card, cardHover, blue, ink = Color(214, 226, 234), color_white, Color(28, 98, 150), Color(20, 34, 48)
-	local slot, monitor, live = Color(12, 24, 34), Color(6, 12, 18, 235), Color(235, 50, 50)
-
-	zb.Boards.hmcd_gunfreezone = {wide = 0.8, tall = 0.84, build = function(b)
-		local name, small, heading = ui.Font("bold", 21), ui.Font("main", 16), ui.Font("bold", 24)
-		local sideW = S(330)
-		local gridW = b.w - sideW - b.gap
-		local headTall = ui.Tall(heading) + b.gap
-		local signR = (b.y - b.gap * 2) / 2
-		local signX, signY = b.gap * 2 + signR, b.gap + signR
-		local ring, hole = ui.Disc(signX, signY, signR), ui.Disc(signX, signY, signR * 0.8)
-		local d = signR * 0.6
-		local slash = ui.Poly(signX - d - signR * 0.07, signY - d + signR * 0.07, signX - d + signR * 0.07, signY - d - signR * 0.07, signX + d + signR * 0.07, signY + d - signR * 0.07, signX + d - signR * 0.07, signY + d + signR * 0.07)
-
-		ui.Grid(b, b.x, b.y + headTall, gridW, b.h - headTall, b.players, {ratio = 0.46, min = 224, max = 350, gap = S(14), left = true, top = true}, function(scroll, ply, x, y, w, h, i)
-			local band = math.floor(h * 0.27)
-			local photo = h - band - S(16)
-			local textX = photo + S(18)
-			local icon = math.max(12, S(16))
-
-			local badge = ui.Tile(b, scroll, ply, x, y, w, h, function(wide, tall, target, self)
-				Rect(0, 0, wide, tall, self:IsHovered() and cardHover or card)
-				Rect(0, 0, wide, band, blue)
-				Rect(wide / 2 - S(20), band * 0.32, S(40), band * 0.36, slot)
-				Text(hg.L("mode-themes.visitor"), small, S(8), band / 2, color_white, nil, center, wide / 2 - S(32))
-				Text(string.format("#%03d", i), small, wide - S(8), band / 2, color_white, right, center)
-				Text(target:Name(), name, textX, band + S(8), ink, nil, nil, wide - textX - S(8))
-				Text(hg.L("mode-themes.ping", target:Ping() or 0), small, textX, band + S(10) + ui.Tall(name), ink)
-
-				-- Barcode
-				local barX, barY = textX, tall - S(8) - tall * 0.16
-				for bar = 1, 22 do
-					local size = (bar * 7 + i * 3) % 3 + 1
-					if barX + size > wide - icon - S(20) then break end
-					Rect(barX, barY, size, tall * 0.16, ink)
-					barX = barX + size + 2
+				for step = 0, 24 do
+					local along = step / 24
+					local rowT = (along * b.w - b.x) / b.wide
+					points[#points + 1] = {x = along * b.w, y = height + Bend(rowT, place.row)}
 				end
-			end)
-			ui.Avatar(badge, ply, S(8), band + S(8), photo)
-			ui.Sound(badge, w - icon - S(8), h - icon - S(8), icon)
-		end)
-
-		local sideX = b.x + gridW + b.gap
-		ui.List(b, sideX + b.gap, b.y + headTall + b.gap, sideW - b.gap * 2, b.h - headTall - b.gap * 2, b.watchers, {text = card, row = hg.MenuTheme.mark, face = "mono"})
-		local dot = ui.Disc(sideX + sideW - S(24), b.y + b.gap + ui.Tall(heading) / 2, S(7), 16)
-
-		b.Paint = function(w)
-			ui.Fill(ring, live)
-			ui.Fill(hole, card)
-			Rect(signX - signR * 0.45, signY - signR * 0.25, signR * 0.9, signR * 0.24, ink)
-			Rect(signX - signR * 0.4, signY - signR * 0.05, signR * 0.26, signR * 0.45, ink)
-			ui.Fill(slash, live)
-
-			ui.HeaderAt(b, signX + signR + b.gap * 2, b.gap, w - signX - signR - b.sideW - b.gap * 3)
-			ui.Info(b, right)
-
-			Text(ui.Label(b, "players") .. " (" .. #b.players .. ")", heading, b.x, b.y, color_white)
-			Rect(sideX, b.y, sideW, b.h, monitor)
-			ui.Outline(sideX, b.y, sideW, b.h, hg.MenuTheme.line, 2)
-			Text(ui.Label(b, "watchers"), heading, sideX + b.gap, b.y + b.gap, hg.MenuTheme.accent, nil, nil, sideW - S(60))
-			if CurTime() % 1.2 < 0.7 then ui.Fill(dot, live) end
-			if #b.watchers == 0 then Text(hg.L("mode-themes.nobody"), small, sideX + b.gap, b.y + headTall + b.gap, card) end
+				ropes[#ropes + 1] = points
+			end
 		end
-	end}
+	end
+
+	b.Paint = function(w, h)
+		local flicker = 1 + 0.06 * math.sin(ui.Now() * 9) * math.sin(ui.Now() * 2.3)
+
+		ui.Backdrop(b, Tint(16, 4, 5), 215)
+		Stamp("glow", w / 2, -h * 0.1, w * 1.3, h * 1.9, red, 105 * flicker)
+		Stamp("splat1", w * 0.9, h * 0.76, S(620), S(620), blood, 105, 40)
+		Stamp("splat2", w * 0.06, h * 0.62, S(360), S(360), blood, 95, 200)
+
+		Stamp("brushwide", w / 2 + S(30), S(92), S(980), S(210), blood, 245, 2)
+		ui.Title(b, w / 2, S(78), {face = "serif", size = 92, color = cream, angle = -2, sub = cream, subFace = "hand", subGap = -4})
+		ui.Info(b, Tint(255, 110, 95), "serif")
+
+		for _, points in ipairs(ropes) do ui.Trail(points, S(4), rope) end
+		audience()
+	end
 end
 --//
 
---\\ Suicide lunatic: everybody stands around the bomb
-do
-	local bomb, bombLight, spark, digits = Color(16, 14, 14), Color(70, 62, 60), Color(255, 220, 90), Color(255, 60, 40)
+--\\ State of emergency: searchlights over a dark city, every player is a radio signal
+function zb.Boards.hmcd_soe(b)
+	local yellow, black, red, blue = Tint(255, 205, 0), Tint(14, 13, 12), Tint(255, 45, 40), Tint(60, 110, 255)
+	local audience = ui.Audience(b, {title = yellow, ring = yellow})
+	local style = {
+		ring = yellow, face = "bold", size = 21, part = 0.74, gap = 14,
+		back = function(_, hover, x, y, size)
+			local now = ui.Now() * 0.55
 
-	zb.Boards.hmcd_suicidelunatic = {wide = 0.7, tall = 0.9, build = function(b)
-		local chips = ui.ChipsTall()
-		local x, y, w, h = b.x, b.y, b.w, b.h - chips - b.gap
-		local middleX, middleY = x + w / 2, y + h / 2
-		local radius = S(62)
-		local rings = {}
+			for i = 0, 1 do
+				local wave = ui.Low() and 0.5 * i or (now + i / 2 + x * 0.01) % 1
+				local wide = size * (1.1 + 0.55 * wave)
+				Stamp("ringthin", x, y, wide, wide, yellow, (1 - wave) * (110 + 120 * hover))
+			end
+			Stamp("glow", x, y, size * 2.1, size * 2.1, yellow, 26 + 90 * hover)
+		end,
+	}
 
-		for i = 4, 1, -1 do rings[#rings + 1] = {disc = ui.Disc(middleX, middleY, h * 0.125 * i, 60), alpha = 10 + (4 - i) * 9} end
+	ui.Cluster(b, b.x, b.y + S(30), b.wide, b.tall - S(40), b.players, {
+		max = 230, min = 88, gap = 22, line = 18,
+		tall = function(w) return ui.PersonTall(style, w) end,
+		bend = function(t) return S(70) * (2 * t - 1) ^ 2 end,
+	}, function(parent, ply, x, y, w, h) ui.Person(b, parent, ply, x, y, w, h, style) end)
 
-		local round = ui.Around(b, x, y, w, h, b.players, {ratio = 1.24, min = 84, max = 118, hole = 90})
+	-- Warning tape across two corners
+	local tapes = {}
+	local wide, stripe = S(1000), S(44)
+	for i = 0, math.ceil(wide / stripe / 2) do
+		local x = i * stripe * 2
+		tapes[#tapes + 1] = {x, x + stripe, x + stripe * 0.55, x - stripe * 0.45}
+	end
 
-		local ball, shine = ui.Disc(middleX, middleY, radius), ui.Disc(middleX - radius * 0.38, middleY - radius * 0.38, radius * 0.16, 16)
-		local clock = ui.Font("mono", 32)
-		local DrawChips = ui.Chips(b, b.x, b.y + b.h - chips, b.w, chips, b.watchers, {bar = Color(20, 12, 6, 235)})
+	local function Tape(x, y, angle)
+		local tall = S(46)
 
-		b.Paint = function()
-			local accent = hg.MenuTheme.accent
-
-			ui.Header(b, center, "impact")
-			ui.Info(b, TEXT_ALIGN_LEFT)
-			for _, ring in ipairs(rings) do ui.Fill(ring.disc, ColorAlpha(accent, ring.alpha)) end
-
-			local wave = CurTime() * 0.5 % 1
-			surface.DrawCircle(middleX, middleY, h * 0.5 * wave, accent.r, accent.g, accent.b, 150 * (1 - wave))
-			DrawChips()
-			if not round then return end -- the grid covers the middle
-
-			Rect(middleX - S(9), middleY - radius - S(10), S(18), S(16), bombLight)
-			Rect(middleX - S(2), middleY - radius - S(26), S(4), S(18), accent)
-			local size = S(8) + math.sin(CurTime() * 25) * S(3)
-			Rect(middleX - size / 2, middleY - radius - S(26) - size / 2, size, size, spark)
-			ui.Fill(ball, bomb)
-			ui.Fill(shine, bombLight)
-			Text(ui.Elapsed(), clock, middleX, middleY, digits, center, center)
+		ui.Push(b.frame, x, y, angle, 1)
+		Stamp("softbox", x, y + S(8), wide * 1.5, tall * 2.6, color_black, 170)
+		ui.Rect(x - wide / 2, y - tall / 2, wide, tall, yellow, 235)
+		draw.NoTexture()
+		surface.SetDrawColor(black)
+		for _, tape in ipairs(tapes) do
+			surface.DrawPoly({
+				{x = x - wide / 2 + tape[1], y = y - tall / 2}, {x = x - wide / 2 + tape[2], y = y - tall / 2},
+				{x = x - wide / 2 + tape[3], y = y + tall / 2}, {x = x - wide / 2 + tape[4], y = y + tall / 2},
+			})
 		end
-	end}
+		ui.Pop()
+	end
+
+	b.Paint = function(w, h)
+		local now = ui.Now()
+		local pulse = math.sin(now * 3)
+
+		ui.Backdrop(b, Tint(8, 10, 18), 205)
+		Stamp("glow", 0, h * 0.55, w * 0.9, h * 1.5, red, 60 + 45 * pulse)
+		Stamp("glow", w, h * 0.55, w * 0.9, h * 1.5, blue, 70 - 45 * pulse)
+
+		-- The beams start behind the houses.
+		for i = -1, 1 do
+			local angle = math.rad(i * 26 + math.sin(now * 0.35 + i * 2) * 14)
+			local long = h * 1.05
+			local x, y = w * (0.5 + i * 0.3), h * 0.96
+			Stamp("beam", x + math.sin(angle) * long / 2, y - math.cos(angle) * long / 2, S(420), long, Tint(225, 235, 255), 80, 180 - math.deg(angle))
+		end
+		for i = 0, 5 do Stamp("smoke", w * (i / 5) + math.sin(now * 0.2 + i) * S(60), h * 0.86, S(700), S(360), Tint(70, 76, 96), 70) end
+		ui.Horizon(b, "city", 170, Tint(5, 6, 10), ui.Ground(b) * 0.8)
+
+		Tape(S(150), S(250), -38)
+		Tape(w - S(130), h - S(300), -38)
+
+		ui.Title(b, w / 2, S(80), {face = "impact", size = 104, color = yellow, glow = Tint(130, 60, 0)})
+		ui.Info(b, yellow, "impact")
+		audience()
+	end
 end
 --//
 
---\\ Super Mario: player select in an old console game
-do
-	local sky, cloud, block, blockDark = Color(70, 118, 214, 235), Color(236, 244, 255), Color(222, 144, 34), Color(116, 62, 10)
-	local brick, brickDark, ink = Color(178, 84, 34), Color(84, 34, 12), Color(24, 20, 40)
+--\\ Wild west: wanted posters in the evening sun
+function zb.Boards.hmcd_wildwest(b)
+	local ink, sepia, sun, ground = Tint(62, 34, 16), Tint(232, 200, 146), Tint(255, 176, 70), Tint(26, 13, 10)
+	local audience = ui.Audience(b, {face = "serif", size = 18, title = sun, ring = Tint(190, 130, 70), color = Tint(250, 226, 188)})
 
-	zb.Boards.hmcd_supermario = {wide = 0.76, tall = 0.86, build = function(b)
-		local pixel, small = ui.Font("mono", 22), ui.Font("mono", 17)
-		local unit = S(20)
-		local ground = unit * 2
-		local chips = ui.ChipsTall()
-		local chipsY = b.y + b.gap + ui.Tall(small)
-		local gridY = chipsY + chips + b.gap * 2
-		local w = b.frame:GetWide()
+	local function Tall(w) return math.floor(w * 1.3) end
 
-		ui.Grid(b, b.x + b.gap, gridY, b.w - b.gap * 2, b.y + b.h - ground - b.gap - gridY, b.players, {ratio = 1.26, min = 92, max = 176, gap = S(20)}, function(scroll, ply, x, y, wide, tall, i)
-			local dot = math.max(2, math.floor(wide / 18))
-			local photo = wide - dot * 6
-			local icon = math.max(12, S(16))
+	ui.Cluster(b, b.x, b.y + S(10), b.wide, b.tall - S(20), b.players, {max = 236, min = 106, gap = 22, line = 18, tall = Tall, loose = 0.7}, function(parent, ply, x, y, w, h, index)
+		local scale = w / 200
+		local wanted = math.Clamp(26 * scale / S(1), 15, 26)
+		local name = math.Clamp(20 * scale / S(1), 15, 21)
 
-			local tile = ui.Tile(b, scroll, ply, x, y, wide, tall, function(tileW, tileH, target, self)
-				local hover = self:IsHovered()
-				Rect(0, 0, tileW, tileW, blockDark)
-				Rect(dot, dot, tileW - dot * 2, tileW - dot * 2, hover and cloud or block)
-				for _, corner in ipairs({dot * 1.5, tileW - dot * 2.5}) do
-					Rect(corner, dot * 1.5, dot, dot, blockDark)
-					Rect(corner, tileW - dot * 2.5, dot, dot, blockDark)
-				end
-				Rect(0, tileW + dot, tileW, tileH - tileW - dot, hover and block or ink)
-				Text(target:Name(), small, S(6), (tileW + dot + tileH) / 2, color_white, nil, center, tileW - icon - S(14))
-			end)
-			ui.Avatar(tile, ply, dot * 3, dot * 3, photo)
-			ui.Sound(tile, wide - icon - S(4), (wide + dot + tall - icon) / 2, icon)
-		end)
+		ui.Token(b, parent, ply, x, y, w, h, {
+			face = {"oval", 46 * scale, 54 * scale, 108 * scale, 118 * scale},
+			badge = {160 * scale, 168 * scale},
+			tilt = (Random(index + 9) - 0.5) * 11,
+			sway = 0.8,
+			pivot = 0,
+			back = function(_, hover, wide, high)
+				Stamp("softbox", wide / 2 + S(6), high / 2 + S(9), wide * 1.5, high * 1.5, color_black, 200)
+				Stamp("paper", wide / 2, high / 2, wide * 1.04, high * 1.03, hover > 0.5 and Tint(255, 226, 176) or sepia)
+				Write(hg.L("mode-themes.wanted"), "serif", wanted, wide / 2, 34 * scale, ink, center, center, 164 * scale, false)
+				ui.Rect(28 * scale, 48 * scale, 30 * scale, math.max(1, S(2)), ink, 160)
+				ui.Rect(142 * scale, 48 * scale, 30 * scale, math.max(1, S(2)), ink, 160)
+			end,
+			front = function(target, _, wide)
+				ui.Fill(ui.Shape("oval", 46 * scale, 54 * scale, 108 * scale, 118 * scale), Tint(120, 66, 20), 58)
+				Stamp("ring", wide / 2, 113 * scale, 108 * scale * 0.88, 118 * scale * 1.09, ink)
+				Write(target:Name(), "serif", name, wide / 2, 198 * scale, ink, center, center, 166 * scale, false)
 
-		local DrawChips = ui.Chips(b, b.x + unit * 2, chipsY, b.w - unit * 4, chips, b.watchers, {bar = cloud, title = Color(60, 90, 160), text = ink, chip = Color(196, 214, 240), face = "mono"})
+				local ping = tostring(target:Ping() or 0)
+				Stamp("disc", wide / 2 - ui.Wide(ping, "serif", 15) / 2 - S(3), 225 * scale, S(9), S(9), ui.PingColor(target))
+				Write(ping, "serif", 15, wide / 2 + S(5), 225 * scale, ink, center, center, nil, false)
+				Stamp("disc", wide / 2 + S(1), 13 * scale + S(2), S(15), S(15), color_black, 130)
+				Stamp("disc", wide / 2, 13 * scale, S(13), S(13), Tint(120, 116, 112))
+				Stamp("disc", wide / 2 - S(2), 13 * scale - S(2), S(5), S(5), Tint(230, 226, 220))
+			end,
+		})
+	end)
 
-		b.Paint = function(_, h)
-			Rect(2, 2, w - 4, h - 4, sky)
+	b.Paint = function(w, h)
+		local now = ui.Now()
 
-			-- Status line of the old games
-			local columns = {
-				{ui.Label(b, "players"), "x" .. string.format("%02d", #b.players)},
-				{hg.L("mode-themes.world"), game.GetMap()},
-				{hg.L("mode-themes.time"), zb.ROUND_STATE == 1 and string.format("%03d", math.max(0, CurTime() - zb.ROUND_START)) or "---"},
-			}
-			local free = w - b.sideW - b.gap * 2
-			for i, column in ipairs(columns) do
-				local x = b.gap * 2 + (i - 1) * free / 3
-				Text(column[1], pixel, x, b.gap, color_white, nil, nil, free / 3 - b.gap)
-				Text(column[2], pixel, x, b.gap + ui.Tall(pixel), color_white, nil, nil, free / 3 - b.gap)
-			end
-			Text(ui.Label(b, "title"), ui.Font("mono", 40), w / 2, b.gap + ui.Tall(pixel) * 2, hg.MenuTheme.accent, center)
-			Text((zb.GetModeTitle() or "") .. "  •  " .. zb.GetModeSlogan(), small, w / 2, b.gap + ui.Tall(pixel) * 2 + ui.Tall(ui.Font("mono", 40)), color_white, center, nil, b.w)
+		ui.Backdrop(b, Tint(54, 16, 20), 190, Tint(24, 6, 8))
+		ui.Gradient("down", 0, h * 0.3, w, h * 0.7, Tint(255, 118, 30), 175)
+		Stamp("glow", w / 2, h * 0.78, w * 1.1, h * 1.4, sun, 150)
+		Stamp("disc", w / 2, h * 0.72, S(560), S(560), Tint(255, 206, 110), 190)
+		for i = 0, 4 do
+			Stamp("smoke", (w * i / 4 + now * S(14)) % (w * 1.3) - w * 0.15, h * 0.86, S(760), S(240), Tint(255, 176, 110), 55)
+		end
+		ui.Horizon(b, "desert", 250, ground, ui.Ground(b))
 
-			-- The spectators sit on a cloud
-			for i = 0, 5 do
-				local x = b.x + unit * 3 + i * (b.w - unit * 9) / 5
-				Rect(x, chipsY - unit * 0.6, unit * 3, unit, cloud)
-				Rect(x - unit, chipsY + chips - unit * 0.4, unit * 4, unit * 0.9, cloud)
-			end
-			DrawChips()
+		local wide = ui.Wide(ui.Label(b, "title"), "serif", 92) / 2 + S(70)
+		for side = -1, 1, 2 do
+			ui.Line(w / 2 + side * wide, S(80), w / 2 + side * (wide + S(170)), S(80), S(3), sepia, 200)
+			Stamp("spark", w / 2 + side * wide, S(80), S(54), S(54), sepia)
+		end
+		ui.Title(b, w / 2, S(80), {face = "serif", size = 92, color = Tint(255, 226, 170), glow = Tint(70, 16, 0), subFace = "serif", sub = Tint(255, 226, 190)})
+		ui.Info(b, sun, "serif")
+		audience()
+	end
+end
+--//
 
-			local groundY = b.y + b.h - ground
-			Rect(2, groundY, w - 4, h - groundY - 2, brick)
-			for row = 0, math.ceil((h - groundY) / unit) do
-				local y = groundY + row * unit
-				if y >= h - 2 then break end
-				Rect(2, y, w - 4, 2, brickDark)
-				for x = row % 2 * unit, w - 4, unit * 2 do Rect(x + 2, y, 2, math.min(unit, h - y - 2), brickDark) end
+--\\ Gun free zone: everybody is a pin button, next to a big "no guns" sign
+function zb.Boards.hmcd_gunfreezone(b)
+	local pins = {Tint(120, 205, 255), Tint(255, 205, 90), Tint(255, 130, 120), Tint(140, 225, 150), Tint(200, 165, 255)}
+	local signRed = Tint(230, 40, 44)
+	local audience = ui.Audience(b, {title = pins[1], ring = pins[1]})
+	local styles = {}
+
+	for i, color in ipairs(pins) do
+		styles[i] = {
+			part = 0.84, size = 21, gap = 12,
+			back = function(_, hover, x, y, size)
+				Stamp("glow", x + S(5), y + S(14), size * 1.7, size * 1.7, color_black, 235)
+				Stamp("disc", x, y, size * 1.17, size * 1.17, color)
+				Stamp("disc", x, y + size * 0.02, size * 1.06, size * 1.06, color_black, 70)
+				if hover > 0 then Stamp("ring", x, y, size * (1.2 + 0.12 * hover), size * (1.2 + 0.12 * hover), color_white, 200 * hover) end
+			end,
+			front = function(_, _, x, y, size)
+				Stamp("ring", x, y, size * 1.1, size * 1.1, color)
+				Stamp("shine", x, y, size * 1.08, size * 1.08, color_white, 150)
+			end,
+		}
+	end
+
+	ui.Cluster(b, b.x, b.y + S(16), b.wide, b.tall - S(16), b.players, {
+		max = 226, min = 88, gap = 30, line = 18, loose = 0.9,
+		tall = function(w) return ui.PersonTall(styles[1], w) end,
+	}, function(parent, ply, x, y, w, h, index)
+		local style = table.Copy(styles[(index - 1) % #pins + 1])
+		style.tilt = (Random(index) - 0.5) * 12
+
+		ui.Person(b, parent, ply, x, y, w, h, style)
+	end)
+
+	b.Paint = function(w, h)
+		local size = h * 0.86
+
+		ui.Backdrop(b, Tint(8, 34, 52), 200, Tint(2, 12, 22))
+		Stamp("glow", w * 0.5, h * 0.55, w * 1.2, h * 1.5, pins[1], 70)
+
+		ui.Push(b.frame, w / 2, h * 0.55, -8, 1)
+		Stamp("pistol", w / 2, h * 0.55, size * 0.66, size * 0.45, color_white, 40)
+		Stamp("ring", w / 2, h * 0.55, size, size, signRed, 95)
+		ui.Line(w / 2 - size * 0.32, h * 0.55 - size * 0.32, w / 2 + size * 0.32, h * 0.55 + size * 0.32, size * 0.05, signRed, 95)
+		ui.Pop()
+
+		Stamp("brush1", w / 2 + S(20), S(84), S(1000), S(150), Tint(16, 92, 140), 235, 1)
+		ui.Title(b, w / 2, S(74), {size = 82, color = color_white, glow = Tint(0, 40, 70), subGap = 0})
+		ui.Info(b, pins[1])
+		audience()
+	end
+end
+--//
+
+--\\ Suicide lunatic: a wire runs from the bomb to everybody
+function zb.Boards.hmcd_suicidelunatic(b)
+	local orange, dark = Tint(255, 120, 40), Tint(24, 10, 6)
+	local wires = {Tint(225, 50, 40), Tint(60, 130, 235), Tint(240, 200, 60), Tint(80, 190, 90), Tint(235, 235, 235)}
+	local audience = ui.Audience(b, {title = orange, ring = orange})
+	local style = {ring = orange, size = 20, part = 0.76, gap = 10, bob = S(4)}
+	local curves = {}
+	local middleX, middleY = b.w / 2, b.y + b.tall / 2
+
+	style.back = function(_, hover, x, y, size)
+		Stamp("glow", x, y, size * 2, size * 2, hover > 0 and orange or color_black, 150)
+	end
+
+	local places, tileW, rows, tileH = ui.Ring(b, b.x + b.wide * 0.04, b.y, b.wide * 0.92, b.tall, b.players, {
+		max = 190, min = 84, gap = 16, line = 10, hole = 150,
+		tall = function(w) return ui.PersonTall(style, w) end,
+	}, function(parent, ply, x, y, w, h) ui.Person(b, parent, ply, x, y, w, h, style) end)
+
+	for i, place in ipairs(rows and {} or places) do
+		local x, y = place.x + tileW / 2, place.y + tileW * 0.38
+		local angle = math.atan2(y - middleY, x - middleX)
+		local pull = (Random(i) - 0.5) * S(190)
+
+		curves[i] = ui.Curve(middleX + math.cos(angle) * S(100), middleY + math.sin(angle) * S(100), x, y,
+			(x + middleX) / 2 - math.sin(angle) * pull, (y + middleY) / 2 + math.cos(angle) * pull + S(40), 12)
+	end
+
+	b.Paint = function(w, h)
+		local now = ui.Now()
+		local beat = math.max(0, math.sin(now * 5)) ^ 6
+		local size = S(rows and 520 or 300) * (1 + 0.02 * beat)
+
+		ui.Backdrop(b, dark, 205, Tint(8, 2, 0))
+		Stamp("glow", middleX, middleY, h * 2.1, h * 1.7, orange, 90 + 80 * beat)
+		if not ui.Low() then
+			for i = 0, 2 do
+				local wave = (now * 0.22 + i / 3) % 1
+				Stamp("ringthin", middleX, middleY, wave * w * 1.1, wave * w * 0.75, orange, (1 - wave) * 110)
 			end
 		end
-	end}
+
+		for i, curve in ipairs(curves) do
+			ui.Trail(curve, S(8), color_black, 150)
+			ui.Trail(curve, S(5), wires[(i - 1) % #wires + 1])
+		end
+
+		Stamp("glow", middleX, middleY + size * 0.1, size * 1.7, size * 1.7, color_black, 235)
+		Stamp("bomb", middleX + size * 0.05, middleY - size * 0.08, size, size, color_white, rows and 120 or 255)
+
+		-- The fuse and its sparks
+		local fuseX, fuseY = middleX + size * 0.25, middleY - size * 0.41
+		local tipX, tipY = fuseX + size * 0.2, fuseY - size * 0.17
+		ui.Trail(ui.Curve(fuseX, fuseY, tipX, tipY, fuseX + size * 0.07, fuseY - size * 0.2, 8), S(8), Tint(214, 186, 140))
+		Stamp("glow", tipX, tipY, size * 0.9, size * 0.9, orange, 210)
+		for i = 1, 4 do
+			local spin = now * 160 + i * 47
+			local spark = size * (0.24 + 0.16 * Random(math.floor(now * 12) + i))
+			Stamp("spark", tipX, tipY, spark, spark, i % 2 == 0 and Tint(255, 240, 180) or orange, 255, spin)
+		end
+
+		if not rows then
+			Write(ui.Elapsed(), "mono", 50, middleX, middleY + size * 0.06, Tint(255, 70, 50), center, center, nil, Tint(200, 20, 0))
+		end
+
+		ui.Particles(b, 40, 0.1, function(x, y, progress, i)
+			local dot = S(4 + 8 * Random(i))
+			Stamp("glow", x + math.sin(now + i) * S(30), h - y, dot * 2, dot * 2, orange, 255 * (1 - progress))
+		end)
+
+		ui.Title(b, w / 2, S(76), {face = "impact", size = 96, color = Tint(255, 236, 214), glow = Tint(210, 60, 0)})
+		ui.Info(b, orange, "impact", not rows)
+		audience()
+	end
+end
+--//
+
+--\\ Super Mario: coins jump over the hills, the spectators sit in a cloud
+function zb.Boards.hmcd_supermario(b)
+	local gold, goldDark, outline = Tint(255, 206, 40), Tint(196, 120, 10), Tint(40, 22, 70)
+	local audience, audienceY, audienceH = ui.Audience(b, {face = "comic", size = 18, title = Tint(40, 90, 200), color = Tint(40, 40, 80), glow = false, ring = Tint(40, 90, 200), wide = 860, space = 60})
+	local now
+
+	local style = {
+		face = "comic", size = 20, part = 0.76, gap = 12, glow = outline,
+		back = function(_, hover, x, y, size)
+			Stamp("glow", x, y + size * 0.1, size * 1.6, size * 1.6, outline, 150)
+			Stamp("disc", x + size * 0.04, y + size * 0.03, size * 1.24, size * 1.24, goldDark)
+			Stamp("disc", x, y, size * 1.22, size * 1.22, hover > 0.5 and Tint(255, 240, 150) or gold)
+			Stamp("ring", x, y, size * 1.14, size * 1.14, goldDark, 200)
+		end,
+		front = function(_, _, x, y, size)
+			Stamp("ring", x, y, size * 1.08, size * 1.08, goldDark)
+			Stamp("shine", x, y, size * 1.1, size * 1.1, color_white, 170)
+		end,
+		grow = 0.16,
+	}
+
+	ui.Cluster(b, b.x, b.y + S(20), b.wide, b.tall - S(30), b.players, {
+		max = 206, min = 88, gap = 26, line = 40,
+		tall = function(w) return ui.PersonTall(style, w) end,
+		bend = function(t) return S(32) * (1 + math.sin(t * math.pi * 4)) end,
+	}, function(parent, ply, x, y, w, h)
+		local own = table.Copy(style)
+		own.bob = S(6)
+		ui.Person(b, parent, ply, x, y, w, h, own)
+	end)
+
+	b.Paint = function(w, h)
+		now = ui.Now()
+
+		ui.Backdrop(b, Tint(44, 104, 214), 235, Tint(14, 40, 120))
+		ui.Gradient("down", 0, h * 0.2, w, h * 0.8, Tint(150, 226, 255), 210)
+		Stamp("burst", w * 0.84, h * 0.2, S(1300), S(1300), Tint(255, 244, 170), 60, now * 4)
+		Stamp("disc", w * 0.84, h * 0.2, S(170), S(170), Tint(255, 236, 120))
+
+		for i = 0, 5 do
+			local size = S(220 + 150 * Random(i))
+			local x = (w * 1.3 * Random(i + 20) + now * S(8 + 14 * Random(i + 40))) % (w * 1.3) - w * 0.15
+			Stamp("cloud", x, h * (0.12 + 0.5 * Random(i + 60)), size, size / 2, color_white, 175)
+		end
+
+		ui.Horizon(b, "hills", 330, Tint(44, 160, 74), 0, 0.2)
+		ui.Horizon(b, "hills", 190, Tint(94, 206, 84), 0, 0.6)
+		ui.Rect(0, h - S(40), w, S(40), Tint(150, 84, 40))
+		ui.Repeat("bricks", 0, h - S(40), w, S(40), S(160), Tint(255, 190, 130), 90)
+		ui.Rect(0, h - S(46), w, S(8), Tint(60, 170, 60))
+
+		if audienceY then
+			Stamp("cloud", w / 2, audienceY + audienceH * 0.36, S(1120), audienceH * 2.1 + S(40), color_white, 245)
+		end
+
+		-- Every letter of the title jumps on its own.
+		local title, face, size = ui.Label(b, "title"), "comic", 100
+		local x = w / 2 - ui.Wide(title, face, size) / 2
+		local colors = {Tint(255, 80, 70), Tint(255, 214, 50), Tint(90, 214, 90), Tint(90, 170, 255)}
+		for i = 1, utf8.len(title) do
+			local letter = utf8.sub(title, i, i)
+			ui.Outlined(letter, face, size, x, S(72) + math.sin(now * 4 - i * 0.7) * S(8), colors[(i - 1) % #colors + 1], left, center, outline, math.max(2, S(6)))
+			x = x + ui.Wide(letter, face, size)
+		end
+		Write(ui.Subtitle(), "comic", 24, w / 2, S(134), color_white, center, top, w * 0.6, outline)
+
+		ui.Info(b, gold, "comic")
+		audience()
+	end
 end
 --//

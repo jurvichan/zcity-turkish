@@ -489,7 +489,6 @@ local function OpenPlayerSoundSettings(selfa, ply)
 		
 		self:SetChecked(not ply:IsMuted())
 		ply:SetMuted( not ply:IsMuted() )
-		selfa:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
 		addToPlayerInfo(ply, ply:IsMuted(), hg.playerInfo[ply:SteamID()][2])
 	end ) -- get your stupid one line ass outta here
 
@@ -576,12 +575,13 @@ local function AddScoreboardPlayer(parent, ply)
 	tile:SetText("")
 	tile:SetTooltip(ply:Name())
 
-	local soundButton = vgui.Create("DImageButton", tile)
-	soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
+	-- ui.Token draws the speaker, so this is only the place to click.
+	local soundButton = vgui.Create("DButton", tile)
+	soundButton:SetText("")
+	soundButton.Paint = function() end
 	soundButton.DoClick = function(self)
 		if IsValid(ply) then OpenPlayerSoundSettings(self, ply) end
 	end
-	ply.soundButton = soundButton
 	tile.sound = soundButton
 
 	function tile:DoClick()
@@ -604,26 +604,30 @@ function GM:ScoreboardShow()
 	end
 	local name = zb.GetThemeName()
 	if not zb.Boards[name] then name = "default" end
-	local layout = zb.Boards[name]
+	local ui = zb.BoardUI
 
 	scoreBoardMenu = vgui.Create("ZFrame")
 
-	local sizeX, sizeY = math.Round(ScrW() * (layout.wide or 0.77)), math.Round(ScrH() * (layout.tall or 0.84))
+	local sizeX, sizeY = ScrW(), ScrH()
 
-	scoreBoardMenu:SetPos((ScrW() - sizeX) / 2, (ScrH() - sizeY) / 2)
+	scoreBoardMenu:SetPos(0, 0)
 	scoreBoardMenu:SetSize(sizeX, sizeY)
 	scoreBoardMenu:MakePopup()
 	scoreBoardMenu:SetKeyboardInputEnabled( false )
 	scoreBoardMenu:ShowCloseButton( false )
+	scoreBoardMenu:SetDraggable(false)
+
+	-- It covers the whole screen, so it fades instead of sliding in like the other windows.
+	scoreBoardMenu.First = function(self)
+		self:AlphaTo(255, 0.12, 0)
+	end
+	scoreBoardMenu.Close = function(self)
+		self:SetMouseInputEnabled(false)
+		self:AlphaTo(0, 0.1, 0, function() self:Remove() end)
+	end
 
 	local muteallbut = vgui.Create("DButton", scoreBoardMenu)
-	muteallbut:SetFont("DermaDefault")
-	muteallbut.Paint = function(self,w,h)
-		surface.SetDrawColor(0, 0, 0, 160)
-		surface.DrawRect(0, 0, w, h)
-		surface.SetDrawColor( not hg.muteall and 255 or 0, hg.muteall and 255 or 0, 0, 128)
-        surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
-	end
+	ui.StyleButton(muteallbut, function() return hg.muteall and "mute" or "sound" end)
 
 	muteallbut.DoClick = function(self,w,h)
 		hg.muteall = not hg.muteall
@@ -648,13 +652,7 @@ function GM:ScoreboardShow()
 	end
 
 	local mutespectbut = vgui.Create("DButton", scoreBoardMenu)
-	mutespectbut:SetFont("DermaDefault")
-	mutespectbut.Paint = function(self,w,h)
-		surface.SetDrawColor(0, 0, 0, 160)
-		surface.DrawRect(0, 0, w, h)
-		surface.SetDrawColor( not hg.mutespect and 255 or 0, hg.mutespect and 255 or 0, 0, 128)
-        surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
-	end
+	ui.StyleButton(mutespectbut, function() return hg.mutespect and "mute" or "sound" end)
 
 	mutespectbut.DoClick = function(self,w,h)
 		hg.mutespect = not hg.mutespect
@@ -681,14 +679,9 @@ function GM:ScoreboardShow()
 		end 
 	end
 
-	local gap = math.max(4, ScreenScale(3))
 	local join = vgui.Create("DButton", scoreBoardMenu)
 	local joinSpectators = LocalPlayer():Team() ~= TEAM_SPECTATOR
-	join:SetFont("ZB_InterfaceMedium")
-	join:SetTextColor(col)
-	join.Paint = function(self, w, h)
-		hg.DrawMenuOutline(w, h)
-	end
+	ui.StyleButton(join)
 	join.DoClick = function()
 		net.Start("ZB_SpecMode")
 			net.WriteBool(joinSpectators)
@@ -697,29 +690,19 @@ function GM:ScoreboardShow()
 		scoreBoardMenu = nil
 	end
 
+	local side, edge = ui.S(48), ui.S(28)
 	local version
 	local fitVersion = zb.MenuTextFitter("ZB_InterfaceSmall")
-	local footerY, footerH
 	zb.BindMenuLanguage(scoreBoardMenu, function(self)
-		join:SetText(joinSpectators and GL("mode-themes.join_watch", "Spectate") or GL("mode-themes.join_play", "Join the game"))
-		join:SizeToContentsX(gap * 4)
-		join:SizeToContentsY(gap)
-		join:SetPos(sizeX - gap - join:GetWide(), gap)
+		join:SetLabel(joinSpectators and GL("mode-themes.join_watch", "Spectate") or GL("mode-themes.join_play", "Join the game"))
+		join:SetPos(sizeX - side - join:GetWide(), edge)
 
-		muteallbut:SetText(GL("gm-core.sb_mute_all", "Mute all"))
-		mutespectbut:SetText(GL("gm-core.sb_mute_spect", "Mute spectators"))
-		muteallbut:SizeToContentsX(2 * gap)
-		mutespectbut:SizeToContentsX(2 * gap)
-		muteallbut:SizeToContentsY(gap)
-		footerH = math.max(muteallbut:GetTall(), ScreenScale(6))
-		muteallbut:SetTall(footerH)
-		mutespectbut:SetTall(footerH)
-		footerY = sizeY - gap - footerH
-		local right = sizeX - gap - mutespectbut:GetWide()
-		mutespectbut:SetPos(right, footerY)
-		local left = right - gap - muteallbut:GetWide()
-		muteallbut:SetPos(left, footerY)
-		version = fitVersion(GL("ui-menus.version", "ZC Version: %s", hg.Version), left - 2 * gap)
+		muteallbut:SetLabel(GL("gm-core.sb_mute_all", "Mute all"))
+		mutespectbut:SetLabel(GL("gm-core.sb_mute_spect", "Mute spectators"))
+		local right = sizeX - side - mutespectbut:GetWide()
+		mutespectbut:SetPos(right, sizeY - edge - mutespectbut:GetTall())
+		muteallbut:SetPos(right - ui.S(12) - muteallbut:GetWide(), sizeY - edge - muteallbut:GetTall())
+		version = fitVersion(GL("ui-menus.version", "ZC Version: %s", hg.Version), sizeX * 0.3)
 	end)
 
 	local players, watchers = {}, {}
@@ -731,32 +714,31 @@ function GM:ScoreboardShow()
 		table.insert(ply:Team() == TEAM_SPECTATOR and watchers or players, ply)
 	end
 
-	zb.BoardUI.ClearCache()
+	ui.ClearCache()
 
-	local top = zb.BoardUI.HeaderTall() + 2 * gap
+	local top = ui.S(190)
 	local board = {
 		name = name,
 		frame = scoreBoardMenu,
 		players = players,
 		watchers = watchers,
 		AddPlayer = AddScoreboardPlayer,
-		gap = gap,
-		x = gap,
+		w = sizeX,
+		h = sizeY,
+		x = side,
 		y = top,
-		w = sizeX - 2 * gap,
-		h = footerY - gap - top,
-		joinTall = join:GetTall(),
-		sideW = math.max(join:GetWide(), zb.BoardUI.S(230)) + 2 * gap,
+		wide = sizeX - 2 * side,
+		tall = sizeY - top - ui.S(32),
+		buttons = muteallbut:GetX(),
 	}
-	layout.build(board)
+	zb.Boards[name](board)
 
 	local versionColor = Color(255, 255, 255, 60)
 	scoreBoardMenu.Paint = function(self, w, h)
-		hg.DrawMenuFrame(self, w, h)
 		board.Paint(w, h)
 
 		local tick = GL("ui-menus.tick", "SV Tick: %s", math.Round(1 / engine.ServerFrameTime()))
-		draw.SimpleText(version .. "  •  " .. tick, "ZB_InterfaceSmall", gap, footerY + footerH / 2, versionColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+		draw.SimpleText(version .. "  •  " .. tick, "ZB_InterfaceSmall", side, h - edge, versionColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
 	end
 
 	return true

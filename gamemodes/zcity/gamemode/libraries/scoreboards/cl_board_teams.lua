@@ -1,447 +1,544 @@
 -- Scoreboards of the team modes. The teams are the ones from cl_mode_themes.lua.
 local ui = zb.BoardUI
-local S, Rect, Text = ui.S, ui.Rect, ui.Text
-local left, center, right = TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, TEXT_ALIGN_RIGHT
+local Tint, S, Art, Stamp, Write, Random = ui.Tint, ui.S, ui.Art, ui.Stamp, ui.Write, ui.Random
+local left, center, right, top = TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP
 
-local function Ping(ply) return tostring(ply:Ping() or 0) end
+-- Returns the players of both teams. Everybody else goes to the spectators, except players of the team called extra.
+local function Split(b, extra)
+	local teams, others, extras = {[0] = {}, [1] = {}}, {}, {}
 
--- Returns the players of both teams, and everybody else together with the spectators.
-local function Split(b)
-	local teams, others = {[0] = {}, [1] = {}}, {}
-
-	for _, ply in ipairs(b.players) do table.insert(teams[ply:Team()] or others, ply) end
+	for _, ply in ipairs(b.players) do table.insert(teams[ply:Team()] or (ply:Team() == extra and extras) or others, ply) end
 	for _, ply in ipairs(b.watchers) do others[#others + 1] = ply end
 
-	return teams[0], teams[1], others
-end
-
-local function Team(index)
-	local info = hg.MenuTheme.teams[index]
-
-	return info.color, info.key
+	return teams[0], teams[1], others, extras
 end
 
 local function Lighter(color, mul)
 	return Color(math.min(255, color.r * mul), math.min(255, color.g * mul), math.min(255, color.b * mul))
 end
 
---\\ Team deathmatch: two squads face each other
-do
-	zb.Boards.tdm = {wide = 0.82, tall = 0.82, build = function(b)
-		local red, blue, others = Split(b)
-		local chips = ui.ChipsTall()
-		local middle = S(150)
-		local sideW = math.floor((b.w - middle) / 2)
-		local headTall = S(92)
-		local listY, listH = b.y + headTall + b.gap, b.h - headTall - chips - b.gap * 3
-		local count, teamFont, name, number = ui.Font("impact", 74), ui.Font("bold", 34), ui.Font("bold", 24), ui.Font("main", 22)
-		local slant = S(46)
-		local rightX = b.x + b.w - sideW
-		local heads = {
-			ui.Poly(b.x, b.y, b.x + sideW, b.y, b.x + sideW - slant, b.y + headTall, b.x, b.y + headTall),
-			ui.Poly(rightX, b.y, b.x + b.w, b.y, b.x + b.w, b.y + headTall, rightX + slant, b.y + headTall),
+local function TeamName(index)
+	return hg.L(hg.MenuTheme.teams[index].key)
+end
+
+-- Ping as a dot and a number. x is the outer end.
+local function Ping(ply, size, x, y, align, color)
+	local ping = tostring(ply:Ping() or 0)
+	local dot, side = math.max(5, S(9)), align == right and -1 or 1
+
+	Stamp("disc", x + side * dot / 2, y, dot, dot, ui.PingColor(ply))
+	Write(ping, "bold", size, x + side * (dot + S(5)), y, color, align, center)
+end
+
+--\\ Team deathmatch: two brush strokes crash into each other
+function zb.Boards.tdm(b)
+	local colors = {[0] = Tint(196, 32, 34), Tint(28, 98, 196)}
+	local bright = {[0] = Tint(255, 120, 96), Tint(130, 196, 255)}
+	local red, blue, others = Split(b)
+	local audience = ui.Audience(b, {list = others, title = Tint(220, 226, 235), ring = Tint(150, 160, 175)})
+	local slope = S(120)
+	local headY = b.y + S(20)
+	local listY, listH = b.y + S(96), b.tall - S(110)
+	local listW = b.w / 2 - S(150) - b.x - slope
+
+	local function Squad(list, index, x)
+		local flip = index == 1
+
+		ui.Lines(b, x, listY, listW, listH, list, {tall = 78, min = 300, gap = 9, first = 0.72, flip = not flip, shift = function(t) return slope * (1 - 2 * t) end}, function(parent, ply, lineX, y, w, h)
+			local faceX = flip and h / 2 or w - h / 2
+			local name = math.Clamp(h / S(1) * 0.36, 19, 27)
+			local size = h * 0.9
+
+			ui.Token(b, parent, ply, lineX, y, w, h, {
+				face = {"disc", faceX - size / 2, h * 0.05, size, size},
+				badge = {faceX + (flip and 1 or -1) * h * 0.4, h * 0.82},
+				grow = 0.05,
+				back = function(_, hover, wide, high)
+					local long = wide * (1.02 + 0.06 * hover)
+					Stamp(ply:EntIndex() % 2 == 0 and "brush1" or "brush2", flip and long / 2 or wide - long / 2, high / 2, long, high * 1.12, colors[index], 215 + 40 * hover, flip and 0 or 180)
+				end,
+				front = function(target, hover, wide, high)
+					local x1 = flip and high + S(12) or wide - high - S(12)
+					Stamp("ring", faceX, high / 2, size * 1.1, size * 1.1, (hover > 0.5 or target == LocalPlayer()) and color_white or bright[index])
+					Write(target:Name(), "bold", name, x1, high / 2, color_white, flip and left or right, center, wide - high - S(96))
+					Ping(target, name * 0.75, flip and wide - S(10) or S(10), high / 2, flip and right or left, color_white)
+				end,
+			})
+		end)
+	end
+
+	Squad(red, 0, b.x + slope)
+	Squad(blue, 1, b.w - b.x - slope - listW)
+
+	-- The crack between the teams
+	local crack = {}
+	for i = 0, 10 do
+		local t = i / 10
+		crack[#crack + 1] = {x = b.w / 2 + S(190) * (1 - 2 * t) + (i % 2 == 0 and -1 or 1) * S(18 + 26 * Random(i)), y = b.y - S(8) + t * (b.tall + S(14))}
+	end
+
+	b.Paint = function(w, h)
+		local now = ui.Now()
+		local flash = 0.75 + 0.25 * math.sin(now * 7) * math.sin(now * 3.1)
+
+		ui.Backdrop(b, Tint(10, 12, 18), 190)
+		Stamp("glow", 0, h / 2, w * 1.2, h * 1.8, colors[0], 170)
+		Stamp("glow", w, h / 2, w * 1.2, h * 1.8, colors[1], 170)
+		Stamp("brushwide", w * 0.17, h * 0.58, w * 0.8, h * 0.95, colors[0], 60, 186)
+		Stamp("brushwide", w * 0.83, h * 0.5, w * 0.8, h * 0.95, colors[1], 60, 6)
+
+		ui.Trail(crack, S(60), Tint(200, 220, 255), 26 * flash)
+		ui.Trail(crack, S(22), Tint(210, 226, 255), 90 * flash)
+		ui.Trail(crack, S(7), color_white, 255)
+
+		-- VS
+		ui.Push(b.frame, w / 2, h * 0.54, -9, 1)
+		Stamp("splat1", w / 2, h * 0.54, S(390), S(390), Tint(12, 12, 16), 240)
+		ui.Outlined("VS", "impact", 170, w / 2, h * 0.54, color_white, center, center, Tint(20, 20, 26), S(9))
+		ui.Pop()
+
+		for index = 0, 1 do
+			local x = w / 2 + (index == 0 and -1 or 1) * (listW * 0.55 + S(150)) + slope * 0.8
+			ui.Push(b.frame, x, headY + S(24), -4, 1)
+			Write(TeamName(index) .. "  " .. #(index == 0 and red or blue), "impact", 66, x, headY + S(24), bright[index], center, center, nil, Tint(0, 0, 0))
+			ui.Pop()
+		end
+
+		ui.Title(b, w / 2, S(76), {face = "impact", size = 100, color = color_white, angle = 0})
+		ui.Info(b, color_white, "impact")
+		audience()
+	end
+end
+--//
+
+--\\ Counter-Strike: both teams bend around the round clock
+function zb.Boards.cstrike(b)
+	local colors = {[0] = Tint(240, 172, 52), Tint(84, 172, 255)}
+	local terrorists, counters, others = Split(b)
+	local audience = ui.Audience(b, {list = others, title = Tint(210, 220, 230), ring = Tint(140, 150, 160)})
+	local middleX, middleY = b.w / 2, b.y + b.tall / 2 + S(6)
+	local radius = math.min(S(430), b.w * 0.27)
+	local listW = middleX - radius - b.x
+	local listH = b.tall
+	local listY = middleY - listH / 2
+
+	-- How much a line at t moves towards the middle to follow the circle
+	local function Bow(t)
+		local far = math.min(math.abs(t - 0.5) * listH, radius * 0.86)
+
+		return radius - math.sqrt(radius ^ 2 - far ^ 2)
+	end
+
+	local function Squad(list, index, x)
+		local flip = index == 1
+
+		ui.Lines(b, x, listY, listW, listH, list, {tall = 72, min = 230, gap = 8, first = 0.68, flip = not flip, shift = function(t) return (flip and -1 or 1) * Bow(t) end}, function(parent, ply, lineX, y, w, h)
+			local size = h * 0.86
+			local faceX = flip and h / 2 or w - h / 2
+			local name = math.Clamp(h / S(1) * 0.35, 18, 25)
+
+			ui.Token(b, parent, ply, lineX, y, w, h, {
+				face = {"disc", faceX - size / 2, (h - size) / 2, size, size},
+				badge = {faceX + (flip and 1 or -1) * h * 0.38, h * 0.82},
+				grow = 0.05,
+				back = function(target, hover, wide, high)
+					local own = target == LocalPlayer()
+					Stamp("glow", faceX, high / 2, size * 2, size * 2, colors[index], 60 + 120 * hover)
+					ui.Gradient(flip and "left" or "right", flip and high / 2 or 0, high * 0.2, wide - high / 2, high * 0.6, colors[index], (own and 90 or 38) + 80 * hover)
+				end,
+				front = function(target, hover, wide, high)
+					local x1 = flip and high + S(10) or wide - high - S(10)
+					Stamp("ring", faceX, high / 2, size * 1.1, size * 1.1, (hover > 0.5 or target == LocalPlayer()) and color_white or colors[index])
+					Write(target:Name(), "bold", name, x1, high / 2, color_white, flip and left or right, center, wide - high - S(84))
+					Ping(target, name * 0.75, flip and wide - S(4) or S(4), high / 2, flip and right or left, color_white)
+				end,
+			})
+		end)
+	end
+
+	Squad(terrorists, 0, b.x)
+	Squad(counters, 1, middleX + radius)
+
+	b.Paint = function(w, h)
+		local now = ui.Now()
+
+		ui.Backdrop(b, Tint(14, 17, 20), 205)
+		Stamp("glow", 0, middleY, w * 1.1, h * 1.6, colors[0], 105)
+		Stamp("glow", w, middleY, w * 1.1, h * 1.6, colors[1], 105)
+		ui.Repeat("topo", 0, 0, w, h, S(900), color_white, 14)
+
+		local inner = radius * 2 - S(50)
+		Stamp("glow", middleX, middleY, inner * 1.5, inner * 1.5, color_black, 255)
+		Stamp("ringthin", middleX, middleY, inner, inner, color_white, 110)
+		Stamp("ring", middleX, middleY, inner * 0.86, inner * 0.86, color_white, 14)
+
+		-- Marks of the clock, one lights up every second
+		local second = math.floor(CurTime() - zb.ROUND_START) % 60
+		for i = 0, 59 do
+			local angle = math.rad(i * 6 - 90)
+			local far = inner / 2 - S(14)
+			local long = i % 5 == 0 and S(22) or S(11)
+			local color = math.cos(angle) < 0 and colors[0] or colors[1]
+			local on = zb.ROUND_STATE == 1 and i <= second
+			ui.Line(middleX + math.cos(angle) * far, middleY + math.sin(angle) * far, middleX + math.cos(angle) * (far - long), middleY + math.sin(angle) * (far - long), S(4), color, on and 255 or 60)
+		end
+		for i = 0, 1 do
+			local angle = math.rad(now * (i == 0 and 12 or -8) + i * 90)
+			for side = 0, 1 do
+				local turned = angle + side * math.pi
+				Stamp("disc", middleX + math.cos(turned) * inner * 0.4, middleY + math.sin(turned) * inner * 0.4, S(12), S(12), colors[side], 200)
+			end
+		end
+
+		Write(ui.Elapsed(), "bold", 150, middleX, middleY - S(6), color_white, center, center)
+		Write(game.GetMap(), "bold", 26, middleX, middleY - S(124), Tint(190, 200, 210), center, center, inner * 0.6)
+		for index = 0, 1 do
+			local side = index == 0 and -1 or 1
+			Write(tostring(#(index == 0 and terrorists or counters)), "bold", 84, middleX + side * S(78), middleY + S(124), colors[index], center, center)
+			Write(TeamName(index), "bold", 20, middleX + side * S(92), middleY + S(182), colors[index], center, center, S(180))
+		end
+		ui.Line(middleX, middleY + S(96), middleX, middleY + S(152), S(4), color_white, 120)
+
+		ui.Title(b, w / 2, S(70), {size = 78, color = color_white})
+		ui.Info(b, color_white, nil, true)
+		audience()
+	end
+end
+--//
+
+--\\ Riot: cardboard signs over the crowd against a wall of shields
+function zb.Boards.riot(b)
+	local fire, police = Tint(255, 110, 36), Tint(70, 130, 255)
+	local cardboard, ink, steel = Tint(214, 164, 108), Tint(44, 26, 18), Tint(150, 180, 230)
+	local rioters, cops, others = Split(b)
+	local audience = ui.Audience(b, {list = others, title = Tint(225, 225, 235), ring = Tint(140, 140, 160), space = 34})
+	local ground = ui.Ground(b)
+	local half = b.w / 2 - b.x - S(50)
+	local headY = b.y + S(22)
+	local listY, listH = b.y + S(74), b.tall - S(120)
+
+	local function SignTall(w) return math.floor(w * 1.16) end
+
+	ui.Cluster(b, b.x, listY, half, listH, rioters, {max = 210, min = 96, gap = 14, line = 12, tall = SignTall, loose = 1}, function(parent, ply, x, y, w, h, index)
+		local scale = w / 200
+		local stick = math.min(h * 1.75, b.h - ground + S(24) - y) -- the crowd holds it, it ends above the spectators
+
+		ui.Token(b, parent, ply, x, y, w, h, {
+			face = {"square", 44 * scale, 26 * scale, 112 * scale, 112 * scale},
+			badge = {152 * scale, 132 * scale},
+			tilt = (Random(index + 3) - 0.5) * 16,
+			sway = 3,
+			pivot = h * 1.3,
+			back = function(_, hover, wide, high)
+				if parent == b.frame then ui.Line(wide / 2, high * 0.8, wide / 2, stick, S(13), Tint(120, 82, 48)) end
+				Stamp("softbox", wide / 2 + S(5), high / 2 + S(8), wide * 1.5, high * 1.5, color_black, 190)
+				Stamp("paper", wide / 2, high / 2, high * 1.02, wide * 1.04, hover > 0.5 and Tint(255, 206, 146) or cardboard, 255, 90)
+				Stamp("softbox", wide / 2, 82 * scale, 178 * scale, 178 * scale, ink, 120)
+			end,
+			front = function(target, _, wide)
+				ui.Line(36 * scale, 40 * scale, 62 * scale, 16 * scale, 15 * scale, Tint(238, 232, 214), 210)
+				ui.Line(138 * scale, 16 * scale, 164 * scale, 40 * scale, 15 * scale, Tint(238, 232, 214), 210)
+				Write(target:Name(), "impact", math.Clamp(27 * scale / S(1), 17, 28), wide / 2, 170 * scale, ink, center, center, 170 * scale, false)
+
+				local ping = tostring(target:Ping() or 0)
+				Stamp("disc", wide / 2 - ui.Wide(ping, "bold", 16) / 2 - S(4), 201 * scale, S(9), S(9), ui.PingColor(target))
+				Write(ping, "bold", 16, wide / 2 + S(4), 201 * scale, ink, center, center, nil, false)
+			end,
+		})
+	end)
+
+	local shields = {
+		shape = "shield", part = 0.76, size = 21, gap = 16,
+		back = function(_, hover, x, y, size)
+			Stamp("glow", x, y + size * 0.1, size * 2, size * 2, color_black, 220)
+			Stamp("shield", x, y + size * 0.01, size * 1.16, size * 1.22, hover > 0.5 and color_white or steel)
+			Stamp("shield", x, y, size * 1.06, size * 1.13, Tint(18, 30, 66))
+		end,
+		front = function(_, _, x, y, size)
+			ui.Trail(ui.Shape("shield", x - size / 2, y - size / 2, size, size), S(5), Tint(18, 30, 66), 255, true)
+			Stamp("shine", x, y - size * 0.05, size * 0.95, size * 0.95, color_white, 110)
+		end,
+	}
+
+	ui.Cluster(b, b.w / 2 + S(50), listY, half, listH, cops, {max = 200, min = 92, gap = 14, line = 12, tall = function(w) return ui.PersonTall(shields, w) end}, function(parent, ply, x, y, w, h)
+		ui.Person(b, parent, ply, x, y, w, h, shields)
+	end)
+
+	b.Paint = function(w, h)
+		local now = ui.Now()
+		local burn = 0.8 + 0.2 * math.sin(now * 8) * math.sin(now * 3.3)
+		local siren = math.sin(now * 4)
+
+		ui.Backdrop(b, Tint(10, 10, 18), 200)
+		Stamp("glow", w * 0.14, h * 0.95, w * 1.1, h * 1.7, fire, 190 * burn)
+		Stamp("glow", w * 0.86, h * 0.35, w * 1, h * 1.6, police, 130 + 60 * siren)
+		Stamp("glow", w * 0.98, h * 0.2, w * 0.4, h * 0.7, Tint(255, 50, 50), 90 - 70 * siren)
+
+		for i = 0, 7 do
+			local x = (Random(i) * w * 1.3 + now * S(20 + 20 * Random(i + 9))) % (w * 1.3) - w * 0.15
+			Stamp("smoke", x, h * (0.5 + 0.4 * Random(i + 5)), S(720), S(520), x < w / 2 and Tint(190, 110, 70) or Tint(120, 136, 180), 60, i * 40)
+		end
+		ui.Horizon(b, "crowd", 210, Tint(8, 7, 11), ground, now * 0.004 % 1)
+
+		for index = 0, 1 do
+			local x = index == 0 and b.x + half / 2 or w - b.x - half / 2
+			Write(TeamName(index) .. "  " .. #(index == 0 and rioters or cops), "impact", 50, x, headY + S(14), index == 0 and Tint(255, 178, 110) or Tint(160, 200, 255), center, center)
+		end
+
+		-- The banner with the title
+		Stamp("brushwide", w / 2 + S(24), S(88), S(900), S(196), Tint(238, 232, 222), 245, 2)
+		ui.Title(b, w / 2, S(74), {face = "impact", size = 108, color = Tint(176, 22, 22), angle = -2, glow = false, subFace = "bold", subGap = 30})
+		ui.Info(b, Tint(255, 178, 110), "impact")
+		audience()
+	end
+end
+--//
+
+--\\ Gang wars: tags on a brick wall
+function zb.Boards.gwars(b)
+	local colors = {[0] = Tint(238, 42, 50), Tint(58, 206, 84)}
+	local violet, swat = Tint(190, 90, 255), Tint(120, 176, 255)
+	local reds, greens, others, units = Split(b, 2)
+	local audience = ui.Audience(b, {list = others, face = "impact", size = 19, title = violet, ring = violet})
+	local styles = {}
+
+	local function Tag(color, picture)
+		return {
+			face = "impact", size = 23, part = 0.7, gap = 14,
+			back = function(_, hover, x, y, size)
+				Stamp(picture, x, y, size * 1.75, size * 1.75, color, 235, x * 3 % 360)
+				Stamp("glow", x, y, size * 1.5, size * 1.5, color_black, 160 - 90 * hover)
+			end,
+			front = function(target, hover, x, y, size)
+				Stamp("scratch", x, y, size * 1.26, size * 1.26, (hover > 0.5 or target == LocalPlayer()) and color_white or Lighter(color, 1.25), 255, size)
+			end,
 		}
+	end
 
-		local function Squad(list, index, x)
-			local color = Team(index)
-			local bright = Lighter(color, 1.5)
-			local flip = index == 1
+	styles[0], styles[1] = Tag(colors[0], "spray"), Tag(colors[1], "spray")
+	styles[2] = Tag(swat, "spray")
 
-			ui.Rows(b, x, listY, sideW, listH, list, {tall = 58, min = 300}, function(scroll, ply, rowX, y, w, h)
-				local cut = math.floor(h * 0.45)
-				local shape = flip and ui.Poly(cut, 0, w, 0, w, h, 0, h) or ui.Poly(0, 0, w - cut, 0, w, h, 0, h)
-				local icon = math.max(12, S(18))
+	local function Tall(w) return ui.PersonTall(styles[0], w) end
+	local function Make(style)
+		return function(parent, ply, x, y, w, h, index)
+			local own = table.Copy(style)
+			own.tilt = (Random(index + 7) - 0.5) * 10
+			ui.Person(b, parent, ply, x, y, w, h, own)
+		end
+	end
 
-				local row = ui.Tile(b, scroll, ply, rowX, y, w, h, function(_, tall, target, self)
-					ui.Fill(shape, self:IsHovered() and bright or color)
-					Rect(flip and w - S(5) or 0, 0, S(5), tall, bright)
-					Text(target:Name(), name, flip and w - h - S(14) or h + S(14), tall / 2, color_white, flip and right or left, center, w - h - cut - icon - S(100))
-					Text(Ping(target), number, flip and cut + S(12) or w - cut - S(12), tall / 2, color_white, flip and left or right, center)
-				end)
-				ui.Avatar(row, ply, flip and w - h - S(2) or S(8), 3, h - 6)
-				ui.Sound(row, flip and cut + S(62) or w - cut - S(62) - icon, (h - icon) / 2, icon)
-			end)
+	local swatX, swatY
+	if #units > 0 then
+		local tall = Tall(S(112))
+		b.tall = b.tall - tall - S(20)
+		swatY = b.y + b.tall + S(16)
+		swatX = ui.Cluster(b, b.w * 0.2, swatY, b.w * 0.6, tall, units, {max = 112, min = 84, gap = 26, tall = Tall}, Make(styles[2]))[1].x
+	end
+
+	local half = b.w / 2 - b.x - S(40)
+	local listY, listH = b.y + S(110), b.tall - S(120)
+	ui.Cluster(b, b.x, listY, half, listH, reds, {max = 200, min = 92, gap = 18, line = 14, loose = 1, tall = Tall}, Make(styles[0]))
+	ui.Cluster(b, b.w / 2 + S(40), listY, half, listH, greens, {max = 200, min = 92, gap = 18, line = 14, loose = 1, tall = Tall}, Make(styles[1]))
+
+	b.Paint = function(w, h)
+		ui.Backdrop(b, Tint(30, 20, 38), 225)
+		ui.Repeat("bricks", 0, 0, w, h, S(420), Tint(196, 150, 190), 46)
+		Stamp("splat1", w * 0.13, h * 0.72, S(860), S(860), colors[0], 75, 20)
+		Stamp("splat1", w * 0.88, h * 0.66, S(860), S(860), colors[1], 70, 130)
+		Stamp("splat2", w * 0.52, h * 0.62, S(560), S(560), violet, 60, 80)
+		Art("vignette", 0, 0, w, h, color_black, 200)
+
+		for index = 0, 1 do
+			local x, y = index == 0 and b.x + half * 0.5 or w - b.x - half * 0.5, b.y + S(48)
+			ui.Push(b.frame, x, y, index == 0 and -5 or 4, 1)
+			Stamp("brush1", x + S(index == 0 and 60 or -60), y + S(4), S(600), S(120), colors[index], 235, index == 0 and 0 or 180)
+			ui.Outlined(TeamName(index) .. "  " .. #(index == 0 and reds or greens), "impact", 72, x, y, color_white, center, center, Tint(16, 10, 22), S(5))
+			ui.Pop()
 		end
 
-		Squad(red, 0, b.x)
-		Squad(blue, 1, rightX)
-		local DrawChips = ui.Chips(b, b.x, b.y + b.h - chips, b.w, chips, others, {bar = Color(6, 10, 16, 230)})
+		if swatY then Write("SWAT", "impact", 44, swatX - S(30), swatY + S(42), swat, right, center) end
 
-		b.Paint = function(w)
-			local redColor, redName = Team(0)
-			local blueColor, blueName = Team(1)
-			local lineX = w / 2
-
-			ui.Header(b, center, "impact")
-			ui.Info(b, left)
-			ui.Fill(heads[1], redColor)
-			ui.Fill(heads[2], blueColor)
-			Text(hg.L(redName), teamFont, b.x + S(22), b.y + headTall / 2, color_white, left, center, sideW - S(200))
-			Text(#red, count, b.x + sideW - slant - S(16), b.y + headTall / 2, color_white, right, center)
-			Text(hg.L(blueName), teamFont, b.x + b.w - S(22), b.y + headTall / 2, color_white, right, center, sideW - S(200))
-			Text(#blue, count, rightX + slant + S(16), b.y + headTall / 2, color_white, left, center)
-			Rect(lineX - 1, b.y + headTall + S(10), 2, listH * 0.5 - S(50), hg.MenuTheme.line)
-			Rect(lineX - 1, listY + listH * 0.5 + S(40), 2, listH * 0.5 - S(50), hg.MenuTheme.line)
-			Text("VS", ui.Font("impact", 76), lineX, listY + listH / 2 - S(4), hg.MenuTheme.accent, center, center)
-			DrawChips()
+		-- The title is sprayed in three layers.
+		local title, size = ui.Label(b, "title"), 122
+		local x, y = w / 2, S(84)
+		local wide = ui.Wide(title, "impact", size)
+		ui.Push(b.frame, x, y, -3, 1)
+		Stamp("spray", x - wide * 0.3, y, S(420), S(230), violet, 150)
+		Stamp("spray", x + wide * 0.3, y, S(420), S(230), violet, 150)
+		ui.Outlined(title, "impact", size, x + S(9), y + S(9), Tint(16, 8, 30), center, center, Tint(16, 8, 30), S(6))
+		ui.Outlined(title, "impact", size, x, y, Tint(255, 232, 80), center, center, Tint(130, 30, 190), S(6))
+		Stamp("crown", x - wide / 2 - S(4), y - S(64), S(110), S(74), Tint(255, 232, 80), 255, 18)
+		ui.Pop()
+		for i = 0, 5 do
+			local drip = x + (i / 5 - 0.5) * wide * 0.9 + S(20) * Random(i)
+			ui.Line(drip, y + S(40), drip, y + S(48 + 24 * Random(i + 3)), S(6), Tint(130, 30, 190))
 		end
-	end}
+
+		Write(ui.Subtitle(), "bold", 23, w / 2, S(166), color_white, center, top, w * 0.5)
+		ui.Info(b, Tint(255, 232, 80), "impact")
+		audience()
+	end
 end
 --//
 
---\\ Counter-Strike: one table under the other
-do
-	local line, dark, head = Color(255, 255, 255, 14), Color(8, 10, 11, 225), Color(255, 255, 255, 130)
+--\\ Half-Life 2 deathmatch: rusty Resistance, cold Combine and the beam of the Citadel between them
+function zb.Boards.hl2dm(b)
+	local orange, cyan = Tint(255, 150, 40), Tint(80, 226, 240)
+	local rebels, combine, others = Split(b)
+	local audience = ui.Audience(b, {list = others, title = cyan, ring = cyan, face = "mono", size = 18})
+	local gapX = S(110)
+	local half = b.w / 2 - b.x - gapX
+	local listY, listH = b.y + S(80), b.tall - S(90)
 
-	zb.Boards.cstrike = {wide = 0.62, tall = 0.88, build = function(b)
-		local terrorists, counters, others = Split(b)
-		local chips = ui.ChipsTall()
-		local blockH = math.floor((b.h - chips - b.gap * 3) / 2)
-		local flagW = S(190)
-		local headTall = S(30)
-		local count, name, small = ui.Font("bold", 84), ui.Font("main", 24), ui.Font("main", 18)
-		local tables = {{list = counters, team = 1, y = b.y}, {list = terrorists, team = 0, y = b.y + blockH + b.gap}}
+	local free = {
+		size = 21, part = 0.74, gap = 14, face = "bold",
+		back = function(_, hover, x, y, size)
+			Stamp("spray", x, y, size * 1.62, size * 1.62, orange, 150 + 90 * hover, y)
+			Stamp("glow", x, y, size * 1.4, size * 1.4, color_black, 150)
+		end,
+		ring = orange,
+	}
+	local cold = {
+		shape = "hex", size = 20, part = 0.8, gap = 12, face = "mono", color = Tint(206, 250, 255),
+		back = function(_, hover, x, y, size)
+			Stamp("glow", x, y, size * 1.9, size * 1.9, cyan, 90 + 130 * hover)
+		end,
+		front = function(target, hover, x, y, size)
+			local line = ui.Now() * 0.6 % 1
+			local color = (hover > 0.5 or target == LocalPlayer()) and color_white or cyan
+			local half_ = size * 0.43 * math.min(1, 2 * math.min(line, 1 - line) + 0.1)
+			ui.Trail(ui.Shape("hex", x - size / 2, y - size / 2, size, size), S(6), color, 255, true)
+			ui.Trail(ui.Shape("hex", x - size * 0.57, y - size * 0.57, size * 1.14, size * 1.14), S(2), color, 130, true)
+			ui.Line(x - half_, y + (line - 0.5) * size * 0.9, x + half_, y + (line - 0.5) * size * 0.9, S(3), cyan, 170)
+		end,
+	}
 
-		for _, block in ipairs(tables) do
-			local color = Team(block.team)
-			local bright = Lighter(color, 2.5)
+	ui.Cluster(b, b.x, listY, half, listH, rebels, {max = 190, min = 90, gap = 16, line = 14, loose = 0.8, tall = function(w) return ui.PersonTall(free, w) end}, function(parent, ply, x, y, w, h, index)
+		local own = table.Copy(free)
+		own.tilt = (Random(index) - 0.5) * 8
+		ui.Person(b, parent, ply, x, y, w, h, own)
+	end)
+	ui.Cluster(b, b.w / 2 + gapX, listY, half, listH, combine, {max = 182, min = 90, gap = 16, line = 14, tall = function(w) return ui.PersonTall(cold, w) end}, function(parent, ply, x, y, w, h)
+		ui.Person(b, parent, ply, x, y, w, h, cold)
+	end)
 
-			ui.Rows(b, b.x + flagW + b.gap, block.y + headTall, b.w - flagW - b.gap * 2, blockH - headTall - S(6), block.list, {tall = 42, min = 330, gap = 2}, function(scroll, ply, x, y, w, h, i)
-				local icon = math.max(12, S(18))
-				local row = ui.Tile(b, scroll, ply, x, y, w, h, function(wide, tall, target, self)
-					if self:IsHovered() or i % 2 == 0 then Rect(0, 0, wide, tall, self:IsHovered() and hg.MenuTheme.mark or line) end
-					Text(target:Name(), name, tall + S(14), tall / 2, target == LocalPlayer() and color_white or bright, left, center, wide - tall - icon - S(130))
-					Text(Ping(target), name, wide - S(12), tall / 2, color_white, right, center)
-				end)
-				ui.Avatar(row, ply, S(4), 2, h - 4)
-				ui.Sound(row, w - S(84) - icon, (h - icon) / 2, icon)
-			end)
+	-- The Citadel, from the top down
+	local middle = b.w / 2
+	local tower = {
+		ui.Shape("square", middle - S(34), b.h * 0.2, S(68), b.h),
+		ui.Poly(middle - S(34), b.h * 0.36, middle + S(34), b.h * 0.36, middle + S(74), b.h, middle - S(74), b.h),
+		ui.Poly(middle - S(60), b.h * 0.58, middle - S(20), b.h * 0.54, middle + S(110), b.h, middle - S(110), b.h),
+	}
+
+	b.Paint = function(w, h)
+		local now = ui.Now()
+		local power = 0.85 + 0.15 * math.sin(now * 11) * math.sin(now * 4.7)
+
+		ui.Backdrop(b, Tint(10, 16, 20), 205)
+		Stamp("glow", 0, h * 0.6, w * 1.1, h * 1.7, Tint(210, 96, 24), 150)
+		Stamp("glow", w, h * 0.4, w * 1.1, h * 1.7, Tint(20, 130, 150), 160)
+		Stamp("lambda", w * 0.24, h * 0.56, S(620), S(620), orange, 26, 8)
+
+		-- Beam, tower, city
+		Stamp("glow", middle, h * 0.18, S(900), h * 1.1, cyan, 130 * power)
+		ui.Line(middle, -S(20), middle, h * 0.22, S(70), cyan, 70 * power)
+		ui.Line(middle, -S(20), middle, h * 0.22, S(26), Tint(214, 252, 255), 220 * power)
+		for _, part in ipairs(tower) do ui.Fill(part, Tint(12, 22, 30)) end
+		for i = 0, 9 do
+			local y = h * (0.26 + i * 0.07)
+			ui.Line(middle - S(16) + (i % 3) * S(12), y, middle - S(16) + (i % 3) * S(12), y + S(26), S(4), cyan, 90 + 130 * Random(i + math.floor(now * 2)))
 		end
-
-		local DrawChips = ui.Chips(b, b.x, b.y + b.h - chips, b.w, chips, others, {bar = dark})
-
-		b.Paint = function()
-			ui.Header(b, left, "bold")
-			ui.Info(b, right)
-
-			for _, block in ipairs(tables) do
-				local color, key = Team(block.team)
-				local y = block.y
-
-				Rect(b.x, y, b.w, blockH, dark)
-				Rect(b.x, y, flagW, blockH, color)
-				Rect(b.x, y, b.w, S(4), Lighter(color, 1.9))
-				Text(#block.list, count, b.x + flagW / 2, y + blockH / 2 - S(16), color_white, center, center)
-				Text(hg.L(key), ui.Font("bold", 22), b.x + flagW / 2, y + blockH / 2 + S(40), color_white, center, center, flagW - S(12))
-				Text(ui.Label(b, "players"), small, b.x + flagW + b.gap + S(14), y + S(9), head)
-				Text(hg.L("mode-themes.latency"), small, b.x + b.w - b.gap - S(12), y + S(9), head, right)
-			end
-
-			DrawChips()
-		end
-	end}
-end
---//
-
---\\ Riot: protest signs against riot shields
-do
-	local cardboard, cardHover, stick, ink = Color(204, 190, 160), Color(232, 220, 194), Color(120, 84, 50), Color(120, 24, 14)
-	local shield, shieldHover, shieldEdge, visor = Color(26, 42, 88), Color(44, 68, 130), Color(130, 160, 220), Color(170, 200, 235, 60)
-	local white, tapeRed = Color(235, 235, 235), Color(200, 36, 30)
-
-	zb.Boards.riot = {wide = 0.84, tall = 0.84, build = function(b)
-		local rioters, police, others = Split(b)
-		local chips = ui.ChipsTall()
-		local tape = S(26)
-		local sideW = math.floor((b.w - tape) / 2) - b.gap
-		local headTall = S(54)
-		local listY, listH = b.y + headTall, b.h - headTall - chips - b.gap * 2
-		local tapeX = b.x + b.w / 2 - tape / 2
-		local name, small, heading = ui.Font("bold", 19), ui.Font("main", 16), ui.Font("impact", 38)
-		local stripes = {}
-
-		local tapeH = math.floor((listH + headTall) / (tape * 2)) * tape * 2
-		for y = 0, tapeH - tape * 2, tape * 2 do
-			stripes[#stripes + 1] = ui.Poly(tapeX, b.y + y + tape, tapeX + tape, b.y + y, tapeX + tape, b.y + y + tape, tapeX, b.y + y + tape * 2)
-		end
-
-		ui.Grid(b, b.x + b.gap, listY, sideW - b.gap, listH, rioters, {ratio = 1.34, min = 100, max = 172, gap = S(14), top = true}, function(scroll, ply, x, y, w, h, i)
-			local signH = math.floor(h * 0.84)
-			local pad = S(9)
-			local textTall = ui.Tall(name)
-			local photo = math.min(w - pad * 2, signH - textTall - pad * 2.5)
-			local icon = math.max(12, S(16))
-
-			local sign = ui.Tile(b, scroll, ply, x, y, w, h, function(wide, tall, target, self)
-				Rect(wide / 2 - S(6), signH, S(12), tall - signH, stick)
-				Rect(0, 0, wide, signH, self:IsHovered() and cardHover or cardboard)
-				ui.Outline(0, 0, wide, signH, ink, math.max(2, S(3)))
-				Text(target:Name(), name, wide / 2, signH - pad / 2 - textTall / 2, ink, center, center, wide - pad * 2)
-				Text(Ping(target), small, wide / 2 + S(16), (signH + tall) / 2, white, left, center)
-			end)
-			ui.Avatar(sign, ply, (w - photo) / 2, pad, photo)
-			ui.Sound(sign, w / 2 - S(16) - icon, (signH + h - icon) / 2, icon)
-		end)
-
-		ui.Grid(b, tapeX + tape + b.gap, listY, sideW - b.gap, listH, police, {ratio = 1.34, min = 100, max = 172, gap = S(14), top = true}, function(scroll, ply, x, y, w, h)
-			local r = S(16)
-			local shape = ui.Poly(r, 0, w - r, 0, w, r, w, h * 0.78, w * 0.8, h, w * 0.2, h, 0, h * 0.78, 0, r)
-			local e = math.max(2, S(4))
-			local inner = ui.Poly(r, e, w - r, e, w - e, r, w - e, h * 0.77, w * 0.79, h - e, w * 0.21, h - e, e, h * 0.77, e, r)
-			local pad = S(14)
-			local textTall = ui.Tall(name)
-			local photo = math.min(w - pad * 2, h - textTall * 2 - pad * 2.6)
-			local icon = math.max(12, S(16))
-			local bottom = pad + photo + S(6)
-
-			local tile = ui.Tile(b, scroll, ply, x, y, w, h, function(wide, tall, target, self)
-				ui.Fill(shape, shieldEdge)
-				ui.Fill(inner, self:IsHovered() and shieldHover or shield)
-				Rect(pad - 3, pad - 3, wide - pad * 2 + 6, photo + 6, visor)
-				Text(target:Name(), name, wide / 2, bottom, white, center, nil, wide - pad * 1.6)
-				Text(Ping(target), small, wide / 2 + S(6), bottom + textTall + S(2), shieldEdge)
-			end)
-			ui.Avatar(tile, ply, (w - photo) / 2, pad, photo)
-			ui.Sound(tile, w / 2 - S(6) - icon, bottom + textTall + S(2), icon)
-		end)
-
-		local DrawChips = ui.Chips(b, b.x, b.y + b.h - chips, b.w, chips, others, {bar = Color(8, 9, 18, 235)})
-
-		b.Paint = function()
-			local _, redName = Team(0)
-			local _, blueName = Team(1)
-
-			ui.Header(b, center, "impact", white)
-			ui.Info(b, left)
-			Rect(tapeX, b.y, tape, tapeH, white)
-			for _, stripe in ipairs(stripes) do ui.Fill(stripe, tapeRed) end
-			Text(hg.L(redName) .. "  " .. #rioters, heading, tapeX - b.gap * 2, b.y, hg.MenuTheme.accent2, right, nil, sideW)
-			Text(#police .. "  " .. hg.L(blueName), heading, tapeX + tape + b.gap * 2, b.y, hg.MenuTheme.accent, left, nil, sideW)
-			DrawChips()
-		end
-	end}
-end
---//
-
---\\ Gang wars: tags sprayed on a brick wall. SWAT gets its own strip when it shows up.
-do
-	local wall, mortar = Color(58, 34, 34, 215), Color(26, 16, 18, 190)
-	local swat = Color(24, 40, 92)
-
-	zb.Boards.gwars = {wide = 0.8, tall = 0.86, build = function(b)
-		local bloodz, groove, rest = Split(b)
-		local units, others = {}, {}
-		for _, ply in ipairs(rest) do table.insert(ply:Team() == 2 and units or others, ply) end
-
-		local chips = ui.ChipsTall()
-		local bottom = chips + (#units > 0 and chips + b.gap or 0)
-		local wallH = b.h - bottom - b.gap
-		local halfW = b.w / 2
-		local tagTall = S(92)
-		local name, number, tag = ui.Font("impact", 30), ui.Font("main", 20), ui.Font("impact", 68)
-		local brickH, brickW = S(24), S(72)
-
-		local function Gang(list, index, x)
-			local color = Team(index)
-			local flip = index == 1
-			local step = S(30)
-			local listW = halfW - b.gap * 3
-
-			ui.Rows(b, x + b.gap * 1.5, b.y + tagTall, listW, wallH - tagTall - b.gap, list, {tall = 54, min = 330, gap = S(9)}, function(scroll, ply, rowX, y, w, h, i)
-				-- Every other name is moved a little, nobody sprays in a straight line.
-				local move = i % 2 == 0 and step or 0
-				local icon = math.max(12, S(18))
-				local wide = w - step
-
-				local row = ui.Tile(b, scroll, ply, rowX + (flip and step - move or move), y, wide, h, function(_, tall, target, self)
-					Rect(0, S(3), wide, tall - S(9), ColorAlpha(color, self:IsHovered() and 255 or 205))
-					for drip = 1, 5 do Rect(wide * (drip * 0.618 % 1), tall - S(6), S(3), S(6) * (drip * 0.414 % 1), color) end
-					Text(target:Name(), name, tall + S(12) + 2, tall / 2 - S(1), color_black, left, center, wide - tall - icon - S(96))
-					Text(target:Name(), name, tall + S(12), tall / 2 - S(3), color_white, left, center, wide - tall - icon - S(96))
-					Text(Ping(target), number, wide - S(10), tall / 2 - S(3), color_white, right, center)
-				end)
-				ui.Avatar(row, ply, S(6), S(3), h - S(9))
-				ui.Sound(row, wide - S(62) - icon, (h - icon) / 2 - S(3), icon)
-			end)
-		end
-
-		Gang(bloodz, 0, b.x)
-		Gang(groove, 1, b.x + halfW)
-
-		local DrawUnits = #units > 0 and ui.Chips(b, b.x, b.y + b.h - chips * 2 - b.gap, b.w, chips, units, {bar = swat, title = color_white, chip = Color(50, 74, 150), label = hg.L("gm-core.role_swat")})
-		local DrawChips = ui.Chips(b, b.x, b.y + b.h - chips, b.w, chips, others, {bar = Color(14, 8, 18, 235)})
-
-		local function DrawTag(index, count, x)
-			local color, key = Team(index)
-			local bright = Lighter(color, 2)
-			local text = hg.L(key) .. " x" .. count
-
-			Text(text, tag, x + 3, b.y + tagTall / 2 + 3, color_black, center, center, halfW - S(40))
-			local textW = Text(text, tag, x, b.y + tagTall / 2, bright, center, center, halfW - S(40))
-			for drip = 1, 6 do
-				local seed = drip * 0.618 % 1
-				Rect(x - textW / 2 + textW * seed, b.y + tagTall * 0.72, S(4), S(8) + S(22) * (drip * 0.414 % 1), bright)
+		if not ui.Low() then
+			for i = 1, 14 do
+				local rise = (Random(i) + now * (0.2 + 0.2 * Random(i + 9))) % 1
+				Stamp("glow", middle + math.sin(now * 2 + i * 2) * S(60), h * 0.24 * (1 - rise), S(26), S(26), cyan, 255 * (1 - rise))
 			end
 		end
+		ui.Horizon(b, "city", 170, Tint(6, 10, 14), ui.Ground(b) * 0.5)
 
-		b.Paint = function()
-			ui.Header(b, center, "impact")
-			ui.Info(b, left)
+		Write(TeamName(0) .. "  " .. #rebels, "bold", 46, b.x + half / 2, b.y + S(34), orange, center, center, nil, Tint(70, 24, 0))
+		Write(TeamName(1) .. "  " .. #combine, "mono", 44, w - b.x - half / 2, b.y + S(34), cyan, center, center, nil, Tint(0, 60, 74))
 
-			Rect(b.x, b.y, b.w, wallH, wall)
-			surface.SetDrawColor(mortar)
-			for row = 0, math.floor(wallH / brickH) do
-				local y = b.y + row * brickH
-				local tall = math.min(brickH, b.y + wallH - y)
-				surface.DrawRect(b.x, y, b.w, 2)
-				for x = row % 2 * brickW / 2, b.w - 2, brickW do surface.DrawRect(b.x + x, y, 2, tall) end
-			end
-
-			DrawTag(0, #bloodz, b.x + halfW / 2)
-			DrawTag(1, #groove, b.x + halfW * 1.5)
-			if DrawUnits then DrawUnits() end
-			DrawChips()
-		end
-	end}
+		ui.Title(b, w / 2, S(74), {face = "mono", size = 78, color = Tint(226, 252, 255), glow = Tint(0, 110, 130)})
+		ui.Info(b, cyan, "mono")
+		audience()
+	end
 end
 --//
 
---\\ Half-Life 2 deathmatch: resistance radio against a Combine terminal
-do
-	local screen, scan = Color(2, 12, 16, 235), Color(60, 215, 225, 12)
-	local rebel, rebelDark, rebelScreen, rebelMark = Color(255, 160, 50), Color(70, 38, 10, 220), Color(22, 14, 6, 235), Color(255, 160, 50, 18)
+--\\ Crisis response: pins on the map of the operation, one dashed route connects them
+function zb.Boards.criresp(b)
+	local red, paper, line = Tint(226, 40, 42), Tint(226, 220, 200), Tint(150, 178, 160)
+	local audience = ui.Audience(b, {face = "mono", size = 18, title = red, ring = red, color = paper})
 
-	zb.Boards.hl2dm = {wide = 0.82, tall = 0.84, build = function(b)
-		local rebels, combine, others = Split(b)
-		local chips = ui.ChipsTall()
-		local halfW = math.floor((b.w - b.gap * 2) / 2)
-		local paneH = b.h - chips - b.gap * 2
-		local headTall = S(66)
-		local mono, small, lambda = ui.Font("mono", 22), ui.Font("mono", 17), ui.Font("serif", 420)
-		local sign, name, number = ui.Font("serif", 32), ui.Font("bold", 23), ui.Font("main", 22)
-		local codeTall = ui.Tall(mono) + ui.Tall(small)
-		local rightX = b.x + halfW + b.gap * 2
-		local cyan = hg.MenuTheme.accent
-		local faded = ColorAlpha(cyan, 170)
+	local function Tall(w) return math.floor(w * 208 / 160 * 0.86) + ui.CaptionTall("mono", 19) + S(4) end
 
-		ui.Rows(b, b.x + b.gap, b.y + headTall, halfW - b.gap * 2, paneH - headTall - b.gap, rebels, {tall = 54, min = 330}, function(scroll, ply, x, y, w, h)
-			local icon = math.max(12, S(18))
-			local row = ui.Tile(b, scroll, ply, x, y, w, h, function(wide, tall, target, self)
-				Rect(0, 0, wide, tall, self:IsHovered() and ColorAlpha(rebel, 90) or rebelDark)
-				Rect(0, 0, S(4), tall, rebel)
-				Text("λ", sign, S(24), tall / 2, rebel, center, center)
-				Text(target:Name(), name, tall + S(54), tall / 2, color_white, left, center, wide - tall - icon - S(160))
-				Text(Ping(target), number, wide - S(12), tall / 2, rebel, right, center)
-			end)
-			ui.Avatar(row, ply, S(44), 3, h - 6)
-			ui.Sound(row, w - S(76) - icon, (h - icon) / 2, icon)
-		end)
+	local places, tileW, scrolls = ui.Cluster(b, b.x + S(20), b.y + S(20), b.wide - S(40), b.tall - S(24), b.players, {
+		max = 178, min = 92, gap = 34, line = 34, tall = Tall, snake = true, loose = 0.5,
+		bend = function(t) return S(36) * (1 + math.sin(t * math.pi * 3)) end,
+	}, function(parent, ply, x, y, w, h)
+		local wide = w * 0.86
+		local high = wide * 208 / 160
+		local size = wide * 0.76
 
-		ui.Rows(b, rightX + b.gap, b.y + headTall, halfW - b.gap * 2, paneH - headTall - b.gap, combine, {tall = 54, min = 330}, function(scroll, ply, x, y, w, h, i)
-			local icon = math.max(12, S(18))
-			local code = string.format("C17:%02d.%02d", i, (i * 37 + 11) % 100)
-			local row = ui.Tile(b, scroll, ply, x, y, w, h, function(wide, tall, target, self)
-				ui.Outline(0, 0, wide, tall, self:IsHovered() and cyan or hg.MenuTheme.line)
-				if self:IsHovered() then Rect(0, 0, wide, tall, hg.MenuTheme.mark) end
-				-- A crowded team has no space for the unit code
-				if tall >= codeTall then Text(code, small, tall + S(10), S(5), faded) end
-				Text("> " .. target:Name(), mono, tall + S(10), tall >= codeTall and tall - S(4) or tall / 2, color_white, left, tall >= codeTall and TEXT_ALIGN_BOTTOM or center, wide - tall - icon - S(110))
-				Text(Ping(target) .. "ms", small, wide - S(10), tall / 2, cyan, right, center)
-			end)
-			ui.Avatar(row, ply, 3, 3, h - 6)
-			ui.Sound(row, w - S(78) - icon, (h - icon) / 2, icon)
-		end)
+		ui.Token(b, parent, ply, x, y, w, h, {
+			face = {"disc", (w - size) / 2, wide * 0.5 - size / 2, size, size},
+			badge = {w / 2 + size * 0.42, wide * 0.5 + size * 0.42},
+			pivot = high,
+			grow = 0.14,
+			back = function(_, hover, middle)
+				Stamp("glow", middle / 2, high, wide * 0.9, wide * 0.34, color_black, 255)
+				Stamp("pin", middle / 2 + S(3), high / 2 + S(4), wide, high, color_black, 150)
+				Stamp("pin", middle / 2, high / 2, wide, high, (hover > 0.5 or ply == LocalPlayer()) and paper or red)
+			end,
+			front = function(target, _, middle)
+				Stamp("ring", middle / 2, wide * 0.5, size * 1.1, size * 1.1, Tint(60, 8, 12))
+				ui.Caption(target, "mono", 19, middle / 2, high + S(2), middle * 1.12, paper)
+			end,
+		})
+	end)
 
-		local DrawChips = ui.Chips(b, b.x, b.y + b.h - chips, b.w, chips, others, {bar = screen, face = "mono"})
+	local route = {}
+	if not scrolls then
+		local tip = tileW * 0.86 * 208 / 160
+		local lastX, lastY = 0, places[1] and places[1].y + tip or 0
 
-		b.Paint = function()
-			local _, rebelName = Team(0)
-			local _, combineName = Team(1)
-			local cursor = CurTime() % 1 < 0.5 and "_" or ""
-
-			ui.Header(b, left, "mono", cyan)
-			ui.Info(b, right, cyan, "mono")
-
-			Rect(b.x, b.y, halfW, paneH, rebelScreen)
-			Text("λ", lambda, b.x + halfW / 2, b.y + paneH / 2, rebelMark, center, center)
-			ui.Outline(b.x, b.y, halfW, paneH, ColorAlpha(rebel, 120), 2)
-			Text(hg.L(rebelName) .. " (" .. #rebels .. ")", ui.Font("bold", 34), b.x + b.gap * 2, b.y + headTall / 2, rebel, left, center, halfW - S(40))
-
-			Rect(rightX, b.y, halfW, paneH, screen)
-			surface.SetDrawColor(scan)
-			for y = 0, paneH - 2, S(6) do surface.DrawRect(rightX, b.y + y, halfW, 1) end
-			surface.DrawRect(rightX, b.y + CurTime() * 0.15 % 1 * (paneH - S(40)), halfW, S(40))
-			ui.Outline(rightX, b.y, halfW, paneH, ColorAlpha(cyan, 160), 2)
-			Text("//" .. hg.L(combineName) .. " [" .. #combine .. "]" .. cursor, ui.Font("mono", 32), rightX + b.gap * 2, b.y + headTall / 2, cyan, left, center, halfW - S(40))
-			DrawChips()
+		for _, place in ipairs(places) do
+			local x, y = place.x + tileW / 2, place.y + tip
+			for _, point in ipairs(ui.Curve(lastX, lastY, x, y, (lastX + x) / 2, (lastY + y) / 2 - S(110), 14)) do route[#route + 1] = point end
+			lastX, lastY = x, y
 		end
-	end}
-end
---//
+	end
 
---\\ Crisis response: the operation file. It does not say who is a suspect.
-do
-	local paper, paperAlt, ink, grid = Color(208, 212, 214), Color(192, 197, 201), Color(24, 28, 36), Color(60, 100, 190, 26)
-	local board, stamp, metal = Color(16, 22, 40, 235), Color(190, 24, 28), Color(90, 96, 104)
+	b.Paint = function(w, h)
+		local now = ui.Now()
 
-	zb.Boards.criresp = {wide = 0.8, tall = 0.86, build = function(b)
-		local sideW = S(400)
-		local tableW = b.w - sideW - b.gap
-		local headTall, clip = S(44), S(18)
-		local mono, bold = ui.Font("mono", 21), ui.Font("mono", 24)
-		local tableY = b.y + clip
-		local sideX = b.x + tableW + b.gap
-		local briefH = math.floor(b.h * 0.4)
-
-		ui.Rows(b, b.x + b.gap, tableY + headTall + S(4), tableW - b.gap * 2, b.h - clip - headTall - b.gap, b.players, {tall = 46, min = 440, gap = 0}, function(scroll, ply, x, y, w, h, i)
-			local icon = math.max(12, S(18))
-			local row = ui.Tile(b, scroll, ply, x, y, w, h, function(wide, tall, target, self)
-				Rect(0, 0, wide, tall, self:IsHovered() and color_white or i % 2 == 0 and paperAlt or paper)
-				Rect(0, tall - 1, wide, 1, ColorAlpha(ink, 60))
-				Text(string.format("%02d", i), mono, S(28), tall / 2, stamp, center, center)
-				Text(target:Name(), mono, tall + S(64), tall / 2, ink, left, center, wide - tall - icon - S(170))
-				Text(Ping(target), mono, wide - S(12), tall / 2, ink, right, center)
-			end)
-			ui.Avatar(row, ply, S(54), 2, h - 4)
-			ui.Sound(row, w - S(76) - icon, (h - icon) / 2, icon)
-		end)
-
-		local watchY = b.y + briefH + b.gap
-		ui.List(b, sideX + b.gap, watchY + S(48), sideW - b.gap * 2, b.h - briefH - b.gap - S(56), b.watchers, {text = color_white, row = Color(255, 255, 255, 12), face = "mono"})
-
-		b.Paint = function()
-			ui.Header(b, left, "mono", color_white)
-			ui.Info(b, right, nil, "mono")
-
-			Rect(b.x, tableY, tableW, b.h - clip, paper)
-			Rect(b.x + tableW / 2 - S(80), b.y, S(160), clip + S(8), metal)
-			Rect(b.x + b.gap, tableY + headTall, tableW - b.gap * 2, 2, ink)
-			Text(ui.Label(b, "players") .. " (" .. #b.players .. ")", bold, b.x + b.gap * 2, tableY + headTall / 2 + S(4), ink, left, center)
-			Text(hg.L("mode-themes.latency"), mono, b.x + tableW - b.gap * 2, tableY + headTall / 2 + S(4), ink, right, center)
-
-			Rect(sideX, b.y, sideW, briefH, board)
-			surface.SetDrawColor(grid)
-			for x = S(24), sideW, S(24) do surface.DrawRect(sideX + x, b.y, 1, briefH) end
-			for y = S(24), briefH, S(24) do surface.DrawRect(sideX, b.y + y, sideW, 1) end
-			ui.Outline(sideX, b.y, sideW, briefH, ColorAlpha(hg.MenuTheme.accent2, 150), 2)
-			Text(hg.L("mode-themes.target_area"), mono, sideX + S(18), b.y + S(16), ColorAlpha(color_white, 150))
-			Text(game.GetMap(), bold, sideX + S(18), b.y + S(16) + ui.Tall(mono), color_white, nil, nil, sideW - S(36))
-			Text(hg.L("mode-themes.operation_time"), mono, sideX + S(18), b.y + S(92), ColorAlpha(color_white, 150))
-			Text(ui.Elapsed(), ui.Font("mono", 58), sideX + S(18), b.y + S(92) + ui.Tall(mono), color_white)
-
-			local font = ui.Font("mono", 30)
-			surface.SetFont(font)
-			local text = hg.L("mode-themes.secret")
-			local stampW = surface.GetTextSize(text) + S(28)
-			local stampH = ui.Tall(font) + S(12)
-			ui.Outline(sideX + sideW - stampW - S(18), b.y + briefH - stampH - S(18), stampW, stampH, stamp, math.max(2, S(4)))
-			Text(text, font, sideX + sideW - stampW / 2 - S(18), b.y + briefH - stampH / 2 - S(18), stamp, center, center)
-
-			Rect(sideX, watchY, sideW, b.h - briefH - b.gap, board)
-			ui.Outline(sideX, watchY, sideW, b.h - briefH - b.gap, ColorAlpha(hg.MenuTheme.accent2, 150), 2)
-			Text(ui.Label(b, "watchers"), bold, sideX + S(18), watchY + S(12), hg.MenuTheme.accent, nil, nil, sideW - S(36))
-			if #b.watchers == 0 then Text(hg.L("mode-themes.nobody"), mono, sideX + S(18), watchY + S(50), ColorAlpha(color_white, 120)) end
+		ui.Backdrop(b, Tint(18, 28, 30), 236)
+		ui.Repeat("topo", 0, 0, w, h, S(820), line, 70, now * 0.004, now * 0.002)
+		for i = 1, 9 do
+			ui.Rect(w * i / 10, 0, 1, h, line, 26)
+			Write(string.char(64 + i), "mono", 18, w * i / 10 + S(6), h - S(24), line, nil, nil, nil, false)
 		end
-	end}
+		for i = 1, 5 do ui.Rect(0, h * i / 6, w, 1, line, 26) end
+		Stamp("stain", w * 0.87, h * 0.72, S(380), S(380), Tint(120, 74, 34), 190, 40)
+		Stamp("glow", w / 2, h * 0.52, w * 0.8, h * 0.9, red, 34)
+
+		-- Dashes of the route walk towards the goal.
+		local step = math.floor(now * 6)
+		for i = 1, #route - 1 do
+			if (i - step) % 3 ~= 0 then ui.Line(route[i].x, route[i].y, route[i + 1].x, route[i + 1].y, S(6), paper, 190) end
+		end
+
+		ui.Title(b, w / 2, S(78), {face = "mono", size = 84, color = paper})
+		ui.Info(b, red, "mono")
+
+		-- Stamp
+		local x, y = w - S(330), S(124)
+		ui.Push(b.frame, x, y, 14, 1)
+		Stamp("scratch", x, y, S(300), S(130), red, 220)
+		Write(hg.L("mode-themes.secret"), "impact", 60, x, y, red, center, center, nil, false)
+		ui.Pop()
+		audience()
+	end
 end
 --//
