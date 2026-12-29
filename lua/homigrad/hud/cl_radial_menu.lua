@@ -138,7 +138,7 @@ local function Dark(middleX, middleY)
 
 	if not hole then
 		draw.NoTexture()
-		surface.SetDrawColor(0, 0, 0, 190)
+		surface.SetDrawColor(0, 0, 0, 240)
 		draw.CirclePart(middleX, middleY, high, 60, 1, 0)
 
 		return
@@ -151,7 +151,8 @@ local function Dark(middleX, middleY)
 	local noise = art.Get("noise")
 	if not noise or hg.ConVars.potatopc:GetBool() then return end
 
-	-- The dirt jumps 24 times per second. The picture is 256x128.
+	-- The dirt jumps 24 times per second. The picture is 256x128. It is hardly visible and only lies where the screen is black
+	-- already. The colour has to be dark itself: the game mixes in linear light, there a pale one is bright even with little alpha.
 	local step = math.floor(RealTime() * 24) % 4096
 	local moveX, moveY = math.sin(step * 127.1) * 43758.5453 % 1, math.sin(step * 311.7) * 43758.5453 % 1
 	local tileX, tileY = S(98), S(48)
@@ -162,11 +163,11 @@ local function Dark(middleX, middleY)
 	for y = -high, high - 1, tileY do
 		for x = -wide, wide - 1, tileX do
 			local far = math.sqrt(((x + tileX / 2) / wide) ^ 2 + ((y + tileY / 2) / high) ^ 2)
-			local strength = Soft(far, 0.2, 0.5) * (1 - Soft(far, 0.55, 0.95))
+			local strength = Soft(far, 0.34, 0.5) * (1 - Soft(far, 0.56, 0.8))
 
 			if strength > 0.05 then
 				local u, v = moveX + x * scale / 256, moveY + y * scale / 128
-				surface.SetDrawColor(226, 222, 206, 36 * strength)
+				surface.SetDrawColor(18, 18, 16, 200 * strength)
 				surface.DrawTexturedRectUV(middleX + x, middleY + y, tileX, tileY, u, v, u + tileX * scale / 256, v + tileY * scale / 128)
 			end
 		end
