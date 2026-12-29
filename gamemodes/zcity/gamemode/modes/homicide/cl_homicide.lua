@@ -26,6 +26,7 @@ net.Receive("HMCD_RoundStart",function()
 	lply.isTraitor = net.ReadBool()
 	lply.isGunner = net.ReadBool()
 	MODE.Type = net.ReadString()
+	zb.UpdateMenuTheme()
 	local screen_time_is_default = net.ReadBool()
 	lply.SubRole = net.ReadString()
 	lply.MainTraitor = net.ReadBool()
@@ -466,127 +467,57 @@ end)
 local colGray = Color(85,85,85)
 local colRed = Color(130,10,10)
 local colRedUp = Color(160,30,30)
-
-local colBlue = Color(10,10,160)
-local colBlueUp = Color(40,40,160)
-local col = Color(255,255,255,255)
-
 local colSpect1 = Color(75,75,75,255)
-local colSpect2 = Color(255,255,255)
-
-local colorBG = Color(55,55,55,255)
-local colorBGBlacky = Color(40,40,40,255)
-
-local blurMat = Material("pp/blurscreen")
-local Dynamic = 0
-
-BlurBackground = BlurBackground or hg.DrawBlur
-
-if IsValid(hmcdEndMenu) then
-	hmcdEndMenu:Remove()
-	hmcdEndMenu = nil
-end
 
 CreateEndMenu = function(traitor)
-	if IsValid(hmcdEndMenu) then
-		hmcdEndMenu:Remove()
-		hmcdEndMenu = nil
-	end
-
-	Dynamic = 0
-	hmcdEndMenu = vgui.Create("ZFrame")
-
-	if !IsValid(hmcdEndMenu) then return end
-
+	local crowd = hg.MenuTheme.crowd or hg.MenuTheme.row
+	local crowdUp = Color(crowd.r + 30, crowd.g + 30, crowd.b)
 	local players = {}
 
 	local traitorName = IsValid(traitor) and traitor:GetPlayerName()
 	local traitorNick = IsValid(traitor) and traitor:Nick()
 
+	-- Roles are cleared shortly after the round, so keep a copy for the rows.
 	for i, ply in player.Iterator() do
 		if not IsValid(ply) or ply:Team() == TEAM_SPECTATOR then continue end
-		
+
 		players[#players + 1] = {
+			index = i,
 			nick = ply:Nick(),
 			name = ply:GetPlayerName(),
-			isTraitor = ply.isTraitor,
-			isGunner = ply.isGunner,
+			isTraitor = ply.isTraitor == true,
 			incapacitated = ply.organism and ply.organism.otrub,
 			alive = ply:Alive(),
 			col = ply:GetPlayerColor():ToColor(),
 			frags = ply:Frags(),
-			steamid = ply:IsBot() and "BOT" or ply:SteamID64(),
+			steamid = zb.ModeUI.GetProfileID(ply),
 		}
 	end
 
-	surface.PlaySound("ambient/alarms/warningbell1.wav")
+	table.sort(players, function(a, b)
+		if a.isTraitor ~= b.isTraitor then return a.isTraitor end
+		return a.index < b.index
+	end)
 
-	local sizeX,sizeY = ScrW() / 2.5, ScrH() / 1.2
-	local posX,posY = ScrW() / 1.3 - sizeX / 2, ScrH() / 2 - sizeY / 2
-
-	hmcdEndMenu:SetPos(posX, posY)
-	hmcdEndMenu:SetSize(sizeX, sizeY)
-	hmcdEndMenu:MakePopup()
-	hmcdEndMenu:SetKeyboardInputEnabled(false)
-	hmcdEndMenu:ShowCloseButton(false)
-
-	local closebutton = vgui.Create("DButton", hmcdEndMenu)
-	closebutton:SetPos(5, 5)
-	zb.ModeUI.SetupClose(closebutton)
-
-	closebutton.DoClick = function()
-		if IsValid(hmcdEndMenu) then
-			hmcdEndMenu:Close()
-			hmcdEndMenu = nil
-		end
+	local function GetHeading()
+		return hg.L("modes-a.traitor_reveal", traitorName or hg.L("modes-a.unknown"), traitorNick or hg.L("modes-a.unknown"))
 	end
 
+	zb.ModeUI.OpenEndMenu(GetHeading, false, function(scroll, AddRow)
+		for _, info in ipairs(players) do
+			local row = AddRow(scroll, math.max(32, ScreenScale(17)))
 
-	hmcdEndMenu.PaintOver = function(self,w,h)
-		surface.SetFont( "ZB_InterfaceMediumLarge" )
-		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local heading = hg.L("modes-a.traitor_reveal", traitorName or hg.L("modes-a.unknown"), traitorNick or hg.L("modes-a.unknown"))
-		heading = zb.ModeUI.Fit(heading, "ZB_InterfaceMediumLarge", w - 2 * (closebutton:GetWide() + 12))
-		local lengthX, lengthY = surface.GetTextSize(heading)
-		surface.SetTextPos((w - lengthX) / 2, ScreenScale(7))
-		surface.DrawText(heading)
-	end
+			row.Paint = function(self, w, h)
+				local top = (info.isTraitor and colRed) or (info.alive and crowd) or colGray
+				local bottom = info.isTraitor and (info.alive and colRedUp or colSpect1) or ((info.alive and !info.incapacitated) and crowdUp) or colSpect1
+				zb.ModeUI.DrawRow(w, h, top, bottom)
 
-	-- PLAYERS
-	local DScrollPanel = vgui.Create("DScrollPanel", hmcdEndMenu)
-	DScrollPanel:SetPos(10, 80)
-	DScrollPanel:SetSize(sizeX - 20, sizeY - 90)
-
-	for i, info in ipairs(players) do
-		local but = vgui.Create("DButton",DScrollPanel)
-
-		but:SetTall(math.max(32, ScreenScale(17)))
-		but:Dock(TOP)
-		but:DockMargin( 8, 6, 8, -1 )
-		but:SetText("")
-
-		but.Paint = function(self,w,h)
-			local col1 = (info.isTraitor and colRed) or (info.alive and colBlue) or colGray
-			local col2 = info.isTraitor and (info.alive and colRedUp or colSpect1) or ((info.alive and !info.incapacitated) and colBlueUp) or colSpect1
-			local name = info.nick
-			surface.SetDrawColor(col1.r, col1.g, col1.b, col1.a)
-			surface.DrawRect(0, 0, w, h)
-			surface.SetDrawColor(col2.r, col2.g, col2.b, col2.a)
-			surface.DrawRect(0, h / 2, w, h / 2)
-
-			local status = not info.alive and hg.L("modes-a.died") or (info.incapacitated and hg.L("modes-a.down") or "")
-			zb.ModeUI.DrawResult(self, w, h, info.name, status, name, info.col, info.frags)
+				local status = not info.alive and hg.L("modes-a.died") or (info.incapacitated and hg.L("modes-a.down") or "")
+				zb.ModeUI.DrawResult(self, w, h, info.name, status, info.nick, info.col, info.frags)
+			end
+			row.DoClick = function() zb.ModeUI.OpenProfile(info.steamid) end
 		end
-
-		function but:DoClick()
-			if info.steamid == "BOT" then chat.AddText(Color(255, 0, 0), hg.L("modes-a.bot")) return end
-			gui.OpenURL("https://steamcommunity.com/profiles/"..info.steamid)
-		end
-
-		DScrollPanel:AddItem(but)
-	end
-
-	return true
+	end)
 end
 
 function MODE:RoundStart()
