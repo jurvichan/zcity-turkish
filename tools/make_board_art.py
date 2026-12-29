@@ -22,10 +22,21 @@ W, H = 1920, 1080          # the pictures are composed for this screen
 OUT = (800, 450)           # and saved in this size,
 OUT_SCENE = (960, 540)     # Blender pictures in this one, they have more details
 LIMIT = 40000              # compressed bytes per Lua file, the game allows 64 KB
-CREDITS = {"victim": "maestro", "hands": "maestro", "squad": "hillaro", "entry": "hillaro", "gunship": "hillaro", "airboat": "hillaro", "riot": "anapa"}
+CREDITS = {"squad": "hillaro", "gunship": "hillaro", "airboat": "hillaro"}
 # Blender pictures: tools/board_art/<name>.jpg, 1920x1080. Which layout of cl_board_modes.lua it is for ("left" and "right": the side of
-# the list), brightness and how much of the colour stays.
-SCENES = {"funye": ("credits", 1.1, 0.9)}
+# the list), brightness, how much of the colour stays and how many pixels it moves up.
+SCENES = {
+    "standard": ("left", 1.1, 0.9, 0),
+    "soe": ("left", 1.1, 0.9, 0),
+    "suicidelunatic": ("left", 1.1, 0.9, 0),
+    "gunfreezone": ("right", 1.1, 0.9, 0),
+    "wildwest": ("credits", 1.3, 0.9, 0),
+    "cstrike": ("teams", 1.15, 0.9, 110),
+    "riot": ("teams", 1.15, 0.9, 60),
+    "dm": ("right", 1.1, 0.9, 0),
+    "pathowogen": ("right", 1.0, 0.9, 0),
+    "funye": ("credits", 1.1, 0.9, 0),
+}
 yy, xx = np.mgrid[0:H, 0:W].astype("f4")
 
 
@@ -57,32 +68,21 @@ def grade(a, gain=1.0, gamma=1.0, color=0.2):
 
 
 def light(layout):
-    """Dark where the names and the round time stand"""
+    """Dark where the names, the buttons and the round time stand"""
     names = {"left": ramp(-xx, -1160, -600), "right": ramp(xx, 700, 1260), "teams": ramp(yy, 430, 690), "credits": ramp(yy, 500, 800)}[layout]
+    if layout in ("left", "right"): names = np.maximum(names, ramp(yy, 850, 960))  # spectators and buttons
     across = {"right": ramp(-xx, -590, -360), "teams": ramp(-np.abs(xx - 960), -420, -180)}.get(layout, ramp(xx, 1330, 1560))
-    return (1 - 0.92 * names) * (1 - 0.75 * across * ramp(-yy, -330, -210))
+    clock = across * ramp(-yy, -330, -210)
+    if layout == "teams": clock = np.maximum(clock, ramp(-xx, -620, -420) * ramp(-yy, -190, -120))  # name of the mode
+    return (1 - 0.92 * names) * (1 - 0.75 * clock)
 
 
 def pictures():
-    man = load("deathmatch.png", [(1730, 1000, 1914, 1074)])
-    a = grade(place(man, 1.06, 1005, 545, 1300, 590), 1.65, 1.0, 0.08)
-    yield "victim", a * (0.03 + 0.97 * ramp(xx, 600, 1160)) * (1 - 0.9 * ramp(yy, 700, 930)) * (1 - 0.8 * np.exp(-((xx - 1720) / 230) ** 2 - ((yy - 170) / 130) ** 2))[..., None]
-
-    a = grade(place(man, 1.9, 1560, 480, 560, 470), 1.7, 1.0, 0.16)
-    yield "hands", a * (1 - 0.97 * ramp(xx, 700, 1240)) * (1 - 0.85 * ramp(yy, 720, 960))
-
     both = load("swatteam.png", [(1730, 1010, 1914, 1074)])
     right = ramp(xx, 930, 960)
     a = grade(both, 1, 1, 0.22)
     a = place(a * (1 - right) * 1.7 + a ** 1.9 * right * 0.42, 1.08, 960, 440, 960, 330)
     yield "squad", np.clip(a, 0, 1) * (1 - 0.96 * ramp(yy, 400, 680))
-
-    a = grade(place(both * (1 - ramp(xx, 880, 900)), 1.95, 560, 560, 1230, 540), 2.1, 1.0, 0.2)
-    yield "entry", a * (1 - 0.95 * ramp(yy, 430, 690)) * ramp(xx, 140, 620) * (1 - ramp(xx, 1640, 1860))
-
-    street = load("riot.png", [(1610, 990, 1880, 1060)])
-    a = grade(place(street, 1.0, 960, 540, 960, 420), 1.35, 1.15, 0.22)
-    yield "riot", a * (1 - 0.96 * ramp(yy, 430, 700))
 
     cellar = load("20260125163508_1.jpg")
     a = grade(place(cellar, 1.5, 830, 520, 960, 330), 3.1, 1.1, 0.2)
@@ -96,18 +96,12 @@ def pictures():
     yield "airboat", a * (0.05 + 0.95 * ramp(xx, 420, 900)) * (1 - 0.92 * ramp(yy, 720, 960)) * (1 - 0.7 * ramp(xx, 1500, 1920))
 
     night = load("20E81B1.JPG")
-    a = grade(place(night, 1.2, 400, 200, 1130, 240), 1.3, 1.05, 0.25)
-    yield "night", a * ramp(xx, 655, 1100) * (1 - 0.88 * ramp(yy, 720, 960))
-
     a = grade(place(night, 2.0, 800, 470, 640, 470), 1.35, 1.1, 0.25)
     yield "block", a * (1 - 0.96 * ramp(xx, 700, 1260)) * (1 - 0.88 * ramp(yy, 720, 960))
 
-    fire = load("barrels.jpg", [(895, 262, 1025, 292), (1632, 0, 1919, 72)])
-    a = grade(place(fire, 1.35, 1180, 560, 1290, 560), 1.0, 1.35, 0.45)
-    yield "fire", a * (0.03 + 0.97 * ramp(xx, 560, 1120)) * (1 - 0.92 * ramp(yy, 740, 950)) * (1 - 0.85 * ramp(xx, 1300, 1560) * ramp(-yy, -330, -210))
-
-    for name, (layout, gain, color) in SCENES.items():
-        yield name, grade(load(name + ".jpg", folder=ART), gain, 1.2, color) * light(layout)
+    for name, (layout, gain, color, up) in SCENES.items():
+        a = np.pad(load(name + ".jpg", folder=ART)[up:], ((0, up), (0, 0), (0, 0)))
+        yield name, grade(a, gain, 1.2, color) * light(layout)
 
 
 def jpeg(a, scene):
