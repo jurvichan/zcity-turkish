@@ -19,7 +19,7 @@ hg.Lang.Add("tr", {
 	["saldirgan.end_cancelled"] = "Yeterli oyuncu yok.",
 	["saldirgan.end_stopped"] = "Saldırgan durduruldu: %s",
 	["saldirgan.end_left"] = "Saldırgan oyundan çıktı: %s",
-	["saldirgan.end_killed_all"] = "Kimse hayatta kalmadı. Saldırgan: %s",
-	["saldirgan.end_survived"] = "Hayatta kalanlar kurtuldu. Saldırgan: %s",
+	["saldirgan.end_killed_all"] = "Kimse kurtulamadı. Saldırgan: %s",
+	["saldirgan.end_survived"] = "Kurtuldular. Saldırgan: %s",
 	["saldirgan.end_escaped"] = "Saldırgan kaçtı: %s",
 })

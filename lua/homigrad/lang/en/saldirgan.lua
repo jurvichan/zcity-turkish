@@ -20,6 +20,6 @@ hg.Lang.Add("en", {
 	["saldirgan.end_stopped"] = "Shooter stopped: %s",
 	["saldirgan.end_left"] = "The shooter left the game: %s",
 	["saldirgan.end_killed_all"] = "Nobody survived. Shooter: %s",
-	["saldirgan.end_survived"] = "The survivors got away. Shooter: %s",
+	["saldirgan.end_survived"] = "They got away. Shooter: %s",
 	["saldirgan.end_escaped"] = "The shooter escaped: %s",
 })
