@@ -74,6 +74,7 @@ hg.Lang.Add("en", {
 	["gm-core.mode_hmcd"] = "Homicide",
 	["gm-core.mode_fear"] = "Homicide2",
 	["gm-core.mode_funye"] = "Detonator",
+	["gm-core.mode_type05"] = "Hunt Protocol",
 	["gm-core.mode_pathowogen"] = "Pathowogen :3",
 	["gm-core.mode_riot"] = "Riot",
 	["gm-core.mode_scugarena"] = "Slug Arena",
