@@ -29,7 +29,6 @@ hg.Lang.Add("tr", {
 	["mode-themes.current_mode"] = "Şu anki mod: %s",
 	["mode-themes.title_default"] = "Skor tablosu",
 	["mode-themes.watchers"] = "İzleyenler:",
-	["mode-themes.picture_by"] = "Görüntü: %s",
 	["mode-themes.join_watch"] = "İzleyici ol",
 	["mode-themes.join_play"] = "Oyuna katıl",
 })

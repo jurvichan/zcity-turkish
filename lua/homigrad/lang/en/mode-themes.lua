@@ -29,7 +29,6 @@ hg.Lang.Add("en", {
 	["mode-themes.current_mode"] = "Current mode: %s",
 	["mode-themes.title_default"] = "Scoreboard",
 	["mode-themes.watchers"] = "Watching:",
-	["mode-themes.picture_by"] = "Picture: %s",
 	["mode-themes.join_watch"] = "Spectate",
 	["mode-themes.join_play"] = "Join the game",
 })
