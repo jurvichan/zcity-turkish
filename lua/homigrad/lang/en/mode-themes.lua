@@ -15,6 +15,7 @@ hg.Lang.Add("en", {
 	["mode-themes.superfighters"] = "Punch, throw, be the last one standing.",
 	["mode-themes.scugarena"] = "Survive until the rain comes.",
 	["mode-themes.funye"] = "Pass the bomb on before it goes off.",
+	["mode-themes.homelander"] = "Ten minutes. He finds everybody he can.",
 	["mode-themes.event"] = "Today the admins make the rules.",
 	["mode-themes.coop"] = "Follow Gordon to the end of the map.",
 	["mode-themes.defense"] = "The wave is coming. Hold your ground.",

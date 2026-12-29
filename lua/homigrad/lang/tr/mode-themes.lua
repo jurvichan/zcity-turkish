@@ -15,6 +15,7 @@ hg.Lang.Add("tr", {
 	["mode-themes.superfighters"] = "Yumrukla, fırlat, son kalan sen ol.",
 	["mode-themes.scugarena"] = "Yağmur gelene kadar hayatta kal.",
 	["mode-themes.funye"] = "Bomba sende patlamadan başkasına geçir.",
+	["mode-themes.homelander"] = "On dakika. Bulduğu herkesi öldürür.",
 	["mode-themes.event"] = "Bugün kuralları adminler koyuyor.",
 	["mode-themes.coop"] = "Haritanın sonuna kadar Gordon'u takip et.",
 	["mode-themes.defense"] = "Dalga geliyor. Mevzini koru.",
