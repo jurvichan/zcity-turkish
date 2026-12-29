@@ -282,7 +282,7 @@ MODE.TypeObjectives.supermario = {
 	},
 }
 
-function MODE:RenderScreenspaceEffects()
+function MODE:HUDPaintBackground()
 	-- MODE.DynamicFadeScreenEndTime = MODE.DynamicFadeScreenEndTime or 0
 	fade_end_time = MODE.DynamicFadeScreenEndTime or 0
 	local time_diff = fade_end_time - CurTime()

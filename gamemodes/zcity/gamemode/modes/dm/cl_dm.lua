@@ -94,7 +94,7 @@ function MODE:PostDrawTranslucentRenderables(bDepth, bSkybox, isDraw3DSkybox)
 	--zonemodel:DrawModel()
 end
 
-function MODE:RenderScreenspaceEffects()
+function MODE:HUDPaintBackground()
     if zb.ROUND_START + 7.5 < CurTime() then return end
 	
     local fade = math.Clamp(zb.ROUND_START + 7.5 - CurTime(),0,1)

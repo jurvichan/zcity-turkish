@@ -36,7 +36,7 @@ hook.Add( "StartCommand", "TDM_DisallowMoveOrShoting", function( ply, mv )
 	end
 end)
 
-function MODE:RenderScreenspaceEffects()
+function MODE:HUDPaintBackground()
     local StartTime = zb.ROUND_START or CurTime()
 	if StartTime + 7.5 < CurTime() then return end
     local fade = math.Clamp(StartTime + 7.5 - CurTime(),0,1)

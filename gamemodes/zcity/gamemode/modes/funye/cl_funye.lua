@@ -88,7 +88,7 @@ end
 --//
 
 --\\ HUD
-function MODE:RenderScreenspaceEffects()
+function MODE:HUDPaintBackground()
 	if zb.ROUND_START + 7.5 < CurTime() then return end
 
 	zb.StartScreen.Paint("funye", CurTime() - zb.ROUND_START, math.Clamp(zb.ROUND_START + 7.5 - CurTime(), 0, 1))

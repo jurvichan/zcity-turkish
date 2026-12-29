@@ -70,7 +70,7 @@ local slugcat = {
     color1 = Color(190,15,15)
 }
 
-function MODE:RenderScreenspaceEffects()
+function MODE:HUDPaintBackground()
     if not zb.ROUND_START or zb.ROUND_START + 7.5 < CurTime() then return end
 	
     local fade = math.Clamp(zb.ROUND_START + 7.5 - CurTime(),0,1)

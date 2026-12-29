@@ -94,8 +94,6 @@ hg.fearphrase2 = hg.fearphrase2 or nil
 function MODE:RenderScreenspaceEffects()
 	local lply = LocalPlayer()
 
-	self.BaseClass.RenderScreenspaceEffects(self)
-
 	local disappearance = lply:GetNetVar("disappearance", nil)
 
 	if disappearance and !hg.fearphrase1 then

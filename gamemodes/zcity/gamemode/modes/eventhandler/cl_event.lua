@@ -46,7 +46,7 @@ local mat = Material("hmcd_dmzone")
 
 local mapsize = 7500
 
-function MODE:RenderScreenspaceEffects()
+function MODE:HUDPaintBackground()
 	
     if zb.ROUND_START + 7.5 < CurTime() then return end
 	

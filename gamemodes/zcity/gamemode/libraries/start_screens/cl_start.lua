@@ -150,6 +150,7 @@ local function Shot(shot, ends, t, alpha, film)
 end
 
 -- Paints the picture over the whole screen. t: seconds since the start of the round. fade: 1 covers the game, 0 shows it.
+-- Call it in HUDPaintBackground. In RenderScreenspaceEffects the black of the round system (zb.fade and ScreenFade) covers it.
 -- calm: only the first picture, for a screen that waits.
 function start.Paint(name, t, fade, calm)
 	local w, h = ScrW(), ScrH()

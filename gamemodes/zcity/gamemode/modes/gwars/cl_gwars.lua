@@ -57,7 +57,7 @@ local teams = {
 	},
 }
 local lerpsnd = 0.3
-function MODE:RenderScreenspaceEffects()
+function MODE:HUDPaintBackground()
 	if zb.ROUND_START + 7.5 < CurTime() then return end
 	local fade = math.Clamp(zb.ROUND_START + 7.5 - CurTime(), 0, 1)
 	zb.StartScreen.Paint("gwars", CurTime() - zb.ROUND_START, fade)
