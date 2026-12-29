@@ -21,7 +21,6 @@ function hg.NewMenuTheme(theme)
 	theme.frame = Shade(accent, 0.608, 240)
 	theme.main = Shade(accent, 0.588)
 	theme.fill = Shade(accent, 0.608, 155)
-	theme.hover = theme.hover or Shade(accent, 0.7, 110)
 	theme.mark = Shade(accent, 1, 45)
 	theme.row = theme.row or Shade(accent, 0.45)
 	theme.rowUp = theme.rowUp or Shade(theme.row, 1.25)
@@ -32,7 +31,6 @@ end
 local default = hg.NewMenuTheme({
 	accent = Color(255, 0, 0),
 	backdrop = Color(10, 10, 19, 235),
-	hover = Color(176, 40, 40, 100),
 	row = Color(130, 10, 10),
 	rowUp = Color(160, 30, 30),
 })

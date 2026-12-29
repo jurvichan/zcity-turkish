@@ -1,5 +1,7 @@
 """Makes the pictures of the scoreboards (libraries/scoreboards/cl_art_*.lua) from gamemodes/zcity/backgrounds.
 
+The radial menu (homigrad/hud/cl_radial_menu.lua) uses "hole" and "smear" from here too.
+
 The board looks like a worn out tape, so the pictures are small, soft and nearly without colour. The moving dirt is drawn by the
 game (cl_board.lua). Clients of this repository only download Lua, that is why the files are packed into Lua.
 
@@ -12,7 +14,7 @@ import base64, glob, io, lzma, os, sys
 import numpy as np
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFont
-from scipy.ndimage import gaussian_filter1d, map_coordinates
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = ROOT + "/gamemodes/zcity/backgrounds/"
@@ -137,6 +139,48 @@ def lines():
     return png(Image.fromarray(np.dstack([np.zeros(a.shape + (3,), "u1"), a]), "RGBA"))
 
 
+def mask(a, size, color, steps):
+    """A picture in one colour, only the alpha channel changes. Fewer steps make a smaller file."""
+    a = np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255).astype("u1")).resize(size, Image.LANCZOS)) / 255
+    a = (np.round(a * steps) / steps * 255).astype("u1")
+    return png(Image.fromarray(np.dstack([np.full(a.shape + (3,), color, "u1"), a]), "RGBA"))
+
+
+def hole():
+    """The dark of the radial menu: open in the middle, soft outside"""
+    size = 512
+    y, x = np.mgrid[0:size, 0:size] / (size - 1) * 2 - 1
+    far = np.hypot(x, y) + gaussian_filter(np.random.default_rng(3).normal(size=(size, size)), 26) * 1.6
+    return mask((0.18 + 0.82 * ramp(far, 0.22, 0.48)[..., 0]) * 0.9 * (1 - ramp(far, 0.56, 0.97)[..., 0]), (192, 192), 0, 64)
+
+
+def smear():
+    """Wiped blood behind the chosen word of the radial menu: starts wet on the left and dries out to the right. The game colours it."""
+    wide, tall = 768, 192
+    random = np.random.default_rng(5)
+    y, x = np.meshgrid(np.linspace(-1, 1, tall), np.linspace(0, 1, wide), indexing="ij")
+
+    def wave(size, soft): return gaussian_filter1d(random.normal(size=size), soft)
+
+    def even(a): return a / a.std()
+
+    y = y - wave(wide, 120) * 1.2
+    upper = 0.60 - 0.16 * x + wave(wide, 7) * 0.22 + wave(wide, 45) * 0.5
+    lower = 0.52 - 0.10 * x + wave(wide, 7) * 0.22 + wave(wide, 45) * 0.5
+    a = (1 - ramp(y - lower, -0.10, 0.03)[..., 0]) * (1 - ramp(-y - upper, -0.10, 0.03)[..., 0])
+    hair = even(gaussian_filter(random.normal(size=(tall, wide)), (0.9, 70), mode="nearest"))
+    grain = even(gaussian_filter(random.normal(size=(tall, wide)), 1.1))
+    row = even(wave(tall, 1.4))[:, None]
+    a *= ramp(x - 0.018 * row, 0.035, 0.06)[..., 0] * (1 - ramp((x - 0.8 - 0.075 * row) / (0.13 - 0.025 * row), 0, 1)[..., 0])
+    a *= np.clip(1.22 - 0.75 * x + (0.10 + 0.42 * x) * hair + 0.10 * grain, 0, 1)
+
+    for _ in range(26):  # drops
+        at, above, size = random.uniform(0.01, 0.99), random.normal() * 0.55, random.uniform(1.2, 4.2)
+        a = np.maximum(a, 0.8 * (1 - ramp(np.hypot((x - at) * wide, (y - above) * tall / 2), size - 1, size + 1)[..., 0]))
+
+    return mask(a, (384, 96), 255, 24)
+
+
 SPEAKER = ["....#.....", "...##...#.", "..###....#", "#####.#..#", "#####..#.#", "#####..#.#", "#####.#..#", "..###....#", "...##...#.", "....#....."]
 MUTED = ["....#.....", "...##.....", "..###.....", "#####.#.#.", "#####.#.#.", "#####..#..", "#####.#.#.", "..###.#.#.", "...##.....", "....#....."]
 CELL, TALL, SIZE = 24, 60, 50   # a letter is 20 pixels wide and has 2 pixels of space around it
@@ -181,7 +225,7 @@ def main():
     files, preview = [], sys.argv[1] if len(sys.argv) > 1 else None
     for name, a in pictures(): files.append((name + ".jpg", jpeg(a, name in SCENES)))
     sheet, order = letters()
-    files += [("noise.png", noise()), ("lines.png", lines()), ("letters.png", sheet)]
+    files += [("noise.png", noise()), ("lines.png", lines()), ("hole.png", hole()), ("smear.png", smear()), ("letters.png", sheet)]
 
     for old in glob.glob(TARGET + "cl_art_*.lua"): os.remove(old)
 
