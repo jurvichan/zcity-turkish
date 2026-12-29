@@ -37,8 +37,7 @@ function MODE:RenderScreenspaceEffects()
     if zb.ROUND_START + 7.5 < CurTime() then return end
     local fade = math.Clamp(zb.ROUND_START + 7.5 - CurTime(),0,1)
 
-    surface.SetDrawColor(0,0,0,255 * fade)
-    surface.DrawRect(-1,-1,ScrW() + 1,ScrH() + 1)
+    zb.StartScreen.Paint("hl2dm", CurTime() - zb.ROUND_START, fade)
 end
 
 --// Ну вроде сделал его чуточку читаемым 
@@ -52,17 +51,8 @@ function MODE:HUDPaint()
     local team_id = lply:Team()
     local team_data = teams[team_id]
 
-    draw.SimpleText(hg.L("modes-a.hl_title"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, zb.ModeUI.TitleColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-
-	team_data.color1.a = 255 * fade
-
-    draw.SimpleText(hg.L("modes-a.role", hg.L(team_data.name)), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, team_data.color1, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-
-    local objective_color = team_data.color2
-
-    objective_color.a = 255 * fade
-
-    zb.ModeUI.DrawObjective(hg.L(team_data.objective), objective_color)
+    local start = zb.StartScreen
+    start.Write("hl2dm", CurTime() - zb.ROUND_START, fade, hg.L("modes-a.hl_title"), hg.L("modes-a.role", hg.L(team_data.name)), hg.L(team_data.objective), start.TeamColor("hl2dm", team_id))
 
 	if hg.PluvTown.Active then
 		surface.SetMaterial(hg.PluvTown.PluvMadness)

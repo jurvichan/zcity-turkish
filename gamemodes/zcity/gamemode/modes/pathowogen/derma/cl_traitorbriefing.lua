@@ -62,8 +62,8 @@ function PANEL:Init()
 end
 
 function PANEL:Paint(w, h)
-    surface.SetDrawColor(0, 0, 0, self.alpha)
-    surface.DrawRect(0, 0, w, h)
+    self.started = self.started or CurTime()
+    zb.StartScreen.Briefing("pathowogen", CurTime() - self.started, self.alpha / 255)
 
 	-- RunConsoleCommand("soundfade", "100", "999")
 end

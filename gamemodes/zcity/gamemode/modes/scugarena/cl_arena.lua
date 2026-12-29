@@ -75,13 +75,12 @@ function MODE:RenderScreenspaceEffects()
 	
     local fade = math.Clamp(zb.ROUND_START + 7.5 - CurTime(),0,1)
 
-    surface.SetDrawColor(0,0,0,255 * fade)
-    surface.DrawRect(-1,-1,ScrW() + 1,ScrH() + 1)
+    zb.StartScreen.Paint("scugarena", CurTime() - zb.ROUND_START, fade)
 end
 
 function MODE:HUDPaint()
 	if zb.ROUND_START + 20 > CurTime() then
-		draw.SimpleText( string.FormattedTime(zb.ROUND_START + 20 - CurTime(), "%02i:%02i:%02i"	), "ZB_HomicideMedium", sw * 0.5, sh * 0.75, zb.ModeUI.countdown, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText( string.FormattedTime(zb.ROUND_START + 20 - CurTime(), "%02i:%02i:%02i"	), "ZB_HomicideMedium", sw * 0.5, sh * (zb.ROUND_START + 7 > CurTime() and 0.95 or 0.75), zb.ModeUI.countdown, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	else
 		local ply = LocalPlayer()
 		if IsValid(dmmusic) then
@@ -112,16 +111,8 @@ function MODE:HUDPaint()
 	zb.RemoveFade()
     local fade = math.Clamp(zb.ROUND_START + 8 - CurTime(),0,1)
     
-    draw.SimpleText(ML("modes-b.arena_title", "Slug Arena"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, zb.ModeUI.TitleColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-    local Rolename = ML("modes-b.arena_role", slugcat.name)
-	local ColorRole = slugcat.color1
-    ColorRole.a = 255 * fade
-    draw.SimpleText(ML("modes-b.arena_you_are", "You are a %s", Rolename) , "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-
-    local Objective = ML("modes-b.arena_objective", slugcat.objective)
-    local ColorObj = slugcat.color1
-    ColorObj.a = 255 * fade
-    zb.ModeUI.DrawObjective(Objective, ColorObj)
+    local role = ML("modes-b.arena_you_are", "You are a %s", ML("modes-b.arena_role", slugcat.name))
+    zb.StartScreen.Write("scugarena", CurTime() - zb.ROUND_START, fade, ML("modes-b.arena_title", "Slug Arena"), role, ML("modes-b.arena_objective", slugcat.objective))
 end
 
 local CreateEndMenu = nil

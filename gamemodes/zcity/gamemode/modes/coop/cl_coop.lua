@@ -39,8 +39,7 @@ function MODE:RenderScreenspaceEffects()
     if zb.ROUND_START + 7.5 < CurTime() then return end
     local fade = math.Clamp(zb.ROUND_START + 7.5 - CurTime(),0,1)
 
-    surface.SetDrawColor(0,0,0,255 * fade)
-    surface.DrawRect(-1,-1,ScrW() + 1,ScrH() + 1)
+    zb.StartScreen.Paint("coop", CurTime() - zb.ROUND_START, fade)
 end
 
 function MODE:HUDPaint()
@@ -59,17 +58,10 @@ function MODE:HUDPaint()
 	zb.RemoveFade()
     local fade = math.Clamp(zb.ROUND_START + 8 - CurTime(),0,1)
 	local team_ = lply:Team()
-    draw.SimpleText(ML("modes-b.coop_title", "Homicide | CO-OP"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, zb.ModeUI.TitleColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     local Rolename = (lply.role and lply.role.name) or hg.L("modes-a.unknown_type")
     if roleLabels[Rolename] then Rolename = hg.L(roleLabels[Rolename]) end
-    local ColorRole = teams[0].color1
-    ColorRole.a = 255 * fade
-    draw.SimpleText(ML("modes-b.coop_you_are", "You are %s", Rolename) , "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-
     local Objective = lply.PlayerClassName == "Gordon" and ML("modes-b.coop_obj_gordon", "Lead the resistance to victory!") or ML("modes-b.coop_obj_follow", "Follow the Gordon!")
-    local ColorObj = teams[0].color2
-    ColorObj.a = 255 * fade
-    zb.ModeUI.DrawObjective(Objective, ColorObj)
+    zb.StartScreen.Write("coop", CurTime() - zb.ROUND_START, fade, ML("modes-b.coop_title", "Homicide | CO-OP"), ML("modes-b.coop_you_are", "You are %s", Rolename), Objective)
 end
 
 local CreateEndMenu

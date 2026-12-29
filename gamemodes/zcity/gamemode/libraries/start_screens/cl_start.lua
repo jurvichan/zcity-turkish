@@ -229,6 +229,10 @@ function start.Paint(name, t, fade, calm)
 		surface.SetMaterial(soft)
 		surface.SetDrawColor(0, 0, 0, 255 * fade)
 		for _ = 1, low and 1 or 2 do surface.DrawTexturedRect(from, above, to - from, below - above) end
+
+		-- The chat stands in the lower left corner.
+		surface.SetDrawColor(0, 0, 0, 170 * fade)
+		surface.DrawTexturedRect(-S(620), h - S(560), S(1560), S(860))
 	end
 end
 
@@ -364,6 +368,36 @@ function start.End(name, t, alpha)
 			y = y + #line.rows * board.Tall(line.letter) * 0.92
 		end
 	end
+end
+
+-- What most modes show: their name, who the player is and what to do. color: colour of the second line
+local bone, grey = Color(240, 238, 230), Color(206, 203, 192)
+
+function start.Write(name, t, alpha, title, role, objective, color)
+	local tape = zb.Boards[name]
+
+	start.Begin()
+	start.Line(title, 96, tape and tape.color or bone)
+	start.Line(role, 62, color or bone, 8)
+	start.Line(objective, 42, grey, 14)
+	start.End(name, t, alpha)
+end
+
+-- For a mode that explains the rest itself: only the pictures and its name
+function start.Briefing(name, t, alpha)
+	local tape = zb.Boards[name]
+
+	start.Paint(name, t, alpha)
+	start.Begin()
+	start.Line(zb.GetModeTitle(), 96, tape and tape.color or bone)
+	start.End(name, t, alpha)
+end
+
+-- Colour of a team, the same as on the TAB screen
+function start.TeamColor(name, team)
+	local tape = zb.Boards[name]
+
+	return tape and tape.teams and tape.teams[team + 1]
 end
 
 hook.Add("HG_LanguageChanged", "zb_start_screen", function() broken = {} end)
