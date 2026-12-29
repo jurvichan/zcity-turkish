@@ -323,6 +323,7 @@ net.Receive("RoundInfo", function()
 	end
 
 	zb.CROUND = rnd
+	zb.UpdateMenuTheme()
 
 	zb.ROUND_STATE = net.ReadInt(4)
 	
@@ -472,8 +473,6 @@ hook.Add("InitPostEntity", "furryhuy", function()
 end)
 
 local colGray = Color(122,122,122,255)
-local colBlue = Color(130,10,10)
-local colBlueUp = Color(160,30,30)
 local col = Color(255,255,255,255)
 
 local colSpect1 = Color(75,75,75,255)
@@ -633,6 +632,7 @@ function GM:ScoreboardShow()
 	scoreBoardMenu:MakePopup()
 	scoreBoardMenu:SetKeyboardInputEnabled( false )
 	scoreBoardMenu:ShowCloseButton( false )
+	scoreBoardMenu.Paint = hg.DrawMenuFrame
 
 	local muteallbut = vgui.Create("DButton", scoreBoardMenu)
 	muteallbut:SetFont("DermaDefault")
@@ -701,8 +701,7 @@ function GM:ScoreboardShow()
 	join:SetFont("ZB_InterfaceMedium")
 	join:SetTextColor(col)
 	join.Paint = function(self, w, h)
-		surface.SetDrawColor(255, 0, 0, 128)
-		surface.DrawOutlinedRect(0, 0, w, h, 2.5)
+		hg.DrawMenuOutline(w, h)
 	end
 	join.DoClick = function()
 		net.Start("ZB_SpecMode")
@@ -712,7 +711,8 @@ function GM:ScoreboardShow()
 		scoreBoardMenu = nil
 	end
 
-	local players, spectators, version, serverName
+	local players, spectators, version, serverName, modeLine, modeY
+	local fitMode = zb.MenuTextFitter("ZB_InterfaceMedium")
 	local fitServer = zb.MenuTextFitter("ZB_InterfaceLarge")
 	local fitVersion = zb.MenuTextFitter("ZB_InterfaceSmall")
 	local playersList = vgui.Create("DScrollPanel", scoreBoardMenu)
@@ -724,6 +724,14 @@ function GM:ScoreboardShow()
 		serverName = fitServer(GetHostName() or GL("ui-menus.server", "ZCity | Developer Server | #01"), sizeX - 2 * gap)
 		surface.SetFont("ZB_InterfaceLarge")
 		local _, titleH = surface.GetTextSize(serverName)
+		local modeTitle, slogan = zb.GetModeTitle() or "", zb.GetModeSlogan()
+		modeLine = fitMode(slogan ~= "" and modeTitle .. "  •  " .. slogan or modeTitle, sizeX - 2 * gap)
+		modeY = gap + titleH
+		if modeLine ~= "" then
+			surface.SetFont("ZB_InterfaceMedium")
+			local _, modeH = surface.GetTextSize(modeLine)
+			titleH = titleH + modeH
+		end
 		surface.SetFont("ZB_InterfaceMediumLarge")
 		local _, headingH = surface.GetTextSize(players)
 		join:SetText(GL("gm-core.sb_join", "Join"))
@@ -758,9 +766,9 @@ function GM:ScoreboardShow()
 
 	local versionColor = Color(255, 255, 255, 26)
 	scoreBoardMenu.PaintOver = function(self, w, h)
-		surface.SetDrawColor(255, 0, 0, 128)
-		surface.DrawOutlinedRect(0, 0, w, h, 2.5)
+		hg.DrawMenuOutline(w, h)
 		draw.SimpleText(serverName, "ZB_InterfaceLarge", w / 2, gap, col, TEXT_ALIGN_CENTER)
+		draw.SimpleText(modeLine, "ZB_InterfaceMedium", w / 2, modeY, hg.MenuTheme.accent, TEXT_ALIGN_CENTER)
 		draw.SimpleText(version, "ZB_InterfaceSmall", gap, footerY, versionColor)
 		draw.SimpleText(players, "ZB_InterfaceMediumLarge", w / 4, headingY, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		draw.SimpleText(spectators, "ZB_InterfaceMediumLarge", w * 0.75, headingY, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
@@ -773,8 +781,7 @@ function GM:ScoreboardShow()
 		surface.SetDrawColor(0, 0, 0, 125)
 		surface.DrawRect(0, 0, w, h)
 
-		surface.SetDrawColor( 255, 0, 0, 128)
-        surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
+		hg.DrawMenuOutline(w, h)
 	end
 
 	local disappearance = lply:GetNetVar("disappearance", nil)
@@ -789,7 +796,7 @@ function GM:ScoreboardShow()
 		
 		local soundButton = vgui.Create("DImageButton", but)
 		soundButton:Dock(RIGHT)
-		SetupScoreRow(but, soundButton, ply, colBlueUp, colBlue)
+		SetupScoreRow(but, soundButton, ply, hg.MenuTheme.rowUp, hg.MenuTheme.row)
 		soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png") 
 		soundButton.DoClick = function(self)
 			OpenPlayerSoundSettings(self, ply) 
