@@ -50,7 +50,7 @@ zb.ModeThemes = {
 	dm = Theme(Color(255, 70, 90), Color(32, 10, 18), "embers"),
 	superfighters = Theme(Color(255, 225, 60), Color(18, 16, 48), "blocks", {row = Color(62, 48, 140)}),
 	scugarena = Theme(Color(130, 215, 200), Color(10, 22, 26), "rain"),
-	patates = Theme(Color(240, 175, 70), Color(36, 24, 12), "embers"),
+	funye = Theme(Color(240, 175, 70), Color(36, 24, 12), "embers"),
 	event = Theme(Color(205, 125, 255), Color(24, 14, 38), "confetti"),
 
 	coop = Theme(Color(255, 150, 25), Color(28, 20, 10), "corners"),
