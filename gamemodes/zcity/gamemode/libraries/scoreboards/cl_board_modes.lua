@@ -43,3 +43,4 @@ boards.event = {layout = "list", side = "right", picture = "event", color = Colo
 boards.coop = {layout = "list", side = "left", picture = "coop", color = rust}
 boards.defense = {layout = "list", side = "left", picture = "defense", color = Color(126, 180, 92)}
 boards.pathowogen = {layout = "list", side = "right", picture = "pathowogen", color = Color(204, 98, 142), damage = 1.6}
+boards.salgin = {layout = "list", side = "left", grade = boards.default.grade, color = Color(158, 176, 96)}

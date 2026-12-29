@@ -1,0 +1,20 @@
+-- Outbreak mode phrases
+hg.Lang.Add("en", {
+	["salgin.title"] = "Outbreak",
+	["salgin.intro_carrier"] = "You are sick.",
+	["salgin.intro_healthy"] = "One of you is sick.",
+	["salgin.objective_carrier"] = "Nobody knows yet. Get close to them before the disease kills you. You will rise again, and so will everybody you kill.",
+	["salgin.objective_healthy"] = "Find weapons and watch for a cough. Whoever dies gets up again and hunts the others. Stay human until the time is up.",
+	["salgin.new_carrier"] = "You feel sick. The disease has found you.",
+	["salgin.risen"] = "You are infected now. Whoever you kill joins you. If you are shot, you come back after %d seconds.",
+	["salgin.outbreak"] = "The dead are getting up.",
+	["salgin.status"] = "Healthy: %d   %s",
+	["salgin.turns_in"] = "The disease kills you in %s",
+	["salgin.turn_hint"] = "Q menu: give in to it now",
+	["salgin.turn"] = "Give in to the disease",
+	["salgin.zombie_hint"] = "Whoever you kill gets up on your side",
+	["salgin.rises_in"] = "You get up in %d",
+	["salgin.first_patient"] = "The first patient: %s",
+	["salgin.infection_won"] = "The disease has taken everybody.",
+	["salgin.humans_won"] = "Time is up. The healthy have survived.",
+})

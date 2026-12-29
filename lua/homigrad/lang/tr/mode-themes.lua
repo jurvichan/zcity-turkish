@@ -19,6 +19,7 @@ hg.Lang.Add("tr", {
 	["mode-themes.coop"] = "Haritanın sonuna kadar Gordon'u takip et.",
 	["mode-themes.defense"] = "Dalga geliyor. Mevzini koru.",
 	["mode-themes.pathowogen"] = "Virüs yayılıyor. İnsan kalmaya bak.",
+	["mode-themes.salgin"] = "Aranızdan biri hasta. Ölen yerde kalmıyor.",
 	["mode-themes.team_rioters"] = "İsyancılar",
 	["mode-themes.team_police"] = "Polis",
 	["mode-themes.team_bloodz"] = "Bloodz",
