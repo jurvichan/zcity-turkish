@@ -569,13 +569,13 @@ local function OpenPlayerOptions(ply)
 end
 
 -- Opens the profile on click, the menu on right click and has the mute button of one player.
--- The layouts in libraries/scoreboards place and paint it.
+-- libraries/scoreboards places and paints it.
 local function AddScoreboardPlayer(parent, ply)
 	local tile = vgui.Create("DButton", parent)
 	tile:SetText("")
 	tile:SetTooltip(ply:Name())
 
-	-- ui.Token draws the speaker, so this is only the place to click.
+	-- The board draws the speaker, so this is only the place to click.
 	local soundButton = vgui.Create("DButton", tile)
 	soundButton:SetText("")
 	soundButton.Paint = function() end
@@ -602,8 +602,6 @@ function GM:ScoreboardShow()
 		scoreBoardMenu:Remove()
 		scoreBoardMenu = nil
 	end
-	local name = zb.GetThemeName()
-	if not zb.Boards[name] then name = "default" end
 	local ui = zb.BoardUI
 
 	scoreBoardMenu = vgui.Create("ZFrame")
@@ -627,7 +625,7 @@ function GM:ScoreboardShow()
 	end
 
 	local muteallbut = vgui.Create("DButton", scoreBoardMenu)
-	ui.StyleButton(muteallbut, function() return hg.muteall and "mute" or "sound" end)
+	ui.StyleButton(muteallbut, function() return hg.muteall end)
 
 	muteallbut.DoClick = function(self,w,h)
 		hg.muteall = not hg.muteall
@@ -652,7 +650,7 @@ function GM:ScoreboardShow()
 	end
 
 	local mutespectbut = vgui.Create("DButton", scoreBoardMenu)
-	ui.StyleButton(mutespectbut, function() return hg.mutespect and "mute" or "sound" end)
+	ui.StyleButton(mutespectbut, function() return hg.mutespect end)
 
 	mutespectbut.DoClick = function(self,w,h)
 		hg.mutespect = not hg.mutespect
@@ -690,19 +688,21 @@ function GM:ScoreboardShow()
 		scoreBoardMenu = nil
 	end
 
-	local side, edge = ui.S(48), ui.S(28)
 	local version
-	local fitVersion = zb.MenuTextFitter("ZB_InterfaceSmall")
 	zb.BindMenuLanguage(scoreBoardMenu, function(self)
 		join:SetLabel(joinSpectators and GL("mode-themes.join_watch", "Spectate") or GL("mode-themes.join_play", "Join the game"))
-		join:SetPos(sizeX - side - join:GetWide(), edge)
-
 		muteallbut:SetLabel(GL("gm-core.sb_mute_all", "Mute all"))
 		mutespectbut:SetLabel(GL("gm-core.sb_mute_spect", "Mute spectators"))
-		local right = sizeX - side - mutespectbut:GetWide()
-		mutespectbut:SetPos(right, sizeY - edge - mutespectbut:GetTall())
-		muteallbut:SetPos(right - ui.S(12) - muteallbut:GetWide(), sizeY - edge - muteallbut:GetTall())
-		version = fitVersion(GL("ui-menus.version", "ZC Version: %s", hg.Version), sizeX * 0.3)
+
+		-- In one line in the lower right corner
+		local right = sizeX - ui.S(120)
+		for _, button in ipairs({muteallbut, mutespectbut, join}) do
+			right = right - button:GetWide()
+			button:SetPos(right, sizeY - ui.S(84) - button:GetTall())
+			right = right - ui.S(12)
+		end
+
+		version = GL("ui-menus.version", "ZC Version: %s", hg.Version)
 	end)
 
 	local players, watchers = {}, {}
@@ -714,32 +714,20 @@ function GM:ScoreboardShow()
 		table.insert(ply:Team() == TEAM_SPECTATOR and watchers or players, ply)
 	end
 
-	ui.ClearCache()
-
-	local top = ui.S(190)
-	local board = {
-		name = name,
+	local paint, paintOver = zb.OpenBoard({
 		frame = scoreBoardMenu,
 		players = players,
 		watchers = watchers,
 		AddPlayer = AddScoreboardPlayer,
 		w = sizeX,
 		h = sizeY,
-		x = side,
-		y = top,
-		wide = sizeX - 2 * side,
-		tall = sizeY - top - ui.S(32),
-		buttons = muteallbut:GetX(),
-	}
-	zb.Boards[name](board)
-
-	local versionColor = Color(255, 255, 255, 60)
-	scoreBoardMenu.Paint = function(self, w, h)
-		board.Paint(w, h)
-
-		local tick = GL("ui-menus.tick", "SV Tick: %s", math.Round(1 / engine.ServerFrameTime()))
-		draw.SimpleText(version .. "  •  " .. tick, "ZB_InterfaceSmall", side, h - edge, versionColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
-	end
+		buttons = join:GetX(),
+		info = function()
+			return (GetHostName() or "") .. "   " .. version .. "   " .. GL("ui-menus.tick", "SV Tick: %s", math.Round(1 / engine.ServerFrameTime()))
+		end,
+	}, zb.GetThemeName())
+	scoreBoardMenu.Paint = paint
+	scoreBoardMenu.PaintOver = paintOver
 
 	return true
 end
