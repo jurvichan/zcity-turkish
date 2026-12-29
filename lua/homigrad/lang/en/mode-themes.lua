@@ -18,6 +18,7 @@ hg.Lang.Add("en", {
 	["mode-themes.event"] = "Today the admins make the rules.",
 	["mode-themes.coop"] = "Follow Gordon to the end of the map.",
 	["mode-themes.defense"] = "The wave is coming. Hold your ground.",
+	["mode-themes.saldirgan"] = "Unarmed for four minutes. Then SWAT arrives.",
 	["mode-themes.pathowogen"] = "The virus is spreading. Stay human.",
 	["mode-themes.team_rioters"] = "Rioters",
 	["mode-themes.team_police"] = "Police",

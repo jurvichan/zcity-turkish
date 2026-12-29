@@ -55,6 +55,7 @@ zb.ModeThemes = {
 
 	coop = Theme(Color(255, 150, 25), Color(28, 20, 10), "corners"),
 	defense = Theme(Color(145, 195, 75), Color(16, 24, 12), "grid"),
+	saldirgan = Theme(Color(225, 60, 45), Color(16, 14, 16), "siren", {accent2 = Color(70, 110, 220)}),
 	pathowogen = Theme(Color(255, 115, 195), Color(34, 12, 28), "rain"),
 }
 

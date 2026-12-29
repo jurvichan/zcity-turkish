@@ -15,6 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TARGET = ROOT + "/gamemodes/zcity/gamemode/libraries/start_screens/"
 ART = ROOT + "/tools/start_art/"
 LIMIT = 40000  # compressed bytes per Lua file, the game allows 64 KB
+LATER = ("start_saldirgan_",)  # modes that were added later are packed last, so the files of the other modes stay as they are
 
 
 def jpeg(path):
@@ -71,8 +72,9 @@ def shade():
 
 
 def main():
-    files = [(os.path.basename(path), jpeg(path)) for path in sorted(glob.glob(ART + "*.jpg"))]
-    files += [("start_smoke.png", smoke()), ("start_splash.png", splash()), ("start_shade.png", shade())]
+    old, new = [], []
+    for path in sorted(glob.glob(ART + "*.jpg")): (new if os.path.basename(path).startswith(LATER) else old).append((os.path.basename(path), jpeg(path)))
+    files = old + [("start_smoke.png", smoke()), ("start_splash.png", splash()), ("start_shade.png", shade())] + new
 
     for old in glob.glob(TARGET + "cl_start_art_*.lua"): os.remove(old)
 
