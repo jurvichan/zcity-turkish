@@ -502,6 +502,48 @@ screens.criresp = {
 Repeat(screens.criresp.sounds, BREACH + 0.25, BREACH + 0.8, 0.10, "weapons/smg1/smg1_fire1.wav", 0.35, 100)
 --//
 
+--\\ Silahlı Saldırgan: somebody stands in the door who was not there before, then only the gun lights the corridor. In the end the
+-- light of the police cars comes through the door
+local FOUND, FIRE = 2.0, 3.3
+local muzzleX, muzzleY = 0.494, 0.417 -- the gun in "start_saldirgan_3"
+local doorX, doorY = 0.44, 0.50 -- the door in "start_saldirgan_4"
+
+screens.saldirgan = {
+	text = {90, 96, 640, 520},
+	ends = 8,
+	shots = {
+		{at = 0.2, picture = "start_saldirgan_1", zoom = {1, 1.06}, focus = {0.49, 0.45}, light = function(t) return Ramp(t, 0.2, 0.7) * (1 - Ramp(t, 1.7, 1.78)) end},
+		{at = FOUND, picture = "start_saldirgan_2", zoom = {1.06, 1.12}, focus = {0.49, 0.45}, light = function(t) return t < FOUND + 0.1 and 0.3 or t < FOUND + 0.16 and 0 or 1 - Ramp(t, FIRE - 0.12, FIRE - 0.06) end},
+		{at = FIRE, picture = "start_saldirgan_3", zoom = {1.12, 1.15}, focus = {0.49, 0.45}, shake = 0.9, light = function(t) return t > FIRE + 0.95 and 0 or 0.12 + 0.88 * Burst(t) end},
+		{at = FIRE + 1.5, picture = "start_saldirgan_4", zoom = {1, 1.10}, focus = {0.5, 0.45}, light = function(t) return Ramp(t, FIRE + 1.5, FIRE + 2.3) end},
+	},
+	sounds = {
+		{1.72, "ambient/energy/spark5.wav", 0.35}, {FOUND, "npc/metropolice/gear1.wav", 0.5, 85}, {FIRE + 0.25, "vo/npc/female01/help01.wav", 0.35}, {FIRE + 0.8, "physics/body/body_medium_impact_soft5.wav", 0.6},
+		{FIRE + 1.9, "npc/metropolice/gear4.wav", 0.4, 85}, {FIRE + 2.6, "npc/metropolice/gear1.wav", 0.4, 85},
+	},
+	over = function(t, alpha, place)
+		if t >= FIRE and t < FIRE + 0.95 then
+			local x, y = place(muzzleX, muzzleY)
+			local fire = Burst(t)
+
+			start.Glow(x, y, S(620), 255, 150, 60, 170 * fire * alpha)
+			start.Glow(x, y, S(170), 255, 226, 180, 255 * fire * alpha)
+		elseif t >= FIRE + 1.5 then
+			local x, y = place(doorX, doorY)
+			local come = Ramp(t, FIRE + 2.2, FIRE + 3.4) * alpha
+			local red = hg.ConVars.potatopc:GetBool() and 0.5 or 0.5 + 0.5 * math.sin(t * 9)
+
+			start.Glow(x, y, S(1500), 255, 30, 24, 120 * red * come)
+			start.Glow(x, y, S(1500), 50, 90, 255, 150 * (1 - red) * come)
+			Smoke(t, 0.10 * alpha, 0.03, 0.02, 1.3, 50, 50, 48)
+			Lens(t, FIRE + 0.75, 0.94, 0.80, 700, 0.8 * alpha, 0.45 * Ramp(t, FIRE + 1.5, FIRE + 2.3))
+		end
+	end,
+}
+
+Repeat(screens.saldirgan.sounds, FIRE, FIRE + 0.9, 0.11, "weapons/smg1/smg1_fire1.wav", 0.4, 82)
+--//
+
 --\\ Ölüm Maçı: seen from above, everybody shoots until one is left
 screens.dm = {
 	text = {1130, 96, 700, 420, side = "right"},
