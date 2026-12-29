@@ -108,10 +108,10 @@ def lines():
     return png(Image.fromarray(np.dstack([np.zeros(a.shape + (3,), "u1"), a]), "RGBA"))
 
 
-def mask(a, size, color, steps):
+def mask(a, size, color, steps, bend=1.0):
     """A picture in one colour, only the alpha channel changes. Fewer steps make a smaller file."""
     a = np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255).astype("u1")).resize(size, Image.LANCZOS)) / 255
-    a = (np.round(a * steps) / steps * 255).astype("u1")
+    a = np.round((1 - (1 - np.round(a * steps) / steps) ** bend) * 255).astype("u1")
     return png(Image.fromarray(np.dstack([np.full(a.shape + (3,), color, "u1"), a]), "RGBA"))
 
 
@@ -120,7 +120,8 @@ def hole():
     size = 512
     y, x = np.mgrid[0:size, 0:size] / (size - 1) * 2 - 1
     far = np.hypot(x, y) + gaussian_filter(np.random.default_rng(3).normal(size=(size, size)), 26) * 1.6
-    return mask((0.18 + 0.82 * ramp(far, 0.22, 0.48)[..., 0]) * 0.9 * (1 - ramp(far, 0.56, 0.97)[..., 0]), (192, 192), 0, 64)
+    dark = (0.18 + 0.82 * ramp(far, 0.22, 0.48)[..., 0]) * 0.9 * (1 - ramp(far, 0.56, 0.97)[..., 0])
+    return mask(dark, (192, 192), 0, 64, 2.2)  # the game mixes in linear light, black needs more alpha there to look this dark
 
 
 def smear():
