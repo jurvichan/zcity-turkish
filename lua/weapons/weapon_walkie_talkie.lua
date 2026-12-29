@@ -336,8 +336,8 @@ if CLIENT then
 	function SWEP:MenuAddAdjuster(strName, tbl, howmuch)
 		tbl[#tbl + 1] = {function()
 			local tbl1 = {}
-			tbl1[#tbl1 + 1] = {function() RunConsoleCommand("hg_walkietalkie_adjust", howmuch) return -1 end,"Increase"}
-			tbl1[#tbl1 + 1] = {function() RunConsoleCommand("hg_walkietalkie_adjust", -howmuch) return -1 end,"Decrease"}
+			tbl1[#tbl1 + 1] = {function() RunConsoleCommand("hg_walkietalkie_adjust", howmuch) return -1 end, hg.L("weapons.walkie_talkie_increase")}
+			tbl1[#tbl1 + 1] = {function() RunConsoleCommand("hg_walkietalkie_adjust", -howmuch) return -1 end, hg.L("weapons.walkie_talkie_decrease")}
 			hg.CreateRadialMenu(tbl1)
 			return -1
 		end, strName}
@@ -364,20 +364,20 @@ function SWEP:PrimaryAttack()
 			local tbl1 = {}
 			for i = 1, #self.Frequencies do
 				local station = math.Round(self.Frequencies[i], 1)
-				tbl1[#tbl1 + 1] = { function() RunConsoleCommand("hg_walkietalkie_adjust", station - self:GetHudFrequency() ) end, "Station " .. station .. "MHz" }
+				tbl1[#tbl1 + 1] = { function() RunConsoleCommand("hg_walkietalkie_adjust", station - self:GetHudFrequency() ) end, hg.L("weapons.walkie_talkie_station", station) }
 				hg.CreateRadialMenu(tbl1)
 			end
 			return -1
-		end, "Public stations"}
-		self:MenuAddAdjuster("Change 010.0 MHz", tbl, 010.0)
-		self:MenuAddAdjuster("Change 001.0 MHz", tbl, 001.0)
-		self:MenuAddAdjuster("Change 000.1 MHz", tbl, 000.1)
+		end, hg.L("weapons.walkie_talkie_stations")}
+		self:MenuAddAdjuster(hg.L("weapons.walkie_talkie_change", 10), tbl, 010.0)
+		self:MenuAddAdjuster(hg.L("weapons.walkie_talkie_change", 1), tbl, 001.0)
+		self:MenuAddAdjuster(hg.L("weapons.walkie_talkie_change", 0.1), tbl, 000.1)
 	end
 
 	tbl[#tbl + 1] = {function()
 		RunConsoleCommand("+reload")
 		timer.Simple(0,function() RunConsoleCommand("-reload") end)
-	end, self:GetIsOn() and "Turn off Walkie-Talkie" or "Turn on Walkie-Talkie"}
+	end, hg.L(self:GetIsOn() and "weapons.walkie_talkie_off" or "weapons.walkie_talkie_on")}
 	hg.CreateRadialMenu(tbl)
 end
 

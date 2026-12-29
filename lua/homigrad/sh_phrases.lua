@@ -326,13 +326,13 @@ if CLIENT then
 								[1] = function()
 									RunConsoleCommand("hg_phrase_context", context)
 								end,
-								[2] = context
+								[2] = hg.L("player-ui.phrase_" .. string.lower(context):gsub("[^%w]+", "_"):gsub("_$", ""))
 							}
 						end
 						hg.CreateRadialMenu(tbl)
 					end
 				end,
-				[2] = organism.pain > 60 and (organism.pain <= 100 and "Yell in pain" or "Moan in pain") or (lply.PlayerClassName == "furry" and "Meow") or "Do Phrase\nRMB - Menu"
+				[2] = hg.L(organism.pain > 60 and (organism.pain <= 100 and "player-ui.radial_pain_yell" or "player-ui.radial_pain_moan") or (lply.PlayerClassName == "furry" and "player-ui.radial_meow") or "player-ui.radial_phrase")
 			}
 		end
 	end)

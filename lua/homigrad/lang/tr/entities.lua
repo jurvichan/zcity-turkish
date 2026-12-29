@@ -52,7 +52,7 @@ hg.Lang.Add("tr", {
 	["entities.armor_wear"] = "Kuşanmak için %s",
 	["entities.drop_equipment"] = "Ekipmanı Bırak",
 	["entities.drop_equipment_hint"] = "Sol tık - Ekipmanı bırak",
-	["entities.drop_equipment_radial"] = "Ekipmanı\nBırak",
+	["entities.drop_equipment_radial"] = "Ekipmanı Bırak",
 	["entities.drop_item"] = "Bırak: %s",
 	["entities.nvg_off"] = "Gece Görüşünü Kapat",
 	["entities.nvg_on"] = "Gece Görüşünü Aç",

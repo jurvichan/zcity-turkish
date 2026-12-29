@@ -5,8 +5,6 @@ local PANEL = {}
 --[[
 hg.VGUI.SecondaryColor = Color(155,0,0,240)
 hg.VGUI.BackgroundColor = Color(25,25,35,220)]]
-local color_blacky = Color(25,25,30,220)
-local color_reddy = Color(155,0,0,240)
 
 function PANEL:Init()
     self.Itensens = {}
@@ -15,8 +13,8 @@ function PANEL:Init()
 
     self.DrawBorder = true
 
-    self.ColorBG = Color(color_blacky:Unpack())
-    self.ColorBR = Color(color_reddy:Unpack())
+    self.ColorBG = Color(hg.MenuTheme.window:Unpack())
+    self.ColorBR = Color(hg.MenuTheme.frame:Unpack())
     self.BlurStrengh = 2
 
     timer.Simple(0,function()

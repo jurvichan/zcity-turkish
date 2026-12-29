@@ -193,26 +193,15 @@ if IsValid(MENUPANELHUYHUY) then
 end
 
 hg.radialOptions = hg.radialOptions or {}
-local colBlack = Color(0, 0, 0, 152)
-local colOption = Color(40, 0, 55, 152)
-local colWhite = Color(255, 255, 255, 255)
-local colWhiteTransparent = Color(176, 40, 40, 100)
-local colTransparent = Color(0, 0, 0, 0)
-local matHuy = Material("vgui/white")
 local vecXY = Vector(0, 0)
 local vecDown = Vector(0, 1)
-local isMouseIntersecting = false
 local isMouseOnRadial = false
 local current_option = 1
 local current_option_select = 1
 local hook_Run = hook.Run
 
-local incoentCol = Color(128,0,0)
-local taitorCol = Color(155,0,0)
-
 local menuPanel
 
-local colBack = Color(0,0,0)
 local surface, draw, hook, IsColor, IsValid, math, input = surface, draw, hook, IsColor, IsValid, math, input
 local function CreateRadialMenu(options_arg, bAutoClose)
 	local sizeX, sizeY = ScrW(), ScrH()
@@ -276,7 +265,6 @@ local function CreateRadialMenu(options_arg, bAutoClose)
 	end
 	
 	local sizePan = 0
-	local optionSelected = {}
 	menuPanel.Paint = function(self, w, h)
 		local x, y = input.GetCursorPos()
 		x = x - sizeX / 2
@@ -286,113 +274,34 @@ local function CreateRadialMenu(options_arg, bAutoClose)
 		local deg = (vecXY:GetNormalized() - vecDown):Angle()
 		//deg[2] = deg[2] - 180
 		deg = math.NormalizeAngle((deg[2] - 180) * 2) + 180
-		
-		local options = {}
+
+		local options = options1
 		if paining then
-			options[#options + 1] = {function() RunConsoleCommand("hg_phrase") end, ""}
-		else
-			options = options1
+			math.randomseed(math.Round(CurTime() / 5, 0))
+			options = {{function() RunConsoleCommand("hg_phrase") end, hg.get_status_message(lply)}}
+			math.randomseed(os.time())
 		end
 
 		sizePan = LerpFT( menuPanel:GetAlpha() > 100 and 0.05 or 0.25,sizePan,(menuPanel:GetAlpha()/255))
 		local viewLerp = Lerp(math.ease.OutExpo(sizePan),0,1)
-		for num, option in ipairs(options) do
-			local num = num - 1
 
-			local r = scrH * (options_arg ~= nil and 0.4 or 0.45) * viewLerp
-			local partDeg = 360 / #options
-			local sqrt = math.sqrt(x ^ 2 + y ^ 2)
-			isMouseOnRadial = sqrt <= r and sqrt > 4
-			isMouseIntersecting = isMouseOnRadial and deg > num * partDeg and deg < (num + 1) * partDeg
-			if isMouseIntersecting then current_option = num + 1 end
-			if sqrt > 0 and current_option > 0 and num and !intersect_xyPartDeg then return end
+		-- The direction of the mouse chooses the option, its distance chooses one of several values.
+		local far = hg.RadialMenu.Far(x, y)
+		isMouseOnRadial = math.sqrt(x ^ 2 + y ^ 2) > 4 and far <= 1
 
-			optionSelected[num] = optionSelected[num] or 0
-			optionSelected[num] = LerpFT(0.1, optionSelected[num], isMouseIntersecting and 1 or 0)
+		local chosen, part
+		if isMouseOnRadial and #options > 0 then
+			chosen = math.Clamp(math.ceil(deg / (360 / #options)), 1, #options)
+			current_option = chosen
 
-			if option[3] then --// Multibutton
-				surface.SetMaterial(matHuy)
-				surface.SetDrawColor(isMouseIntersecting and colBlack or colBlack)
-				draw.CirclePart(w / 2, h / 2, r, 40, #options, num)
-				local count = #option[4]
-				
-				local selectedPart = count - (math.floor((r - sqrt) / (r / count)))
-				
-				current_option_select = selectedPart
-				for i, opt in pairs(option[4]) do
-					local selected = selectedPart == i
-					surface.SetMaterial(matHuy)
-					surface.SetDrawColor((selected and isMouseIntersecting) and colWhiteTransparent or colTransparent)
-					draw.CirclePart(w / 2, h / 2, r * (i / count), 40, #options, num)
-					local a = -partDeg * num - partDeg / 2
-					a = math.rad(a) + math.pi
-
-					if paining then
-						math.randomseed(math.Round(CurTime() / 5 + num + i, 0))
-						opt = ""//hg.get_status_message(ply)
-						math.randomseed(os.time())
-					end
-
-					draw.DrawText(opt, "HomigradFont", scrW / 2 + math.sin(a) * r * (i / count - 0.5 / count), scrH / 2 + math.cos(a) * r * (i / count - 0.5 / count), colWhite, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-				end
-
-				continue
-			end
-			
-			--print(options_arg ~= nil and true or false)
-			surface.SetMaterial(matHuy)
-			if option[6] and IsColor(option[6]) then --// Custom color
-				if option[7] and IsColor(option[7]) then --// Custom select color
-					surface.SetDrawColor(option[7]:Lerp(option[6], 1 - optionSelected[num]))
-				else
-					surface.SetDrawColor(colWhiteTransparent:Lerp(option[6], 1 - optionSelected[num]))
-				end
-			else
-				if option[7] and IsColor(option[7]) then --// Custom select color
-					surface.SetDrawColor(option[7]:Lerp(options_arg ~= nil and colOption or colBlack, 1 - optionSelected[num]))
-				else
-					surface.SetDrawColor(colWhiteTransparent:Lerp(options_arg ~= nil and colOption or colBlack, 1 - optionSelected[num]))
-				end
-			end
-
-			draw.CirclePart(w / 2, h / 2, r * (1 + 0.1 * optionSelected[num]), 30, #options, num)
-			local a = -partDeg * num - partDeg / 2
-			a = math.rad(a) + math.pi
-
-			--PrintTable(option)
-			if option[5] then --// Icon
-				local a = -partDeg * num - partDeg / 2
-				a = math.rad(a) + math.pi
-
-				surface.SetMaterial(option[5])
-				surface.SetDrawColor(color_white)
-				local sizeW = scrW / 2.25 + math.sin(a) * r * 0.7
-				local sizeH = scrH / 2.2 + math.cos(a) * r * 0.7
-		
-				surface.DrawTexturedRect(sizeW, sizeH, scrW * 0.1, scrH * 0.1)
-			else
-				local txt = option[2] --// Text
-				if txt and !options_old then return end
-				if paining then
-					math.randomseed(math.Round(CurTime() / 5 + num, 0))
-					txt = hg.get_status_message(ply)
-					math.randomseed(os.time())
-				end
-				draw.DrawText(txt, "HomigradFont", scrW / 2 + math.sin(a) * r * 0.75, scrH / 2 + math.cos(a) * r * 0.75, colWhite, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			if options[chosen][3] then --// Multibutton
+				part = math.Clamp(math.ceil(far * #options[chosen][4]), 1, #options[chosen][4])
+				current_option_select = part
 			end
 		end
-		if !paining then
-			draw.SimpleText(lply:GetPlayerName(),"HomigradFontGigantoNormous",scrW * 0.0215* viewLerp,scrH * 0.042, colBack, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-			draw.SimpleText( ( (lply.role and zb.RoleDisplayName(lply.role.name)) or ""),"HomigradFontGigantoNormous" ,scrW * 0.0215 * viewLerp,scrH * 0.098, colBack, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 
-			local col = lply:GetPlayerColor():ToColor()
-			draw.SimpleText(lply:GetPlayerName(),"HomigradFontGigantoNormous",scrW * 0.02 * viewLerp,scrH * 0.04, col, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-			draw.SimpleText( ( (lply.role and zb.RoleDisplayName(lply.role.name)) or ""),"HomigradFontGigantoNormous" ,scrW * 0.02 * viewLerp,scrH * 0.095, lply.role and lply.role.color or incoentCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-			-- какой же тут говнокод все же...
-			-- local walkBtn = input.LookupBinding("+walk") or "BIND YOUR +WALK KEY PLEASE. WRITE \"bind alt +walk\" IN CONSOLE FOR THE LOVE OF GOD"
-			-- draw.SimpleText(walkBtn .. " | Misc", "HomigradFont", scrW * (0.981 + (0.04 * (1-viewLerp))),scrH * 0.9615, colBack, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
-			-- draw.SimpleText(walkBtn .. " | Misc", "HomigradFont", scrW * (0.98 + (0.04 * (1-viewLerp))),scrH * 0.96, colWhite, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
-		end
+		hg.RadialMenu.Draw(options, chosen, part, viewLerp)
+		if !paining then hg.RadialMenu.DrawPlayer(lply, viewLerp) end
 	end
 end
 
@@ -534,7 +443,7 @@ end
 hook.Add("radialOptions", "77", function()
 	local organism = lply.organism or {}
 	if not organism.otrub and IsValid(lply:GetActiveWeapon()) and lply:GetActiveWeapon():GetClass() ~= "weapon_hands_sh" then
-		local tbl = {dropWeapon, "Drop Weapon"}
+		local tbl = {dropWeapon, hg.L("player-ui.radial_drop_weapon")}
 		hg.radialOptions[#hg.radialOptions + 1] = tbl
 	end
 end)
@@ -581,12 +490,12 @@ hook.Add("radialOptions", "7", function()
 								end
 							end
 						end,
-						[2] = string.NiceName(istable(str) and str[1] or str)
+						[2] = hg.L("player-ui.gesture_" .. string.gsub(istable(str) and str[1] or str, " ", "_"))
 					}
 				end
 				CreateRadialMenu(commands)
 			end
-		end, "Do Gesture\nRMB - Menu"}
+		end, hg.L("player-ui.radial_gesture")}
         hg.radialOptions[#hg.radialOptions + 1] = tbl
     end
 end)

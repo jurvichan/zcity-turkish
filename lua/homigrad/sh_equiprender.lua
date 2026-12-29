@@ -542,7 +542,8 @@ if CLIENT then
 
 		function sbar.btnGrip:Paint(w, h)
 			self.lerpcolor = Lerp(FrameTime() * 10, self.lerpcolor or 0.2,(self:IsHovered() and 1 or 0.2))
-			draw.RoundedBox(0, 0, 0, w, h, Color(100 * self.lerpcolor, 10, 10))
+			local color = hg.MenuTheme.main
+			draw.RoundedBox(0, 0, 0, w, h, Color(color.r * self.lerpcolor, color.g * self.lerpcolor, color.b * self.lerpcolor))
 		end
 
 		function frame:RefreshTbl()
@@ -573,7 +574,7 @@ if CLIENT then
 
 				but.Paint = function(self, w, h)
 					surface.SetMaterial(mat)
-					surface.SetDrawColor(100, 0, 0, 255)
+					surface.SetDrawColor(hg.MenuTheme.row)
 					surface.DrawTexturedRect(0, 0, w, h)
 				end
 	
