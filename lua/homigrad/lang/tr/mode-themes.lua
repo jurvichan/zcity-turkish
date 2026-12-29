@@ -10,6 +10,7 @@ hg.Lang.Add("tr", {
 	["mode-themes.riot"] = "Meydan, ayakta kalanın.",
 	["mode-themes.gwars"] = "SWAT gelmeden hesabı kapat.",
 	["mode-themes.hl2dm"] = "Direniş mi, Combine mı? Bugün Şehir 17 karar verecek.",
+	["mode-themes.gorunmeyen"] = "Silahınız var ama onu göremiyorsunuz.",
 	["mode-themes.criresp"] = "Tek ekip, tek operasyon, ikinci şans yok.",
 	["mode-themes.dm"] = "Herkes düşman. Son kalan kazanır.",
 	["mode-themes.superfighters"] = "Yumrukla, fırlat, son kalan sen ol.",

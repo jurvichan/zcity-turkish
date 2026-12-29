@@ -10,6 +10,7 @@ hg.Lang.Add("en", {
 	["mode-themes.riot"] = "The street belongs to whoever is left standing.",
 	["mode-themes.gwars"] = "Settle the score before SWAT shows up.",
 	["mode-themes.hl2dm"] = "Resistance or Combine? City 17 decides today.",
+	["mode-themes.gorunmeyen"] = "You are armed. You just cannot see it.",
 	["mode-themes.criresp"] = "One team, one operation, no second chance.",
 	["mode-themes.dm"] = "Everyone is an enemy. Last one standing wins.",
 	["mode-themes.superfighters"] = "Punch, throw, be the last one standing.",
