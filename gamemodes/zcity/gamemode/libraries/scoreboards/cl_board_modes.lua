@@ -40,7 +40,7 @@ boards.criresp = {layout = "list", side = "right", picture = "block", color = bl
 boards.dm = {layout = "list", side = "right", picture = "hands", author = "maestro", color = blood}
 boards.superfighters = {layout = "credits", grade = Grade(0.35, 0.8), color = Color(214, 192, 70), damage = 1.4}
 boards.scugarena = {layout = "list", side = "left", grade = Grade(0.2, 0.7), light = Color(206, 255, 236), color = Color(122, 172, 152)}
-boards.funye = {layout = "credits", grade = Grade(0.2, 0.7), light = Color(255, 226, 196), color = rust}
+boards.funye = {layout = "credits", picture = "funye", color = rust}
 boards.event = {layout = "list", side = "right", grade = Grade(0.3, 0.7), color = Color(178, 144, 204)}
 
 -- Together

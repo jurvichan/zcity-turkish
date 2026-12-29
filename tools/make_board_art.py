@@ -6,7 +6,8 @@ game (cl_board.lua). Clients of this repository only download Lua, that is why t
     pip install numpy scipy pillow fonttools brotli
     python3 tools/make_board_art.py [directory for a preview]
 
-The lettering is VT323 (tools/board_art, SIL Open Font License). The pictures were made by Z-City players: see CREDITS."""
+The lettering is VT323 (tools/board_art, SIL Open Font License). The pictures were made by Z-City players: see CREDITS.
+The pictures in tools/board_art were made in Blender for this repository: see SCENES."""
 import base64, glob, io, lzma, os, sys
 import numpy as np
 from fontTools.ttLib import TTFont
@@ -16,11 +17,14 @@ from scipy.ndimage import gaussian_filter1d, map_coordinates
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = ROOT + "/gamemodes/zcity/backgrounds/"
 TARGET = ROOT + "/gamemodes/zcity/gamemode/libraries/scoreboards/"
-FONTS = ROOT + "/tools/board_art/"
+ART = ROOT + "/tools/board_art/"
 W, H = 1920, 1080          # the pictures are composed for this screen
 OUT = (800, 450)           # and saved in this size
 LIMIT = 40000              # compressed bytes per Lua file, the game allows 64 KB
 CREDITS = {"victim": "maestro", "hands": "maestro", "squad": "hillaro", "entry": "hillaro", "gunship": "hillaro", "airboat": "hillaro", "riot": "anapa"}
+# Blender pictures: tools/board_art/<name>.jpg, 1920x1080. Which layout of cl_board_modes.lua it is for ("left" and "right": the side of
+# the list), brightness and how much of the colour stays.
+SCENES = {"funye": ("credits", 0.95, 0.85)}
 yy, xx = np.mgrid[0:H, 0:W].astype("f4")
 
 
@@ -30,9 +34,9 @@ def ramp(value, start, end):
     return (t * t * (3 - 2 * t))[..., None]
 
 
-def load(name, hide=()):
+def load(name, hide=(), folder=SOURCE):
     """hide: rectangles that get the colour next to them, for signatures and chat on the screenshots"""
-    image = Image.open(SOURCE + name).convert("RGB").resize((W, H), Image.LANCZOS)
+    image = Image.open(folder + name).convert("RGB").resize((W, H), Image.LANCZOS)
     a = np.asarray(image).astype("f4") / 255
     for x0, y0, x1, y1 in hide:
         t = np.linspace(0, 1, x1 - x0)[None, :, None]
@@ -49,6 +53,13 @@ def place(a, zoom, x, y, to_x, to_y):
 def grade(a, gain=1.0, gamma=1.0, color=0.2):
     grey = (a @ np.array([0.3, 0.59, 0.11], "f4"))[..., None]
     return np.clip((grey + (a - grey) * color) * gain, 0, 1) ** gamma
+
+
+def light(layout):
+    """Dark where the names and the round time stand"""
+    names = {"left": ramp(-xx, -1160, -600), "right": ramp(xx, 700, 1260), "teams": ramp(yy, 430, 690), "credits": ramp(yy, 500, 800)}[layout]
+    across = {"right": ramp(-xx, -590, -360), "teams": ramp(-np.abs(xx - 960), -420, -180)}.get(layout, ramp(xx, 1330, 1560))
+    return (1 - 0.92 * names) * (1 - 0.75 * across * ramp(-yy, -330, -210))
 
 
 def pictures():
@@ -94,6 +105,9 @@ def pictures():
     a = grade(place(fire, 1.35, 1180, 560, 1290, 560), 1.0, 1.35, 0.45)
     yield "fire", a * (0.03 + 0.97 * ramp(xx, 560, 1120)) * (1 - 0.92 * ramp(yy, 740, 950)) * (1 - 0.85 * ramp(xx, 1300, 1560) * ramp(-yy, -330, -210))
 
+    for name, (layout, gain, color) in SCENES.items():
+        yield name, grade(load(name + ".jpg", folder=ART), gain, 1.2, color) * light(layout)
+
 
 def jpeg(a):
     a = gaussian_filter1d(a, 1.5, axis=1)
@@ -136,7 +150,7 @@ def letters():
     """The letters of VT323 in one picture and their order"""
     fonts = []
     for part in ("latin", "latin-ext"):
-        font = TTFont(FONTS + "vt323-%s-400-normal.woff2" % part)
+        font = TTFont(ART + "vt323-%s-400-normal.woff2" % part)
         font.flavor = None
         file = io.BytesIO()
         font.save(file)
