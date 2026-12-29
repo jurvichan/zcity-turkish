@@ -18,9 +18,7 @@ if CLIENT then
 
 	concommand.Add("hg_change_ammotype", function(ply, cmd, args)
 	    local wep = ply:GetActiveWeapon()
-	    local type_ = tonumber(args[1])
-	    if not type_ then return end
-	    type_ = math.Round(type_)
+	    local type_ = math.Round(args[1])
 	    if wep and ishgweapon(wep) and (wep:Clip1() == 0 or wep.AllwaysChangeAmmo) and wep:CanUse() and wep.AmmoTypes and wep.AmmoTypes[type_] then
 	        ply:ChatPrint(LT("weapons.ammotype_changed", "Changed ammotype to: %s", wep.AmmoTypes[type_][1]))
 	        net.Start("changeAmmoType")
@@ -32,7 +30,6 @@ if CLIENT then
 
 	net.Receive("unload_ammo",function()
 		local wep = net.ReadEntity()
-		if not IsValid(wep) or not wep.AnimList then return end
 		if wep.AnimList["unload"] then
 			wep:PlayAnim("unload", wep.UnloadAnimTime)
 		else
@@ -48,11 +45,9 @@ else
 
 	net.Receive("unload_ammo", function(len, ply)
 		local wep = net.ReadEntity()
-        if not IsValid(ply) or not IsValid(wep) then return end
         if ply:GetNWFloat("willsuicide", 0) > 0 then return end -- you cant escape.
-        if wep:GetOwner() ~= ply then return end
         wep.drawBullet = nil
-        if ishgweapon(wep) and wep:Clip1() > 0 and wep:CanUse() then
+        if wep and wep:GetOwner() == ply and ishgweapon(wep) and wep:Clip1() > 0 and wep:CanUse() then
 			ply:GiveAmmo(wep:Clip1(), wep:GetPrimaryAmmoType(), true)
 			wep:SetClip1(0)
 			if wep.Unload then
@@ -107,7 +102,7 @@ if CLIENT then
 8 - one-handed shooting
 9 - somalian shooting
 ]]) printed = true end
-		local pos = math.Round(tonumber(args[1]) or -1)
+		local pos = math.Round(args[1] or -1)
 		net.Start("change_posture")
 		net.WriteInt(pos, 8)
 		net.SendToServer()
@@ -117,7 +112,6 @@ if CLIENT then
 		local ply = net.ReadEntity()
 		local pos = net.ReadInt(8)
 		
-		if not IsValid(ply) then return end
 		ply.posture = pos
 	end)
 else
@@ -125,8 +119,6 @@ else
 	net.Receive("change_posture", function(len, ply)
 		local pos = net.ReadInt(8)
 
-		if not IsValid(ply) then return end
-		if pos ~= -1 and (pos < 0 or pos > #hg.postures) then return end
 		if (ply.change_posture_cooldown or 0) > CurTime() then return end
 		ply.change_posture_cooldown = CurTime() + 0.1
 
@@ -157,7 +149,6 @@ if SERVER then
 	util.AddNetworkString("hg_viewgun")
 
 	concommand.Add("hg_inspect", function(ply, cmd, args)
-		if not IsValid(ply) then return end
 		local gun = ply:GetActiveWeapon()
 		if not IsValid(gun) or not gun or not gun.AllowedInspect then return end
 		gun.inspect = CurTime() + 5
@@ -170,7 +161,6 @@ else
 	net.Receive("hg_viewgun", function() 
 		local ent = net.ReadEntity()
 		local time = net.ReadFloat()
-		if not IsValid(ent) then return end
 		ent.inspect = time
 		ent.hudinspect = time
 	end)

@@ -126,11 +126,9 @@ function MODE:Intermission()
     if zb.rtype == "bomb" then
         timer.Simple(3,function()
             local team_t = team.GetPlayers(0)
-            if #team_t == 0 then return end
             local ply = team_t[math.random(#team_t)]
             
             local ent = ents.Create("bomb")
-            if not IsValid(ent) then return end
             ent:SetPos(ply:EyePos())
             ent:Spawn()
 
@@ -139,11 +137,9 @@ function MODE:Intermission()
         end)
     elseif zb.rtype == "hostage" then
         timer.Simple(3,function()
-            local team_t = team.GetPlayers(0)
-            if #team_t == 0 then return end
-            local ply = team_t[math.random(#team_t)]
             local ent = ents.Create("prop_ragdoll")
-            if not IsValid(ent) then return end
+            local team_t = team.GetPlayers(0)
+            local ply = team_t[math.random(#team_t)]
 			--ent:SetModel("models/humans/group01/"..(math.random(2) == 1 and "fe" or "").."male_0"..math.random(9)..".mdl")
             ent:SetModel("models/player/hostage/hostage_0"..math.random(4)..".mdl")
             ent:SetPos(ply:GetPos())
@@ -156,7 +152,7 @@ function MODE:Intermission()
             zb.hostage = ent
 
             timer.Simple(1, function()
-                if IsValid(ent) then hg.handcuff(ent) end
+                hg.handcuff(ent)
             end)
         end)
     end
@@ -182,14 +178,12 @@ end)
 COMMANDS.nextcsround = {
 	function(ply, args)
 		if not ply:IsAdmin() then ply:ChatPrint(CSL(ply, "modes-a.no_access")) return end
-		if not args or not isstring(args[1]) then return end
-		local choice = string.lower(args[1])
-		if choice == "bomb" then
+		if string.lower(args[1]) == "bomb" then
             zb.nextcsround = "bomb"
             CSBroadcast("modes-a.bomb_round")
         end
 
-        if choice == "hostage" then
+        if string.lower(args[1]) == "hostage" then
             zb.nextcsround = "hostage"
             CSBroadcast("modes-a.hostage_round")
         end

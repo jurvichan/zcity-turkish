@@ -189,11 +189,8 @@ local rtabFunc = function(self)
 end
 
 local function RequestPurchase(item)
-	if not item[2] then return end
 	net.Start("tdm_buyitem")
-	net.WriteString(item[1])
-	net.WriteString(item[2])
-	net.WriteString(item[3] or "")
+		net.WriteTable(item)
 	net.SendToServer()
 end
 

@@ -233,11 +233,6 @@ CreateMenu = function(bomb)
 	end
 
 	bombMenu.Think = function()
-		if not IsValid(bomb) or not LocalPlayer():Alive() then
-			bombMenu:Remove()
-			bombMenu = nil
-			return
-		end
 		local view = render.GetViewSetup()
 		local dir = util.AimVector(view.angles,view.fov,gui.MouseX(),gui.MouseY(),ScrW(),ScrH())
 		dir = dir:Angle()

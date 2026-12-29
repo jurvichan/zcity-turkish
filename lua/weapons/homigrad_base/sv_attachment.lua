@@ -20,19 +20,17 @@ util.AddNetworkString("ZB_AttachAdd")
 util.AddNetworkString("ZB_AttachRemove")
 util.AddNetworkString("ZB_AttachDrop")
 net.Receive("ZB_AttachAdd", function(len, ply)
-	if not IsValid(ply) or not ply:Alive() then return end
 	local att = net.ReadString()
-	if #att > 64 then return end
 	local wep = ply:GetActiveWeapon()
 	hg.AddAttachment(ply,wep,att)
 	//ply:SetNetVar("Inventory",ply.inventory)
 end)
 
 function hg.AddAttachment(ply,wep,att)
+	if wep:GetNWFloat("addAttachment", 0) + 1 > CurTime() then return end
+
 	if not IsValid(wep) or not wep.attachments or att == "" then return end
 	if not IsValid(ply) then return end
-	if wep:GetNWFloat("addAttachment", 0) + 1 > CurTime() then return end
-	if not ply.inventory or not ply.inventory.Attachments or not ply.organism then return end
 	if not table.HasValue(ply.inventory.Attachments, att) then return end --oops :(
 	if ply.organism.larmamputated or ply.organism.rarmamputated then return end -- зубами
 
@@ -48,8 +46,6 @@ function hg.AddAttachment(ply,wep,att)
 	for plc, tbl in pairs(hg.attachments) do
 		placement = tbl[att] and tbl[att][1] or placement
 	end
-
-	if not placement or not wep.attachments[placement] then return end
 
 	if not wep.attachments[placement].noblock then
 		local restrictAtt = hg.attachments[placement][att].restrictatt
@@ -99,7 +95,7 @@ function hg.AddAttachment(ply,wep,att)
 
 	wep:AttachAnim()
 	timer.Simple(0.5,function()
-		if wep:IsValid() and IsValid(ply) and ply.inventory then
+		if wep:IsValid() then
 			if not table.HasValue(ply.inventory.Attachments, att) then return end
 				
 			table.RemoveByValue(ply.inventory.Attachments, att)
@@ -114,16 +110,14 @@ function hg.AddAttachment(ply,wep,att)
 	end)
 end
 
--- Returns true when the attachment was actually applied, so callers (shops) can avoid charging for a rejected one
 function hg.AddAttachmentForce(ply,wep,att)
-	if not IsValid(wep) or not wep.attachments or att == "" then return false end
+	if not IsValid(wep) or not wep.attachments or att == "" then return end
 	
 	if att and istable(att) then
-		local applied = false
 		for i,atta in pairs(att) do
-			if hg.AddAttachmentForce(ply,wep,atta) then applied = true end
+			hg.AddAttachmentForce(ply,wep,atta)
 		end
-		return applied
+		return
 	end
 
 	local placement = nil
@@ -132,35 +126,34 @@ function hg.AddAttachmentForce(ply,wep,att)
 		placement = tbl[att] and tbl[att][1] or placement
 	end
 
-	if not placement or not wep.attachments[placement] then return false end
-
 	if not wep.attachments[placement].noblock then
 		local restrictAtt = hg.attachments[placement][att].restrictatt
 		
 		for i,att in pairs(wep.attachments) do
-			if not att or not istable(att) or table.IsEmpty(att) then continue end
-			if att[1] == "empty" then continue end
+			if not att or not istable(att) or table.IsEmpty(att) or att[1] == "empty" then continue end
 		end
 	end
 
+	if not placement then return end
+
 	--if not wep.availableAttachments[placement] then return end
 	local i
-	if wep.availableAttachments and wep.availableAttachments[placement] then
+	if wep.availableAttachments[placement] then
 		for n, atta in pairs(wep.availableAttachments[placement]) do
 			i = istable(atta) and atta[1] == att and n or i
 		end
 	end
 	
 	--if not i then ply:ChatPrint("You cant place this attachment on this weapon.") return end
-	local mountType = wep.availableAttachments and wep.availableAttachments[placement] and wep.availableAttachments[placement]["mountType"]
+	local mountType = wep.availableAttachments[placement] and wep.availableAttachments[placement]["mountType"]
 	local mountType2 = hg.attachments[placement][att] and hg.attachments[placement][att].mountType
-	if not wep.availableAttachments or not wep.availableAttachments[placement] then return false end
+	if not wep.availableAttachments[placement] then return end
 	
-	if not wep.availableAttachments[placement][i] and not (mountType or mountType2) then return false end
+	if not wep.availableAttachments[placement][i] and not (mountType or mountType2) then return end
 	local mounts = istable(mountType) and table.HasValue(mountType, hg.attachments[placement][att].mountType) or mountType == mountType2
 	
 	if not mounts then
-		return false
+		return
 	end
 
 	wep.attachments[placement] = i and wep.availableAttachments[placement][i] or {att, {}}
@@ -169,17 +162,14 @@ function hg.AddAttachmentForce(ply,wep,att)
 			wep:SyncAtts()
 		end
 	end)
-	return true
 end
 
 net.Receive("ZB_AttachRemove", function(len, ply)
-	if not IsValid(ply) then return end
 	local att = net.ReadString()
-	if #att > 64 then return end
 	local wep = ply:GetActiveWeapon()
 	if not IsValid(wep) or not wep.attachments then return end
 	if wep:GetNWFloat("addAttachment", 0) + 1 > CurTime() then return end
-	if not ply.organism or not ply.inventory or not ply.inventory.Attachments then return end
+	if not IsValid(ply) then return end
 	if ply.organism.larmamputated or ply.organism.rarmamputated then return end
 	--[[if table.HasValue(ply.inventory.Attachments, att) then
 		ply:ChatPrint("You already have that attachment.")
@@ -192,7 +182,6 @@ net.Receive("ZB_AttachRemove", function(len, ply)
 	end
 
 	if not placement then return end
-	if not wep.attachments[placement] or not wep.availableAttachments or not wep.availableAttachments[placement] then return end
 	if wep.attachments[placement][1] != att then return end
 	if table.IsEmpty(wep.attachments[placement]) or wep.attachments[placement][1] == "empty" then return end
 	if wep.availableAttachments[placement].cannotremove then return end
@@ -204,8 +193,8 @@ net.Receive("ZB_AttachRemove", function(len, ply)
 	
 	wep:AttachAnim()
 	timer.Simple(0.5, function()
-		if IsValid(wep) and IsValid(ply) then
-			if not wep.attachments[placement] or wep.attachments[placement][1] != att then return end
+		if IsValid(wep) then
+			if wep.attachments[placement][1] != att then return end
 			wep.attachments[placement] = i and wep.availableAttachments[placement][i] or {}
 			ply:SetNetVar("Inventory",ply.inventory)
 			wep:SyncAtts()
@@ -215,12 +204,7 @@ net.Receive("ZB_AttachRemove", function(len, ply)
 end)
 
 net.Receive("ZB_AttachDrop", function(len, ply)
-	if not IsValid(ply) or not ply:Alive() then return end
-	if not ply.inventory or not ply.inventory["Attachments"] then return end
-	if (ply.HGAttachDropNext or 0) > CurTime() then return end
-	ply.HGAttachDropNext = CurTime() + 0.25
 	local att = net.ReadString()
-	if #att > 64 then return end
 	local placement = nil
 	for plc, tbl in pairs(hg.attachments) do
 		placement = tbl[att] and tbl[att][1] or placement
@@ -232,7 +216,6 @@ net.Receive("ZB_AttachDrop", function(len, ply)
 
 	if hg.attachments[placement][att] then
 		local attEnt = ents.Create("ent_att_" .. att)
-		if not IsValid(attEnt) then return end
 		attEnt:Spawn()
 		attEnt:SetPos(ply:EyePos())
 		attEnt:SetAngles(ply:EyeAngles())

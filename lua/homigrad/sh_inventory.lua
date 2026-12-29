@@ -157,7 +157,7 @@ if SERVER then return end
                 local ent = self.ent
 
                 if !IsValid(ent) then self:Close() return end
-                if !IsValid(lply) or !lply:Alive() or (lply.organism and lply.organism.otrub) then self:Remove() return end
+                if !lply:Alive() or (lply.organism and lply.organism.otrub) then self:Remove() return end
                 if (ent:GetPos() - lply:GetPos()):LengthSqr() > 125 ^ 2 then self:Remove() return end
                 if ent:IsPlayer() and !IsValid(ent.FakeRagdoll) then self:Remove() return end
                 if input.IsKeyDown(KEY_R) then self:Close() end
