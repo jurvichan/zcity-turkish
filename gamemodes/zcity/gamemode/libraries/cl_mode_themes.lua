@@ -59,7 +59,7 @@ zb.ModeThemes = {
 }
 
 -- Every Homicide type shares one mode name. "fear" pretends to be a normal Homicide round, so its menus must not give it away.
-local function GetThemeName()
+function zb.GetThemeName()
 	local name = zb.CROUND
 
 	if name == "hmcd" or name == "fear" then
@@ -71,7 +71,7 @@ end
 
 -- Call it after the mode or the Homicide type changes.
 function zb.UpdateMenuTheme()
-	hg.SetMenuTheme(zb.ModeThemes[GetThemeName()])
+	hg.SetMenuTheme(zb.ModeThemes[zb.GetThemeName()])
 end
 
 -- Name of the active mode, nil before the first round.
@@ -98,7 +98,7 @@ end
 
 -- Slogan of the active mode, or an empty string.
 function zb.GetModeSlogan()
-	local name = GetThemeName()
+	local name = zb.GetThemeName()
 
 	return zb.ModeThemes[name] and hg.L("mode-themes." .. name) or ""
 end
