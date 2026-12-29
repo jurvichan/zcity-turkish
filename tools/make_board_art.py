@@ -44,6 +44,7 @@ SCENES = {
     "tdm": ("teams", 1.25, 0.9, 25),
     "gwars": ("teams", 1.2, 0.9, 20),
     "hl2dm": ("teams", 1.1, 0.9, 0),
+    "saldirgan": ("left", 1.2, 0.9, 0),
 }
 yy, xx = np.mgrid[0:H, 0:W].astype("f4")
 
