@@ -73,7 +73,7 @@ hg.Lang.Add("en", {
 	["gm-core.mode_hl2dm"] = "Half-Life 2 Deathmatch",
 	["gm-core.mode_hmcd"] = "Homicide",
 	["gm-core.mode_fear"] = "Homicide2",
-	["gm-core.mode_patates"] = "Hot Potato",
+	["gm-core.mode_funye"] = "Detonator",
 	["gm-core.mode_pathowogen"] = "Pathowogen :3",
 	["gm-core.mode_riot"] = "Riot",
 	["gm-core.mode_scugarena"] = "Slug Arena",
@@ -107,6 +107,5 @@ hg.Lang.Add("en", {
 	["gm-core.role_superfighter"] = "Superfighter",
 	["gm-core.role_counter_terrorist"] = "Counter Terrorist",
 	["gm-core.role_terrorist"] = "Terrorist",
-	["gm-core.role_contestant"] = "Contestant",
 	["gm-core.qm_end_round"] = "End Round",
 })

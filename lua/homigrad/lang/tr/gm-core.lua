@@ -73,7 +73,7 @@ hg.Lang.Add("tr", {
 	["gm-core.mode_hl2dm"] = "Half-Life 2 Ölüm Maçı",
 	["gm-core.mode_hmcd"] = "Cinayet",
 	["gm-core.mode_fear"] = "Cinayet 2",
-	["gm-core.mode_patates"] = "Sıcak Patates",
+	["gm-core.mode_funye"] = "Fünye",
 	["gm-core.mode_pathowogen"] = "Pathowogen :3",
 	["gm-core.mode_riot"] = "İsyan",
 	["gm-core.mode_scugarena"] = "Sümüklü Arena",
@@ -107,6 +107,5 @@ hg.Lang.Add("tr", {
 	["gm-core.role_superfighter"] = "Superfighter",
 	["gm-core.role_counter_terrorist"] = "Anti-Terör",
 	["gm-core.role_terrorist"] = "Terörist",
-	["gm-core.role_contestant"] = "Yarışmacı",
 	["gm-core.qm_end_round"] = "Raundu Bitir",
 })

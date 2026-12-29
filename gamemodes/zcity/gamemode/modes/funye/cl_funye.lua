@@ -1,8 +1,8 @@
 local MODE = MODE
 
-MODE.name = "patates"
+MODE.name = "funye"
 
-local colorPotato = Color(230, 160, 40)
+local colorBomb = Color(230, 160, 40)
 local colorDanger = Color(255, 60, 40)
 local colorTarget = Color(120, 220, 120)
 local colorIntro = Color(230, 160, 40)
@@ -11,7 +11,7 @@ local colorOut, colorOutUp = Color(85, 85, 85), Color(75, 75, 75)
 
 local winner = NULL
 
-net.Receive("patates_start", function()
+net.Receive("funye_start", function()
 	winner = NULL
 	surface.PlaySound("snd_jack_hmcd_deathmatch.mp3")
 	zb.RemoveFade()
@@ -25,53 +25,63 @@ local function IsPlaying(ply)
 	return ply:Alive() and ply:Team() ~= TEAM_SPECTATOR
 end
 
---\\ The potato on the holder's head
-local potatoModel, potatoScale
-local headOffset = Vector(0, 0, 16)
+--\\ The bomb strapped to the holder's chest
+local bombModel
+local bombLight = Material("sprites/light_glow02_add")
 
-local function GetPotato()
-	if IsValid(potatoModel) then return potatoModel end
+-- On Spine2 +X runs up the spine and +Y out of the chest, so this lays the flat side of the bomb on the chest.
+local chestPos, chestAng = Vector(2, 7, 0), Angle(0, 0, -90)
+local lightOffset = Vector(0, 0, 7)
 
-	local path, scale = "models/props_phx/misc/potato.mdl", 2.5
+local function GetBomb()
+	if IsValid(bombModel) then return bombModel end
+
+	-- The Counter-Strike mode's bomb, at the same size.
+	local path, scale = "models/jmod/explosives/bombs/c4/w_c4_planted.mdl", 0.5
 
 	if not file.Exists(path, "GAME") then
-		path, scale = "models/props_junk/watermelon01.mdl", 0.9
+		path, scale = "models/weapons/w_slam.mdl", 1
 	end
 
-	potatoModel = ClientsideModel(path, RENDERGROUP_OPAQUE)
-	if not IsValid(potatoModel) then return end
+	bombModel = ClientsideModel(path, RENDERGROUP_OPAQUE)
+	if not IsValid(bombModel) then return end
 
-	potatoModel:SetNoDraw(true)
-	potatoScale = scale
+	bombModel:SetNoDraw(true)
+	bombModel:SetModelScale(scale, 0)
 
-	return potatoModel
+	return bombModel
 end
 
 function MODE:PostDrawTranslucentRenderables(bDepth, bSkybox, isDraw3DSkybox)
 	if bDepth or bSkybox or isDraw3DSkybox or zb.ROUND_STATE ~= 1 then return end
 
 	for _, ply in player.Iterator() do
-		-- Your own potato would only block your view, the HUD tells you about it.
+		-- Your own bomb would only block your view, the HUD tells you about it.
 		local hidden = ply == LocalPlayer() and GetViewEntity() == ply
 
-		if not hidden and MODE.HasPotato(ply) and ply:Alive() and not ply:IsDormant() then
-			local model = GetPotato()
+		if not hidden and MODE.HasBomb(ply) and ply:Alive() and not ply:IsDormant() then
+			local model = GetBomb()
 			if not model then return end
 
 			local character = hg.GetCurrentCharacter(ply)
-			local bone = character:LookupBone("ValveBiped.Bip01_Head1")
+			local bone = character:LookupBone("ValveBiped.Bip01_Spine2")
 			local matrix = bone and character:GetBoneMatrix(bone)
-			local pos = matrix and matrix:GetTranslation() or character:WorldSpaceCenter()
-			local pulse = math.abs(math.sin(CurTime() * 6))
+			local pos, ang = character:WorldSpaceCenter(), character:GetAngles()
 
-			model:SetPos(pos + headOffset)
-			model:SetAngles(Angle(0, CurTime() * 120 % 360, 0))
-			model:SetModelScale(potatoScale * (1 + pulse * 0.15), 0)
+			if matrix then
+				pos, ang = LocalToWorld(chestPos, chestAng, matrix:GetTranslation(), matrix:GetAngles())
+			end
+
+			model:SetPos(pos)
+			model:SetAngles(ang)
 			model:SetupBones()
-
-			render.SetColorModulation(1, 1 - pulse * 0.7, 1 - pulse * 0.8)
 			model:DrawModel()
-			render.SetColorModulation(1, 1, 1)
+
+			-- Blinks at a constant rate, it says nothing about the time left.
+			if CurTime() % 0.5 < 0.25 then
+				render.SetMaterial(bombLight)
+				render.DrawSprite(LocalToWorld(lightOffset, angle_zero, pos, ang), 24, 24, colorDanger)
+			end
 		end
 	end
 end
@@ -106,9 +116,9 @@ local function DrawIntro()
 	zb.RemoveFade()
 	colorIntro.a = 255 * fade
 
-	draw.SimpleText(hg.L("patates.title"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, zb.ModeUI.TitleColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-	draw.SimpleText(hg.L("patates.intro"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, colorIntro, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-	zb.ModeUI.DrawObjective(hg.L("patates.objective"), colorIntro)
+	draw.SimpleText(hg.L("funye.title"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, zb.ModeUI.TitleColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	draw.SimpleText(hg.L("funye.intro"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, colorIntro, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	zb.ModeUI.DrawObjective(hg.L("funye.objective"), colorIntro)
 end
 
 local function DrawHolderWarning()
@@ -122,7 +132,7 @@ local function DrawHolderWarning()
 	surface.DrawRect(sw - edge, edge, edge, sh - edge * 2)
 
 	colorDanger.g = 60 + 120 * pulse
-	draw.SimpleTextOutlined(hg.L("patates.you_have"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.76, colorDanger, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, 2, color_black)
+	draw.SimpleTextOutlined(hg.L("funye.you_have"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.76, colorDanger, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, 2, color_black)
 end
 
 function MODE:HUDPaint()
@@ -130,7 +140,7 @@ function MODE:HUDPaint()
 
 	if zb.ROUND_STATE ~= 1 then return end
 
-	local isHolder = lply:Alive() and MODE.HasPotato(lply)
+	local isHolder = lply:Alive() and MODE.HasBomb(lply)
 	local eyePos = EyePos()
 	local alive = 0
 	local nearest, nearestDist
@@ -140,8 +150,8 @@ function MODE:HUDPaint()
 			alive = alive + 1
 
 			if ply ~= lply and not ply:IsDormant() then
-				if MODE.HasPotato(ply) then
-					DrawMarker(ply, "patates.marker_holder", colorPotato)
+				if MODE.HasBomb(ply) then
+					DrawMarker(ply, "funye.marker_holder", colorBomb)
 				elseif isHolder then
 					local dist = GetCenter(ply):DistToSqr(eyePos)
 
@@ -154,10 +164,10 @@ function MODE:HUDPaint()
 	if isHolder then
 		DrawHolderWarning()
 
-		if nearest then DrawMarker(nearest, "patates.marker_target", colorTarget) end
+		if nearest then DrawMarker(nearest, "funye.marker_target", colorTarget) end
 	end
 
-	draw.SimpleTextOutlined(hg.L("patates.alive", alive), "ZB_InterfaceMedium", sw * 0.5, sh * 0.04, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, 1, color_black)
+	draw.SimpleTextOutlined(hg.L("funye.alive", alive), "ZB_InterfaceMedium", sw * 0.5, sh * 0.04, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, 1, color_black)
 end
 --//
 
@@ -225,7 +235,7 @@ local function CreateEndMenu()
 	hmcdEndMenu.Paint = function(self, w, h)
 		DrawFrame(self, w, h)
 
-		local text = IsValid(winner) and hg.L("patates.won", winner:Name()) or hg.L("patates.nobody_won")
+		local text = IsValid(winner) and hg.L("funye.won", winner:Name()) or hg.L("funye.nobody_won")
 		text = zb.ModeUI.Fit(text, "ZB_InterfaceMediumLarge", w - 2 * (close:GetWide() + 12))
 		draw.SimpleText(text, "ZB_InterfaceMediumLarge", w / 2, ScreenScale(7), color_white, TEXT_ALIGN_CENTER)
 	end
@@ -243,7 +253,7 @@ local function CreateEndMenu()
 	end
 end
 
-net.Receive("patates_end", function()
+net.Receive("funye_end", function()
 	winner = net.ReadEntity()
 	CreateEndMenu()
 end)
