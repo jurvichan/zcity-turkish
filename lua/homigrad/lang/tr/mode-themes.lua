@@ -18,6 +18,7 @@ hg.Lang.Add("tr", {
 	["mode-themes.event"] = "Bugün kuralları adminler koyuyor.",
 	["mode-themes.coop"] = "Haritanın sonuna kadar Gordon'u takip et.",
 	["mode-themes.defense"] = "Dalga geliyor. Mevzini koru.",
+	["mode-themes.saldirgan"] = "Dört dakika silahsız hayatta kal. Sonra SWAT geliyor.",
 	["mode-themes.pathowogen"] = "Virüs yayılıyor. İnsan kalmaya bak.",
 	["mode-themes.team_rioters"] = "İsyancılar",
 	["mode-themes.team_police"] = "Polis",
