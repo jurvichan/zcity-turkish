@@ -302,7 +302,7 @@ if CLIENT then
 
                 return -1
             end,
-            [2] = "Weapon Menu"
+            [2] = LT("weapons.radial_weapon_menu", "Weapon Menu")
         }
     end)
 end

@@ -1,6 +1,6 @@
 --\\
 hg.VGUI = hg.VGUI or {}
-hg.VGUI.MainColor = Color(150, 0 ,0)
+hg.VGUI.MainColor = hg.MenuTheme.main -- hg.SetMenuTheme keeps it up to date
 hg.VGUI.SecondaryColor = Color(155,0,0,240)
 hg.VGUI.BackgroundColor = Color(25,25,35,220)
 hg.VGUI.MainSkin = "ZCity"
@@ -235,7 +235,7 @@ function SKIN:PaintPanel(panel)
 			panel:PostPaintPanel(width, height)
 		end
 		
-		surface.SetDrawColor(self.Colours.Outline)
+		surface.SetDrawColor(hg.MenuTheme.main)
 		surface.DrawOutlinedRect(0, 0, width, height, 1)
 	end
 end
@@ -530,7 +530,7 @@ function SKIN:PaintPropertySheet( panel, width, height )
 	surface.SetDrawColor(30, 30, 30, 150)
 	surface.DrawRect(0, 0, width, height)
 
-	surface.SetDrawColor(255, 0, 0, 150)
+	surface.SetDrawColor(hg.MenuTheme.line)
 	surface.DrawOutlinedRect(0, 0, width, height)
 end
 
@@ -547,7 +547,7 @@ function SKIN:PaintActiveTab( panel, w, h )
 
 	surface.SetDrawColor(30, 30, 30, 150)
 	surface.DrawRect(0, 0, w, h*0.8)
-	surface.SetDrawColor(255, 0, 0, 150)
+	surface.SetDrawColor(hg.MenuTheme.line)
 	surface.DrawOutlinedRect(0, 0, w, h*0.8,1)
 
 end

@@ -17,15 +17,29 @@ WS.LastSelectedSlotPos = 0
 WS.SelectedSlot = 0
 WS.SelectedSlotPos = 0
 
+local shadow = Color(0, 0, 0)
+local foreground = Color(255, 255, 255)
+
 function WS.DrawText(text, font, posX, posY, color, textAlign)
-    draw.DrawText( text, font, posX + 2, posY + 2, ColorAlpha(color_black,WS.Transparent*255) ,textAlign )
-    draw.DrawText( text, font, posX, posY, ColorAlpha(color,WS.Transparent*255) ,textAlign )
+    shadow.a = WS.Transparent * 255
+    foreground.r, foreground.g, foreground.b, foreground.a = color.r, color.g, color.b, shadow.a
+    draw.DrawText(text, font, posX + 2, posY + 2, shadow, textAlign)
+    draw.DrawText(text, font, posX, posY, foreground, textAlign)
+end
+
+local function selectedWeapon(weapons)
+    local selected = weapons[WS.SelectedSlot]
+    local previous = weapons[WS.LastSelectedSlot]
+    return selected and selected[WS.SelectedSlotPos] or previous and previous[WS.LastSelectedSlotPos] or weapons[0][0]
 end
 
 function WS.GetSelectedWeapon()
-    if not IsValid( LocalPlayer() ) or not LocalPlayer():Alive() then return end
-    local Weapons = WS.GetWeaponTable( LocalPlayer() )
-    return Weapons[WS.SelectedSlot] and Weapons[WS.SelectedSlot][WS.SelectedSlotPos] or Weapons[WS.LastSelectedSlot][WS.LastSelectedSlotPos] or Weapons[0][0]
+    local weapons = WS.GetWeaponTable(LocalPlayer())
+    if weapons then return selectedWeapon(weapons) end
+end
+
+local function sortWeapons(a, b)
+    return (a.SlotPos or 0) > (b.SlotPos or 0)
 end
 
 function WS.GetWeaponTable( ply )
@@ -35,21 +49,97 @@ function WS.GetWeaponTable( ply )
         [0] = {}, [1] = {}, [2] = {}, [3] = {}, [4] = {}, [5] = {},
     }
 
-    table.sort(WeaponsGet, function(a, b) return (a.SlotPos or 0) > (b.SlotPos or 0) end)
+    table.sort(WeaponsGet, sortWeapons)
 
     for k,wep in ipairs(WeaponsGet) do
-        local tTbl = FormatedTable[wep.Slot or 0]
-        local iMinPos = math.min( (wep.SlotPos and wep.SlotPos) or 1, ((#tTbl or 0) + 1)) - 1
+        local tTbl = FormatedTable[wep.Slot or 0] or FormatedTable[0]
+        local iMinPos = math.Clamp((wep.SlotPos or 1) - 1, 0, #tTbl)
         local iPos = tTbl[ iMinPos ] and #tTbl + 1 or iMinPos
         tTbl[ iPos ] = wep
     end
     return FormatedTable
 end
 
-local scrW, scrH = ScrW(), ScrH()
+-- PrintName and Instructions may be a phrase of the game, like #GMOD_Physgun
+local function Phrase(text)
+    return text:sub(1, 1) == "#" and language.GetPhrase(text:sub(2)) or text
+end
 
-local AcsentColor = Color(155,0,0)
-local gradient_u = Material("vgui/gradient-d")
+-- Breaks a text into lines with this many letters
+local function Wrap(text, letters)
+    local lines = {}
+
+    for part in utf8.force(text):gmatch("[^\n]+") do
+        local line = ""
+
+        for word in part:gmatch("%S+") do
+            if line ~= "" and utf8.len(line) + utf8.len(word) >= letters then
+                lines[#lines + 1] = line
+                line = word
+            else
+                line = line == "" and word or line .. " " .. word
+            end
+        end
+
+        if line ~= "" then lines[#lines + 1] = line end
+    end
+
+    return lines
+end
+
+-- Maker and description of a weapon. The controls after the first paragraph always stay. The few descriptions that are longer
+-- than this only tell the history of the weapon, so three lines of them are enough.
+local infoKey, info
+local function GetInfo(wep)
+    if wep.DrawWeaponInfoBox == false then return {} end
+
+    local author, text = wep.Author or "", Phrase(wep.Instructions or "")
+    local key = author .. "\n" .. text
+    if key == infoKey then return info end
+
+    local about, controls = text:match("^(.-)\n%s*\n(.*)$")
+    local lines, rest = Wrap(about or text, 42), Wrap(controls or "", 42)
+
+    if #lines > 3 and #lines + #rest > 7 then
+        for i = #lines, 4, -1 do lines[i] = nil end
+        lines[3] = lines[3]:gsub("%p+$", "") .. "…"
+    end
+
+    table.Add(lines, rest)
+    if author ~= "" then table.insert(lines, 1, author) end
+    infoKey, info = key, lines
+
+    return info
+end
+
+-- The list stands on the right side, where the screen sinks into the dark. All sizes are pixels on a 1920x1080 screen.
+local top, step, gap = 144, 46, 14 -- upper end of the list, height of a name, space between two slots
+local picture, infoStep = 400, 26 -- width of the icon, height of a line below it
+
+-- Places the weapons below each other, a selected one needs more space. Returns the rows and the height of the list.
+local function Layout(weapons, selectedWep, lines)
+    local rows, tall = {}, 0
+
+    for i = 0, #weapons do
+        local slotTbl = weapons[i]
+        if not next(slotTbl) then continue end
+
+        local first = true
+        for Id = 0, #slotTbl do
+            local wep = slotTbl[Id]
+            if not wep then continue end
+
+            local selected = wep == selectedWep
+            rows[#rows + 1] = {wep = wep, y = tall, number = (first or selected) and i + 1, selected = selected}
+            tall = tall + (selected and 58 + picture / 2 + lines * infoStep + 12 or step)
+            first = false
+        end
+
+        tall = tall + gap
+    end
+
+    return rows, tall
+end
 
 function WS.WeaponSelectorDraw( ply )
     if not IsValid( ply ) or not ply:Alive() or GetGlobalBool("RadialInventory", false) then return end
@@ -60,82 +150,65 @@ function WS.WeaponSelectorDraw( ply )
         return 
     end
     local Weapons = WS.GetWeaponTable( ply )
-    local SelectedWep = WS.GetSelectedWeapon()
+    local SelectedWep = selectedWeapon(Weapons)
     if not IsValid(SelectedWep) then return end
     WS.Transparent = LerpFT( 0.2, WS.Transparent, math.min( WS.Show - CurTime(), 1 ) )
-    --draw.RoundedBox(0,(scrW / 2)-10,(scrH *0.15),20,20, color_red )
-    local SuperAmmout = 0
-    local AmmoutSlots = 0
-    for i = 0, #Weapons do
-        local slotTbl = Weapons[i]
-        if table.Count(slotTbl) < 1 then continue end
-        AmmoutSlots = AmmoutSlots + 1
+
+    local tape = hg.Tape
+    local about = GetInfo(SelectedWep)
+    local rows, tall = Layout(Weapons, SelectedWep, #about)
+
+    -- A full bag gets smaller letters, so that everything fits on the screen.
+    local scale = math.min(ScrW() / 1920, ScrH() / 1080)
+    local room = ScrH() / scale - top - 80
+    if room / tall < 0.8 then
+        about = {}
+        rows, tall = Layout(Weapons, SelectedWep, 0)
     end
 
+    local fit = math.min(1, room / tall)
+    local function S(size) return math.Round(size * scale * fit) end
 
-    for i = 0, #Weapons do
-        local slotTbl = Weapons[i]
-        if table.Count(slotTbl) < 1 then continue end
-        local sizeX = scrW*0.1
-        local position = scrW/2 + ( ( SuperAmmout -  (AmmoutSlots/2)) * sizeX )
-        
-        WS.DrawText( i+1, "HomigradFontMedium", position + sizeX/2, scrH*0.02, ColorAlpha(color_white,WS.Transparent*255) ,TEXT_ALIGN_CENTER )
-        
-        --  draw.RoundedBox(
-        --      1,
-        --      position,
-        --      (scrH *0.01),
-        --      sizeX,
-        --      (scrH *0.02), 
-        --      ColorAlpha(color_black,WS.Transparent*255) 
-        --  )
-        --if slotTbl and table.Count(slotTbl) < 0 then continue end
-        local Ammout = 0
-        local lastPos = 0
-        for Id = 0, #slotTbl do
-            wepId = Id
-            local wep = slotTbl[wepId]
-            if not wep then continue end
-            --print(wepId,wep)
-            local sizeH = SelectedWep == wep and (scrH *0.12) or (scrH *0.025)
-            local LastSelected = 0
-            if slotTbl[wepId-1] and SelectedWep == slotTbl[wepId-1] then
-                lastPos = (scrH *0.095) 
-            end
-            draw.RoundedBox(
-                0,
-                position,
-                (scrH * 0.025) * (Ammout) + (scrH * 0.05) + lastPos,
-                sizeX,
-                sizeH, 
-                ColorAlpha(color_black,WS.Transparent*205) 
-            )
-            draw.RoundedBox(
-                0,
-                position,
-                ((scrH * 0.025) * (Ammout) + (scrH * 0.05) + lastPos) + sizeH-2,
-                sizeX,
-                2, 
-                ColorAlpha(color_black,WS.Transparent*205) 
-            )
-            surface.SetDrawColor( 155, 0, 0, WS.Transparent*( SelectedWep == wep and 200 or 0 )  )
-            surface.SetMaterial( gradient_u )
-            surface.DrawTexturedRect( position, (scrH * 0.025) * (Ammout) + (scrH * 0.05) + lastPos, sizeX, sizeH )
-            if SelectedWep == wep then
-                surface.SetDrawColor( 255, 0, 0, WS.Transparent*155 )
-	            surface.DrawOutlinedRect( position, (scrH * 0.025) * (Ammout) + (scrH * 0.05) + lastPos, sizeX, sizeH, 2 )
-            end
-            local sizeHi = (scrH *0.025) * (Ammout) + (scrH * 0.05) + lastPos
-            sizeHi = sizeHi + 2.5
-            WS.DrawText( WS.GetPrintName(wep), "HomigradFontSmall", position + sizeX/2, sizeHi, ColorAlpha(color_white,WS.Transparent*255) ,TEXT_ALIGN_CENTER )
-            Ammout = Ammout + 1
+    local numbers = ScrW() - tape.S(60)
+    local names = numbers - tape.S(58)
+    local start = tape.S(top)
+    local small, big = tape.Letter(42 * fit), tape.Letter(104 * fit)
 
-            if SelectedWep == wep and wep.DrawWeaponSelection then
-                wep:DrawWeaponSelection(position + 5, (scrH * 0.025) * (Ammout) + (scrH * 0.055) + lastPos, sizeX - 10, sizeH, WS.Transparent*255)
+    surface.SetAlphaMultiplier(WS.Transparent)
+
+    local middle = start + S(tall) / 2
+    local half = math.max(tape.S(470), S(tall) / 2 + tape.S(110))
+    tape.Dark(true, 0, ScrH(), function(y)
+        return tape.S(780), 0.995 * math.exp(-((y - middle) / half) ^ 4)
+    end)
+
+    for _, row in ipairs(rows) do
+        local y = start + S(row.y)
+        local name = Phrase(WS.GetPrintName(row.wep))
+
+        if row.selected then
+            local letter = big
+            local wide = tape.Wide(name, letter)
+            if wide > tape.S(480) then letter = math.max(small, math.floor(letter * tape.S(480) / wide)) end
+
+            local bottom = y + S(90) -- of the letters
+            tape.Write(name, letter, names, bottom - tape.Tall(letter), tape.white, TEXT_ALIGN_RIGHT, tape.S(800), true)
+            tape.Write(tostring(row.number), tape.Letter(60 * fit), numbers, bottom - tape.Tall(letter) / 2 - tape.Tall(tape.Letter(60 * fit)) / 2, tape.blood, TEXT_ALIGN_RIGHT, nil, true)
+
+            if row.wep.DrawWeaponSelection then
+                row.wep:DrawWeaponSelection(names - S(picture), y + S(58), S(picture), S(picture / 2), 255)
             end
+
+            for i, line in ipairs(about) do
+                tape.Write(line, tape.Letter(28 * fit), names, y + S(58 + picture / 2 + (i - 1) * infoStep), tape.grey, TEXT_ALIGN_RIGHT, nil, true)
+            end
+        else
+            tape.Write(name, small, names, y, tape.bone, TEXT_ALIGN_RIGHT, tape.S(800), true)
+            if row.number then tape.Write(tostring(row.number), small, numbers, y, tape.grey, TEXT_ALIGN_RIGHT, nil, true) end
         end
-        SuperAmmout = SuperAmmout + 1
     end
+
+    surface.SetAlphaMultiplier(1)
 end
 
 -- Changer
@@ -175,27 +248,15 @@ local tAcceptKeys = {
 		[1]	=	Weapon [124][weapon_traitor_suit]
 --]]
 
-local function GetUpper(Weapons)
-    if #LocalPlayer():GetWeapons() < 1 then return end
-    WS.SelectedSlot = WS.SelectedSlot < 0 and #Weapons or WS.SelectedSlot - 1
-    WS.SelectedSlotPos = Weapons[WS.SelectedSlot] and #Weapons[WS.SelectedSlot] or 0
-
-    --print(WS.SelectedSlot, WS.SelectedSlotPos)
-
-    if Weapons[WS.SelectedSlot] == nil or Weapons[WS.SelectedSlot][WS.SelectedSlotPos] == nil then
-        GetUpper(Weapons)
-    end
-end
-
-local function GetDown(Weapons)
-    if #LocalPlayer():GetWeapons() < 1 then return end
-    WS.SelectedSlot = WS.SelectedSlot > #Weapons and 0 or WS.SelectedSlot + 1
-    WS.SelectedSlotPos = 0
-
-    --print(WS.SelectedSlot, WS.SelectedSlotPos)
-
-    if Weapons[WS.SelectedSlot] == nil or Weapons[WS.SelectedSlot][WS.SelectedSlotPos] == nil then
-        GetDown(Weapons)
+local function moveSlot(weapons, step)
+    local count = #weapons + 1 -- Slots start at zero.
+    for offset = 1, count do
+        local slot = (WS.SelectedSlot + offset * step) % count
+        local pos = step < 0 and #weapons[slot] or 0
+        if weapons[slot][pos] then
+            WS.SelectedSlot, WS.SelectedSlotPos = slot, pos
+            return
+        end
     end
 end
 
@@ -246,15 +307,15 @@ function WS.ChangeSelectionWep( ply, key )
         elseif key == "invprev" then
             WS.SelectedSlotPos = WS.SelectedSlotPos - 1
             --print(WS.SelectedSlotPos)
-            if Weapons[WS.SelectedSlot] and WS.SelectedSlotPos < 0  then
-                GetUpper(Weapons)
+            if not Weapons[WS.SelectedSlot] or WS.SelectedSlotPos < 0 then
+                moveSlot(Weapons, -1)
             end
             --WS.SelectedSlot = Weapons[WS.SelectedSlot] and #Weapons[WS.SelectedSlot] > (WS.SelectedSlotPos + 1) and WS.SelectedSlot + 1 or WS.SelectedSlot + 1 > #Weapons - 1 and 0 or 0
         elseif key == "invnext" then
             WS.SelectedSlotPos = WS.SelectedSlotPos + 1
             --print(WS.SelectedSlotPos)
-            if Weapons[WS.SelectedSlot] and WS.SelectedSlotPos > #Weapons[WS.SelectedSlot] then
-                GetDown(Weapons)
+            if not Weapons[WS.SelectedSlot] or not Weapons[WS.SelectedSlot][WS.SelectedSlotPos] then
+                moveSlot(Weapons, 1)
             end
         elseif key == "lastinv" and IsValid(WS.LastInv) then
             WS.Show = 0
@@ -279,9 +340,10 @@ function WS.SetActuallyWeapon( ply, cmd )
             cmd:RemoveKey(IN_ATTACK2) 
             --print(WS.GetSelectedWeapon())
             
-            if IsValid(WS.GetSelectedWeapon()) then
+            local selected = WS.GetSelectedWeapon()
+            if IsValid(selected) then
                 WS.LastInv = WS.LastInv ~= ply:GetActiveWeapon() and WS.LastInv or ply:GetActiveWeapon()
-                input.SelectWeapon( WS.GetSelectedWeapon() )
+                input.SelectWeapon(selected)
             end
             cmd:RemoveKey(IN_ATTACK)
             cmd:RemoveKey(IN_ATTACK2) 
