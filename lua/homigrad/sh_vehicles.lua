@@ -41,11 +41,8 @@ end
 
 if SERVER then
     local function send(ply)
-        -- a player asking for the lists changes nothing, so only save when broadcasting a change
-        if not IsValid(ply) then
-            file.Write("zcity/vehicles_ragblacklist.json", util.TableToJSON(hg.vehicleragblacklist))
-            file.Write("zcity/vehicles_camblacklist.json", util.TableToJSON(hg.vehiclecamblacklist))
-        end
+        file.Write("zcity/vehicles_ragblacklist.json", util.TableToJSON(hg.vehicleragblacklist))
+        file.Write("zcity/vehicles_camblacklist.json", util.TableToJSON(hg.vehiclecamblacklist))
 
         net.Start("SendVehicleRagBlacklist")
         net.WriteTable(hg.vehicleragblacklist)
@@ -110,11 +107,6 @@ if SERVER then
     end)
 
     net.Receive("SendVehicleRagBlacklist", function(len, ply)
-        if not IsValid(ply) then return end
-
-        local NG = hg.NetGuard
-        if NG and not NG.Allow(ply, "SendVehicleRagBlacklist", 2, 2) then return end
-
         send(ply)
     end)
 else

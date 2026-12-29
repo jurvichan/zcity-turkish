@@ -277,7 +277,7 @@ MODE.Types.standard = {
 		ply:Give("weapon_traitor_poison_consumable")
 		ply:Give("weapon_traitor_suit")
 		local wep = ply:Give("weapon_zoraki")
-		timer.Simple(1,function() if IsValid(wep) then wep:ApplyAmmoChanges(2) end end)
+		timer.Simple(1,function() wep:ApplyAmmoChanges(2) end)
 
 		ply.organism.stamina.range = 220
 
@@ -383,7 +383,6 @@ MODE.Types.wildwest = {
 	GunManLoot = function(ply)
 		for k,v in player.Iterator() do
 			timer.Simple(1,function()
-				if not IsValid(v) or not v.CurAppearance or not v.CurAppearance.AClothes then return end
 				local Appearance = v:GetNetVar("Accessories",{"none"})
 				if istable(Appearance) then
 					Appearance[1] = "stetson"
@@ -493,7 +492,7 @@ MODE.Types.gunfreezone = {
 		ply:Give("weapon_traitor_suit")
 
 		local wep = ply:Give("weapon_zoraki")
-		timer.Simple(1,function() if IsValid(wep) then wep:ApplyAmmoChanges(2) end end)
+		timer.Simple(1,function() wep:ApplyAmmoChanges(2) end)
 
 		ply.organism.stamina.range = 220
 
@@ -1142,8 +1141,6 @@ function MODE.StartPlayersRoleSelection()
 end
 
 net.Receive("HMCD(StartPlayersRoleSelection)", function(len, ply)
-	if len ~= 0 or not IsValid(ply) or not ply:IsPlayer() then return end
-	if not MODE.RoleChooseRound or not ply.isTraitor or not ply.MainTraitor then return end
 	if(MODE.ChoosingPlayersList[ply])then
 		MODE.ChoosingPlayersList[ply] = nil
 
@@ -1160,7 +1157,7 @@ util.AddNetworkString("HMCD_RequestTraitorStatuses")
 
 
 function MODE:SendTraitorDeathState(traitor, is_alive)
-    if not traitor.CurAppearance or not isstring(traitor.CurAppearance.AName) then return end
+    if not traitor.CurAppearance then return end
     local name = traitor.CurAppearance.AName
     
 
@@ -1202,14 +1199,11 @@ hook.Add("PlayerCanPickupWeapon", "HMCD_TraitorRadioPickup", function( ply, weap
 end)
 
 net.Receive("HMCD_RequestTraitorStatuses", function(len, ply)
-    if len ~= 0 or not IsValid(ply) or not ply:IsPlayer() then return end
     if not ply.isTraitor or not ply.MainTraitor then return end
-    if (ply.nextHMCDStatus or 0) > CurTime() then return end
-    ply.nextHMCDStatus = CurTime() + 1
     
 
     for _, other_ply in player.Iterator() do
-        if other_ply.isTraitor and other_ply.CurAppearance and isstring(other_ply.CurAppearance.AName) then
+        if other_ply.isTraitor and other_ply.CurAppearance then
             local is_alive = other_ply:Alive() and (not other_ply.organism or not other_ply.organism.incapacitated)
             
             net.Start("HMCD_TraitorDeathState")
@@ -1440,9 +1434,8 @@ hook.Add("Player_Death", "HMCD_PlayerDeath", function(ply, _)
 	end
 
 	timer.Simple(.1,function()
-		if not IsValid(ply) then return end
 		for attacker,attacker_harm in pairs(zb.HarmDone[ply] or {}) do
-			if not IsValid(attacker) or not attacker:IsPlayer() then continue end
+			if not IsValid(attacker) then continue end
 			if most_harm < attacker_harm then
 				most_harm = attacker_harm
 				biggest_attacker = attacker:Name()
@@ -1693,8 +1686,8 @@ function MODE.SpawnPlayers(spawn_with_subroles)
                             traitor_amt = traitor_amt + 1
                             
 
-                            if this_player.MainTraitor then
-                                local Appearance = other_ply.CurAppearance or {}
+                            if this_player.MainTraitor and other_ply.CurAppearance then
+                                local Appearance = other_ply.CurAppearance
                                 local color = Appearance.AColor or color_white
                                 local name = Appearance.AName or "error"
                                 local steamID = other_ply:SteamID() or ""

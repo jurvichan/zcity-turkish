@@ -51,7 +51,6 @@ function MODE:HUDPaint()
     local fade = math.Clamp(zb.ROUND_START + 8 - CurTime(), 0, 1)
     local team_id = lply:Team()
     local team_data = teams[team_id]
-    if not team_data then return end
 
     draw.SimpleText(hg.L("modes-a.hl_title"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, zb.ModeUI.TitleColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
@@ -78,7 +77,7 @@ hook.Add("radialOptions", "CMB_Airstrike", function()
      
 	local org = lply.organism
 	
-    if lply:GetNWString("PlayerRole") == "Elite" and org and not org.otrub then -- that's a feature apparently
+    if lply:GetNWString("PlayerRole") == "Elite" and not org.otrub then -- that's a feature apparently
 		local tbl = {
 			function()
 				net.Start("ZB_RequestAirStrike") 
@@ -109,6 +108,8 @@ local winnersounds = {
 }
 
 net.Receive("hl2dm_roundend", function()
+	local winnerteam = net.ReadInt(3)
+
 	surface.PlaySound("ambient/alarms/warningbell1.wav")
 
     CreateEndMenu()

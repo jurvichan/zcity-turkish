@@ -695,9 +695,7 @@ if SERVER then
 	end)
 else
 	net.Receive("resettinnitus", function(len, ply)
-		net.ReadPlayer() -- still read so the message format is unchanged, but always reset the local player
-		ply = LocalPlayer()
-		if not IsValid(ply) then return end
+		local ply = net.ReadPlayer() or ply
 		ply.TinnitusFactor = 0
 	end)
 
@@ -925,6 +923,7 @@ local function DrawBullet(matIcon, x, y, size, cColor)
 end
 
 if CLIENT then
+	local scrW, scrH = ScrW(), ScrH()
 	local lastShoot = 0
 	local StopShowBullet = false
 	local WhiteColor = Color(200,200,200,255)
@@ -990,7 +989,7 @@ if CLIENT then
 			--draw.RoundedBox(0,scrW*0.75-(scrH*0.12/2),scrH*0.72,scrH*0.12,scrH*0.18,ColorAlpha(color_black,50))
 			color_bg.a = (250*lastShoot) * lerpAmmoCheck
 			WhiteColor.a = (150*lastShoot) * lerpAmmoCheck
-			local PosLerp = Lerp(math.ease.OutExpo(lerpAmmoCheck),ScreenScale(50),0)
+			local PosLerp = Lerp(math.ease.OutExpo(lerpAmmoCheck),150,0)
 			--print(PosLerp)
 			if clip > 0 then
 				DrawBullet(texture,posX - (scrH*0.16)+(scrH*0.08)*(1+lastShoot) + 2 + PosLerp,scrH*(HudHPos) + 2,scrH*0.08, color_bg)
@@ -1009,7 +1008,7 @@ if CLIENT then
 			for i = 2, clip do
 				if i > 6 and lastShootFor > 0.5 or i > 7 then continue end
 				i = i - 1
-				local PosAdjust = math.max(PosLerp - i*ScreenScale(5),0)
+				local PosAdjust = math.max(PosLerp - i*15,0)
 				--print(PosAdjust)
 				if i < 2 then
 					DrawBullet(texture,posX + 2 + PosAdjust,scrH*((HudHPos) + i*(0.026*lastShoot))+2,scrH*0.08, color_bg)
@@ -2459,7 +2458,7 @@ function SWEP:PlayAnim(anim, data, cycling, callback, reverse, sendtoclient, cur
 		self.callback = callback
 		--print(self.callback)
 		timer.Create("AnimCallback"..self:EntIndex(), time - callbackAdjust or 0, 1, function()
-			if not IsValid(self) or not self.callback then return end
+			if not self.callback then return end
 			self.callback(self)
 			--self.callback = nil
 		end)

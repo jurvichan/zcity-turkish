@@ -174,8 +174,7 @@ hook.Add("radialOptions", "EngineerCraft", function()
 			end
 
 			local tbl = hg.ammotypeshuy[name]
-			local mass = tbl and tbl.BulletSettings and tbl.BulletSettings.Mass
-			if isnumber(mass) and mass * amt > 50 then
+			if tbl.BulletSettings and tbl.BulletSettings.Mass * amt > 50 then
 				have_ammo = true
 			end
 		end

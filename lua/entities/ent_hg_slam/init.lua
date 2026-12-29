@@ -77,7 +77,6 @@ function ENT:ActivateExplosive()
 			-- for i2 = 1, 5 do
 				--if not IsValid(self) then return end
 			if not IsValid(self) then return end
-			bullet.Attacker = IsValid(self.owner) and self.owner or game.GetWorld()
 			self:FireLuaBullets(bullet,true)
 
 			LastShrapnel = SysTime() - LastShrapnel
@@ -91,8 +90,20 @@ function ENT:ActivateExplosive()
 		end
 	end)
 
-	hg.RunShrapnel(self, co, function()
-		util.ScreenShake(selfPos, 20, 20, 1, 500)
+	coroutine.resume(co)
+	local index = self:EntIndex()
+	timer.Create("GrenadeCheck_" .. index, 0, 0, function()
+		if !IsValid(self) then
+			timer.Remove("GrenadeCheck_" .. index)
+		end
+
+		coroutine.resume(co)
+
+		if self.ShrapnelDone then
+			util.ScreenShake(selfPos, 20, 20, 1, 500)
+			SafeRemoveEntity(self)
+			timer.Remove("GrenadeCheck_" .. index)
+		end
 	end)
 
 	net.Start("projectileFarSound")

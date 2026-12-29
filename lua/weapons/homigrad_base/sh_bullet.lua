@@ -837,9 +837,8 @@ end
 if CLIENT then
 	net.Receive("reject shell",function()
 		local ent = net.ReadEntity()
-		local shell = net.ReadString()
-		if IsValid(ent) and ent.RejectShell then
-			ent:RejectShell(shell)
+		if ent and ent.RejectShell then
+			ent:RejectShell(net.ReadString())
 		end
 	end)
 

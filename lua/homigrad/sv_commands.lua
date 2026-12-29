@@ -25,15 +25,13 @@ local validUserGroup = {
 }
 
 function COMMAND_GETACCES(ply)
-	if ply == Entity(0) or not IsValid(ply) then return 2 end
+	if ply == Entity(0) then return 2 end
 
-	-- IsSuperAdmin/IsAdmin follow ULX/CAMI group inheritance, so custom staff groups
-	-- that inherit from admin or superadmin get the access they were given
 	local group = ply:GetUserGroup()
-	if validUserGroupSuperAdmin[group] or ply:IsSuperAdmin() then
-		return 2
-	elseif validUserGroup[group] or ply:IsAdmin() then
+	if validUserGroup[group] then
 		return 1
+	elseif validUserGroupSuperAdmin[group] then
+		return 2
 	end
 
 	return 0
@@ -54,7 +52,7 @@ function COMMAND_GETARGS(args)
 		if not waitClose and string.sub(text,1,1) == "\"" then
 			waitClose = true
 
-			if #text > 1 and string.sub(text,#text,#text) == "\"" then
+			if string.sub(text,#text,#text) == "\n" then
 				newArgs[#newArgs + 1] = string.sub(text,2,#text - 1)
 
 				waitClose = nil
@@ -94,9 +92,6 @@ function COMMAND_Input(ply,args)
 end
 -- Мдаааа А ПЛЕЙРСЕЙ ДЛЯ КОГО НУЖЕН????
 hook.Add("HG_PlayerSay","commands-chat",function(ply, txtTbl, text)
-	-- only messages that start with a prefix like ! / . are commands, not every chat line
-	if not isstring(text) or not string.find(string.sub(text, 1, 1), "%p") then return end
-
 	COMMAND_Input(ply, COMMAND_GETARGS(string.Split(string.sub(text, 2, #text), " ")))
 end)
 
@@ -105,8 +100,6 @@ COMMANDS.help = {function(ply,args)
 
 	if args[1] then
 		local cmd = COMMANDS[args[1]]
-		if not cmd then return end
-
 		local argsList = cmd[3]
 		if argsList then argsList = " - " .. hg.L(argsList) else argsList = "" end
 
@@ -165,7 +158,7 @@ if SERVER then
         local targetNickPartial = string.lower(args[1]) 
         local target = nil
         for _, player in player.Iterator() do
-            if string.find(string.lower(player:Nick()), targetNickPartial, 1, true) then 
+            if string.find(string.lower(player:Nick()), targetNickPartial) then 
                 target = player
                 break
             end
@@ -176,9 +169,7 @@ if SERVER then
             return
         end
 
-        local targetPly = target
         target = hg.GetCurrentCharacter(target)
-        if not IsValid(target) then target = targetPly end
 
         net.Start("AnotherLightningEffect")
         net.WriteEntity(target)
@@ -197,7 +188,7 @@ if SERVER then
         dmg:SetDamageType(DMG_SHOCK)
         target:TakeDamageInfo(dmg)
 
-        ChatL(ply, "admin.punish_done", targetPly:Nick())
+        ChatL(ply, "admin.punish_done", target:Nick())
     end, 2, "admin.punish_hint"}
 
     COMMANDS.pluv = {function(ply, args)
@@ -214,7 +205,7 @@ if SERVER then
         local targetNickPartial = string.lower(args[1]) 
         local target = nil
         for _, player in player.Iterator() do
-            if string.find(string.lower(player:Nick()), targetNickPartial, 1, true) then 
+            if string.find(string.lower(player:Nick()), targetNickPartial) then 
                 target = player
                 break
             end
@@ -242,7 +233,6 @@ if SERVER then
 		if not ply:IsAdmin() then return end
 		local plya = #args > 1 and args[1] or ply:Name()
 		local mdl = #args > 1 and args[2] or args[1]
-		if not isstring(mdl) or mdl == "" then return end
 
 		for i, ply2 in pairs(player.GetListByName(plya)) do
 			if ply2:Alive() then
@@ -257,7 +247,7 @@ if SERVER then
 				ChatL(ply, "admin.setmodel_done", ply2:Name(), tostring(mdl))
 			end
 		end
-	end, 1}
+	end, 0}
 
 	--// Aliases
 	COMMANDS.model = COMMANDS.setmodel
@@ -267,10 +257,7 @@ if SERVER then
 	COMMANDS.setscale = {function(ply, args)
 		if not ply:IsAdmin() then return end
 		local plya = #args > 1 and args[1] or ply:Name()
-		-- SetModelScale with a string, 0 or a huge value errors or breaks the player's physics
-		local scale = tonumber(#args > 1 and args[2] or args[1])
-		if not scale or scale ~= scale then return end
-		scale = math.Clamp(scale, 0.1, 10)
+		local scale = #args > 1 and args[2] or args[1]
 
 		for i, ply2 in pairs(player.GetListByName(plya)) do
 			if ply2:Alive() then
@@ -279,7 +266,7 @@ if SERVER then
 				ChatL(ply, "admin.setscale_done", ply2:Name(), tostring(scale))
 			end
 		end
-	end, 1}
+	end, 0}
 
 	--// Aliases
 	COMMANDS.setsize = COMMANDS.setscale

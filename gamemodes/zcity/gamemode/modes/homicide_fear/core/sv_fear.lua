@@ -53,7 +53,7 @@ function MODE:RandomStuff()
 		local snd = math.random(2) == 1 and "cry2.wav" or "cry1.wav"
 		if crysound then return end
 		local tbl = ents.FindByClass("func_door_rotating")
-		table.Add(tbl, ents.FindByClass("prop_door_rotating"))
+		table.Add(ents.FindByClass("prop_door_rotating"))
 		
 		local door
 		for i, ent in RandomPairs(tbl) do
@@ -64,36 +64,30 @@ function MODE:RandomStuff()
 			end
 		end
 
-		if not IsValid(door) then return end
+		local pos = door:GetPos() + door:GetAngles():Right() * 1
 		crysound = CreateSound(door, snd)
-		if not crysound then return end
 		crysound:Play()
 
-		local hookName = "dooruse"..door:EntIndex()
-		hook.Add("PlayerUse", hookName, function(ply, ent)
-			if ent ~= door and IsValid(door) then return end
-			if crysound then crysound:Stop() end
-			crysound = nil
-			hook.Remove("PlayerUse", hookName)
-			hooks[hookName] = nil
+		hook.Add("PlayerUse", "dooruse"..door:EntIndex(), function(ply, ent)
+			if ent == door then
+				crysound:Stop()
+				crysound = nil
+			end
+
+			hook.Remove("PlayerUse", "dooruse"..ent:EntIndex())
 		end)
 
-		hooks[hookName] = true
+		hooks[#hooks + 1] = "dooruse"..door:EntIndex()
 
 		return
 	end
 end
 
-local function clearDoorSounds()
-	for hookName in pairs(hooks) do
-		hook.Remove("PlayerUse", hookName)
+hook.Add("PostCleanupMap", "removehooksass", function()
+	for i, hooka in ipairs(hooks) do
+		hook.Remove("PlayerUse", hooka)
 	end
-	table.Empty(hooks)
-	if crysound then crysound:Stop() end
-	crysound = nil
-end
-
-hook.Add("PostCleanupMap", "removehooksass", clearDoorSounds)
+end)
 
 local modes = {
 	"soe2",
@@ -242,10 +236,6 @@ function MODE:ShouldRoundEnd()
 end
 
 function MODE:EndRound()
-	clearDoorSounds()
-	for userID in pairs(MODE.StartedEvents) do
-		MODE:StopEvent(userID)
-	end
 	timer.Remove("HMCDSpawnSWAT")
 	timer.Remove("SpawnAdditionalPolice")
 	timer.Remove("SpawnAdditionalNationalGuard")
@@ -328,15 +318,17 @@ local checkedPlayer
 local checkPlayers = {}
 local maxLen = math.sqrt(3)
 net.Receive("check_lightness", function(len, ply)
-	if len ~= 96 or not IsValid(ply) or not ply:IsPlayer() then return end
-	if not IsValid(checkedPlayer) or not checkedPlayer:Alive() or checkPlayers[ply] then return end
-	checkPlayers[ply] = true
-
 	local vec = net.ReadVector()
-	if not (vec:Length() <= maxLen and vec.x >= 0 and vec.y >= 0 and vec.z >= 0) then return end
+	
+	if vec:Length() > maxLen then return end
+	if vec[1] < 0 or vec[2] < 0 or vec[3] < 0 then return end
 
-	checkedPlayer.lightcolor = checkedPlayer.lightcolor or Vector(0.5, 0.5, 0.5)
-	checkedPlayer.lightcolor = LerpVector(0.5, checkedPlayer.lightcolor, vec)
+	if checkedPlayer and !checkPlayers[ply] then
+		checkPlayers[ply] = true
+		
+		checkedPlayer.lightcolor = checkedPlayer.lightcolor or Vector(0.5, 0.5, 0.5)
+		checkedPlayer.lightcolor = LerpVector(0.5, checkedPlayer.lightcolor, vec)
+	end
 end)
 
 function MODE:CheckInDarkness(ply)
@@ -374,27 +366,29 @@ function MODE:SelectTheBestVictim()
 		self.saved.KillTime = CurTime() + 5
 	end
 
-	local victim
+	local victim = table.Random(alive)
 	local max_interest = -5
 	for i, tbl in ipairs(victims_stats) do
 		if max_interest < tbl.calculated_interest then
 			max_interest = tbl.calculated_interest
-			victim = tbl.ply
+			vicitm = tbl.ply
 		end
 		-- print(tbl.calculated_interest, tbl.ply)
 	end
 
-	return victim
+	return vicitm
 end
 
 function MODE:ReturnToRealmOfLiving(ply)
 	local entindex = ply:EntIndex()
 
+	local players = zb:CheckAlive()
+
 	self:CreateTimer("ReturnToLife " .. entindex, 10, 0, function()
 		if !IsValid(ply) or !ply:Alive() then
 			timer.Remove("ReturnToLife " .. entindex)
 		else
-			for i2, ply2 in ipairs(zb:CheckAlive()) do
+			for i2, ply2 in ipairs(players) do
 				if IsLookingAt(ply2, ply:EyePos(), 0.8) and hg.isVisible(ply:EyePos(), ply2:EyePos(), {ply, ply2}, MASK_VISIBLE) then
 					return
 				else
@@ -450,11 +444,14 @@ function MODE:PropKill(ply)
 		for _, v in ipairs(ents.FindInSphere(ply:GetPos(), 256)) do
 			if v.GetPhysicsObject and IsValid(v:GetPhysicsObject()) and !self:IsDoor(v) then
 				if math.random(1, 50) == 1 then
-					local target = IsValid(ply.FakeRagdoll) and ply.FakeRagdoll or ply
-					local head = target:LookupBone("ValveBiped.Bip01_Head1")
-					local matrix = head and target:GetBoneMatrix(head)
-					if not matrix then return end
-					local pos = matrix:GetTranslation()
+					local pos
+					if !IsValid(ply.FakeRagdoll) then
+						pos = ply:GetBoneMatrix(ply:LookupBone("ValveBiped.Bip01_Head1")):GetTranslation()
+					elseif IsValid(ply.FakeRagdoll) then
+						pos = ply.FakeRagdoll:GetBoneMatrix(ply.FakeRagdoll:LookupBone("ValveBiped.Bip01_Head1")):GetTranslation()
+					end
+
+					if !pos then return end
 
 					local dir = (pos - v:GetPos()):GetNormalized()
 					v:GetPhysicsObject():SetVelocity(dir * math.Rand(500, 2000))
@@ -548,7 +545,6 @@ function MODE:RoundThink()
 				ply:KillSilent()
 			elseif math.random(2) == 1 then
 				local bot = ents.Create("bot_fear")
-				if not IsValid(bot) then return end
 				bot.Victim = ply
 				bot:Spawn()
 			elseif math.random(2) == 1 then
