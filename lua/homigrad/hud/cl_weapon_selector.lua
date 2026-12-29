@@ -192,8 +192,8 @@ function WS.WeaponSelectorDraw( ply )
             if wide > tape.S(480) then letter = math.max(small, math.floor(letter * tape.S(480) / wide)) end
 
             local bottom = y + S(90) -- of the letters
-            tape.Write(name, letter, names, bottom - tape.Tall(letter), tape.white, TEXT_ALIGN_RIGHT, tape.S(800))
-            tape.Write(tostring(row.number), tape.Letter(60 * fit), numbers, bottom - tape.Tall(letter) / 2 - tape.Tall(tape.Letter(60 * fit)) / 2, tape.blood, TEXT_ALIGN_RIGHT)
+            tape.Write(name, letter, names, bottom - tape.Tall(letter), tape.white, TEXT_ALIGN_RIGHT, tape.S(800), true)
+            tape.Write(tostring(row.number), tape.Letter(60 * fit), numbers, bottom - tape.Tall(letter) / 2 - tape.Tall(tape.Letter(60 * fit)) / 2, tape.blood, TEXT_ALIGN_RIGHT, nil, true)
 
             if row.wep.DrawWeaponSelection then
                 row.wep:DrawWeaponSelection(names - S(picture), y + S(58), S(picture), S(picture / 2), 255)
@@ -203,8 +203,8 @@ function WS.WeaponSelectorDraw( ply )
                 tape.Write(line, tape.Letter(28 * fit), names, y + S(58 + picture / 2 + (i - 1) * infoStep), tape.grey, TEXT_ALIGN_RIGHT, nil, true)
             end
         else
-            tape.Write(name, small, names, y, tape.bone, TEXT_ALIGN_RIGHT, tape.S(800))
-            if row.number then tape.Write(tostring(row.number), small, numbers, y, tape.grey, TEXT_ALIGN_RIGHT) end
+            tape.Write(name, small, names, y, tape.bone, TEXT_ALIGN_RIGHT, tape.S(800), true)
+            if row.number then tape.Write(tostring(row.number), small, numbers, y, tape.grey, TEXT_ALIGN_RIGHT, nil, true) end
         end
     end
 
