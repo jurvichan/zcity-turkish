@@ -5,7 +5,7 @@ zb.BoardArt = {}
 
 local folder = "zcity/board"
 local paths, materials = {}, {}
-local flags = {noise = "noclamp smooth", lines = "noclamp smooth", letters = "smooth mips"}
+local flags = {noise = "noclamp smooth", lines = "noclamp smooth", letters = "smooth mips", start_smoke = "noclamp smooth"}
 
 file.CreateDir(folder)
 
