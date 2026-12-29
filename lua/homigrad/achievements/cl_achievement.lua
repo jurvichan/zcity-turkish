@@ -16,7 +16,7 @@ local gradient_u = Material("vgui/gradient-u")
 gradient_r = Material("vgui/gradient-r")
 
 local function PaintButton(self,w,h)
-    surface.SetDrawColor(155, 0, 0, 108)
+    surface.SetDrawColor(ColorAlpha(hg.MenuTheme.main, 108))
     surface.SetMaterial(gradient_l)
     surface.DrawTexturedRect( 0, 0, w, h )
 end
@@ -116,11 +116,12 @@ end
 local gradient_d = Material("vgui/gradient-d")
 local function PaintFrame(self,w,h)
 	BlurBackground(self)
-    surface.SetDrawColor(50, 0, 0, 155)
+    local color = hg.MenuTheme.main
+    surface.SetDrawColor(color.r * 0.33, color.g * 0.33, color.b * 0.33, 155)
     surface.SetMaterial(gradient_d)
     surface.DrawTexturedRect( 0, 0, w, h )
 
-	surface.SetDrawColor( 150, 0, 0, 128)
+	surface.SetDrawColor(ColorAlpha(color, 128))
     surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
 end
 
@@ -287,11 +288,11 @@ hook.Add("HUDPaint","hg_NewAchievement", function()
         local HPos = ScrH() - ( HSize * ach.Lerp )
         draw.RoundedBox( 0, 2, HPos + 2, WSize - 4, HSize - 4, ach_clr2 )
 		
-		surface.SetDrawColor(155, 0, 0, 255)
+		surface.SetDrawColor(hg.MenuTheme.main)
 		surface.SetMaterial(gradient_u)
 		surface.DrawTexturedRect( 0, HPos, WSize, HSize )
 	
-		surface.SetDrawColor( 150, 0, 0, 255)
+		surface.SetDrawColor(hg.MenuTheme.main)
 		surface.DrawOutlinedRect( 0, HPos, WSize, HSize, 2.5 )
 
         surface.SetTextColor(255,255,255)

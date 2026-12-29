@@ -36,6 +36,8 @@ end
 function PANEL:Paint(w, h)
     if self.disabled then return end
 
+    local accent = hg.MenuTheme.accent
+
     surface.SetDrawColor(255,255,255,255)
     surface.SetMaterial(self.MapIcon)
     surface.DrawTexturedRect(0,-w/2,w+15,w+15)
@@ -48,17 +50,17 @@ function PANEL:Paint(w, h)
     if self.disabled then
         surface.SetDrawColor(255, 255, 255, 50)
     else
-        surface.SetDrawColor(239, 47, 47)
+        surface.SetDrawColor(accent)
     end
 
     surface.DrawOutlinedRect(0, 0, w, h, ScreenScale(0.5))
 
     self.lerp = Lerp( FrameTime() * 5, self.lerp, w * (self.Votes / math.max(1, player.GetCount())) )
 
-    surface.SetDrawColor(169, 0, 0, 100)
+    surface.SetDrawColor(accent.r * 0.7, accent.g * 0.7, accent.b * 0.7, 100)
     surface.DrawRect( 0, 0, self.lerp, h )
 
-    surface.SetDrawColor(239, 47, 47, self.alpha)
+    surface.SetDrawColor(accent.r, accent.g, accent.b, self.alpha)
     surface.DrawRect(0, 0, w, h)
 end
 

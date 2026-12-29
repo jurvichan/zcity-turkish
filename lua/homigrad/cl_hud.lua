@@ -196,7 +196,6 @@ hg.radialOptions = hg.radialOptions or {}
 local colBlack = Color(0, 0, 0, 152)
 local colOption = Color(40, 0, 55, 152)
 local colWhite = Color(255, 255, 255, 255)
-local colWhiteTransparent = Color(176, 40, 40, 100)
 local colTransparent = Color(0, 0, 0, 0)
 local matHuy = Material("vgui/white")
 local vecXY = Vector(0, 0)
@@ -296,6 +295,7 @@ local function CreateRadialMenu(options_arg, bAutoClose)
 
 		sizePan = LerpFT( menuPanel:GetAlpha() > 100 and 0.05 or 0.25,sizePan,(menuPanel:GetAlpha()/255))
 		local viewLerp = Lerp(math.ease.OutExpo(sizePan),0,1)
+		local colHover = hg.MenuTheme.hover
 		for num, option in ipairs(options) do
 			local num = num - 1
 
@@ -322,7 +322,7 @@ local function CreateRadialMenu(options_arg, bAutoClose)
 				for i, opt in pairs(option[4]) do
 					local selected = selectedPart == i
 					surface.SetMaterial(matHuy)
-					surface.SetDrawColor((selected and isMouseIntersecting) and colWhiteTransparent or colTransparent)
+					surface.SetDrawColor((selected and isMouseIntersecting) and colHover or colTransparent)
 					draw.CirclePart(w / 2, h / 2, r * (i / count), 40, #options, num)
 					local a = -partDeg * num - partDeg / 2
 					a = math.rad(a) + math.pi
@@ -345,13 +345,13 @@ local function CreateRadialMenu(options_arg, bAutoClose)
 				if option[7] and IsColor(option[7]) then --// Custom select color
 					surface.SetDrawColor(option[7]:Lerp(option[6], 1 - optionSelected[num]))
 				else
-					surface.SetDrawColor(colWhiteTransparent:Lerp(option[6], 1 - optionSelected[num]))
+					surface.SetDrawColor(colHover:Lerp(option[6], 1 - optionSelected[num]))
 				end
 			else
 				if option[7] and IsColor(option[7]) then --// Custom select color
 					surface.SetDrawColor(option[7]:Lerp(options_arg ~= nil and colOption or colBlack, 1 - optionSelected[num]))
 				else
-					surface.SetDrawColor(colWhiteTransparent:Lerp(options_arg ~= nil and colOption or colBlack, 1 - optionSelected[num]))
+					surface.SetDrawColor(colHover:Lerp(options_arg ~= nil and colOption or colBlack, 1 - optionSelected[num]))
 				end
 			end
 
