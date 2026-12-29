@@ -198,7 +198,7 @@ function ui.Write(text, letter, x, y, color, alignX, limit, plain)
 		surface.SetMaterial(material)
 
 		if color ~= ink and not plain and not Low() then -- the colour comes late on a tape
-			surface.SetDrawColor(color.r, color.g, color.b, 46 * color.a / 255)
+			surface.SetDrawColor(color.r, color.g, color.b, 7 * color.a / 255) -- in linear light 7 looks like 46
 			Letters(line, letter, cornerX + jump + math.max(2, letter * 0.32), cornerY, 0, 1)
 		end
 
@@ -239,10 +239,16 @@ end
 --\\ The picture and the dirt on it
 local edges = {up = Material("vgui/gradient-u"), down = Material("vgui/gradient-d"), left = Material("vgui/gradient-l"), right = Material("vgui/gradient-r")}
 
+-- The game mixes transparent colours in linear light: black is weaker there and a pale colour is bright even with little alpha.
+-- alpha: how dark it looks, 0 to 255
+local function Black(alpha)
+	surface.SetDrawColor(0, 0, 0, 255 * (1 - (1 - alpha / 255) ^ 2.2))
+end
+
 -- Black that fades out. from: the dark side
 local function Shade(from, x, y, w, h, alpha)
 	surface.SetMaterial(edges[from])
-	surface.SetDrawColor(0, 0, 0, alpha)
+	Black(alpha)
 	surface.DrawTexturedRect(x, y, w, h)
 end
 
@@ -252,7 +258,8 @@ local function Dirt(y, h, alpha, seed)
 
 	local moveX, moveY = Random(step + seed), Random(step + seed + 0.5)
 	surface.SetMaterial(material)
-	surface.SetDrawColor(226, 222, 206, alpha)
+	local grey = 160 * (alpha / 255) ^ 0.55
+	surface.SetDrawColor(grey, grey * 0.98, grey * 0.91, alpha)
 	surface.DrawTexturedRectUV(0, y, board.w, h, moveX, moveY, moveX + board.w / (256 * math.max(1.5, S(24) / 10)), moveY + h / (128 * math.max(1.5, S(22) / 10)))
 end
 
@@ -360,7 +367,7 @@ local function Background()
 			surface.DrawRect(Random(one) * w, 0, math.max(1, S(1 + Random(one + 0.3) * 2)), h)
 		end
 
-		surface.SetDrawColor(0, 0, 0, 34 * Random(step + 0.7))
+		Black(34 * Random(step + 0.7))
 		surface.DrawRect(0, 0, w, h)
 		Holes(3, 0, h, 1)
 	else
@@ -383,7 +390,7 @@ local function Foreground()
 	if material then
 		local gap = math.max(2, math.Round(h / 360))
 		surface.SetMaterial(material)
-		surface.SetDrawColor(255, 255, 255, 58)
+		surface.SetDrawColor(255, 255, 255, 110)
 		surface.DrawTexturedRectUV(0, 0, w, h, 0, 0, w / 4, h / gap)
 	end
 
@@ -621,7 +628,7 @@ function layouts.list(b)
 	-- The names stand on the dark side of the picture, more columns need more darkness.
 	b.Shade = function(wide, high)
 		local dark = used + S(300)
-		surface.SetDrawColor(0, 0, 0, count > 1 and 150 or 0)
+		Black(count > 1 and 150 or 0)
 		surface.DrawRect(0, 0, wide, high)
 		for _ = 1, b.picture and 1 or 2 do
 			Shade(flip and "right" or "left", flip and wide - dark - b.x or 0, 0, dark + b.x, high, b.picture and 235 or 190)
@@ -682,7 +689,7 @@ function layouts.teams(b)
 
 	b.Shade = function(wide, high)
 		if y < S(600) then
-			surface.SetDrawColor(0, 0, 0, 170)
+			Black(170)
 			surface.DrawRect(0, y - S(100), wide, high)
 			Shade("down", 0, y - S(300), wide, S(200), 170)
 		end
@@ -737,7 +744,7 @@ function layouts.credits(b)
 
 	b.Shade = function(wide, high)
 		if y < S(560) then -- the names stand on the bright part of the picture
-			surface.SetDrawColor(0, 0, 0, 120)
+			Black(120)
 			surface.DrawRect(0, 0, wide, high)
 		end
 
