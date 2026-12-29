@@ -1,0 +1,20 @@
+-- Outbreak mode phrases
+hg.Lang.Add("tr", {
+	["salgin.title"] = "Salgın",
+	["salgin.intro_carrier"] = "Hasta sensin.",
+	["salgin.intro_healthy"] = "Aranızdan biri hasta.",
+	["salgin.objective_carrier"] = "Henüz kimse bilmiyor. Hastalık seni öldürmeden aralarına karış. Sen yeniden kalkacaksın, öldürdüklerin de.",
+	["salgin.objective_healthy"] = "Silah bul, öksürene dikkat et. Ölen yeniden kalkar ve kalanları avlar. Süre bitene kadar insan kal.",
+	["salgin.new_carrier"] = "Kendini kötü hissediyorsun. Hastalık sana bulaştı.",
+	["salgin.risen"] = "Artık hastasın. Kimi öldürürsen senin tarafına geçer. Vurulursan %d saniye sonra geri dönersin.",
+	["salgin.outbreak"] = "Ölüler ayağa kalkıyor.",
+	["salgin.status"] = "Sağlam: %d   %s",
+	["salgin.turns_in"] = "Hastalık seni %s içinde öldürecek",
+	["salgin.turn_hint"] = "Q menüsü: şimdi teslim ol",
+	["salgin.turn"] = "Hastalığa teslim ol",
+	["salgin.zombie_hint"] = "Öldürdüğün herkes senin tarafında kalkar",
+	["salgin.rises_in"] = "Kalkmana %d",
+	["salgin.first_patient"] = "İlk hasta: %s",
+	["salgin.infection_won"] = "Hastalık herkesi aldı.",
+	["salgin.humans_won"] = "Süre doldu. Sağ kalanlar kurtuldu.",
+})

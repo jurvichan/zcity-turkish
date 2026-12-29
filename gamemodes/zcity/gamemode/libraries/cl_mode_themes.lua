@@ -54,8 +54,10 @@ zb.ModeThemes = {
 	event = Theme(Color(205, 125, 255), Color(24, 14, 38), "confetti"),
 
 	coop = Theme(Color(255, 150, 25), Color(28, 20, 10), "corners"),
+	gorunmeyen = Theme(Color(150, 172, 186), Color(12, 16, 20), "scan"),
 	defense = Theme(Color(145, 195, 75), Color(16, 24, 12), "grid"),
 	pathowogen = Theme(Color(255, 115, 195), Color(34, 12, 28), "rain"),
+	salgin = Theme(Color(158, 176, 96), Color(18, 20, 12), "drips"),
 }
 
 -- Every Homicide type shares one mode name. "fear" pretends to be a normal Homicide round, so its menus must not give it away.
