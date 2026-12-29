@@ -1,6 +1,5 @@
 local PANEL = {}
 local curent_panel 
-local red_select = Color(192,0,0)
 
 DISCORD_URL = "https://discord.gg/475EmEdTgH"
 
@@ -35,7 +34,7 @@ local Selects = {
             self.HoverLerp = selfa.HoverLerp
             self.HoverLerp2 = LerpFT(0.2, self.HoverLerp2 or 0, self:IsHovered() and 1 or 0)
                 
-            self:SetTextColor(self.RColor:Lerp(self.WColor:Lerp(red_select, self.HoverLerp2), self.HoverLerp))
+            self:SetTextColor(self.RColor:Lerp(self.WColor:Lerp(hg.MenuTheme.accent, self.HoverLerp2), self.HoverLerp))
             self:SetX(self.x + ScreenScaleH(40) + self.HoverLerp * ScreenScaleH(50))
         end
 
@@ -62,7 +61,7 @@ local Selects = {
             self.HoverLerp = selfa.HoverLerp
             self.HoverLerp2 = LerpFT(0.2, self.HoverLerp2 or 0, self:IsHovered() and 1 or 0)
     
-            self:SetTextColor(self.RColor:Lerp(self.WColor:Lerp(red_select, self.HoverLerp2), self.HoverLerp))
+            self:SetTextColor(self.RColor:Lerp(self.WColor:Lerp(hg.MenuTheme.accent, self.HoverLerp2), self.HoverLerp))
             self:SetX(self.x + ScreenScaleH(35))
         end
     end,
@@ -126,13 +125,13 @@ function PANEL:InitializeMarkup()
         return markup.Parse(text)
     end
 
-    local text = "<font=ZC_MM_Title><colour=199,2,2,255>Z</colour>-City</font>\n<font=ZCity_Tiny><colour=105,105,105>" .. gm .. "</colour></font>"
+    local accent = hg.MenuTheme.accent
+    local text = "<font=ZC_MM_Title><colour=" .. accent.r .. "," .. accent.g .. "," .. accent.b .. ",255>Z</colour>-City</font>\n<font=ZCity_Tiny><colour=105,105,105>" .. gm .. "</colour></font>"
     return markup.Parse(text)
 end
 
 local color_red = Color(255,25,25,45)
 local clr_gray = Color(255,255,255,25)
-local clr_verygray = Color(10,10,19,235)
 
 function PANEL:Init()
     self:SetAlpha(0)
@@ -141,11 +140,15 @@ function PANEL:Init()
     self:SetTitle("")
     self:SetDraggable(false)
     self:SetBorder(false)
-    self:SetColorBG(clr_verygray)
+    self:SetColorBG(hg.MenuTheme.backdrop)
     self:SetDraggable(false)
     self:ShowCloseButton(false)
     curent_panel = nil
     self.Title, self.TitleShadow = self:InitializeMarkup()
+
+    -- The gamemode knows the active mode, other gamemodes do not have it.
+    local mode = zb and zb.GetModeTitle and zb.GetModeTitle()
+    self.ModeText = mode and hg.L("mode-themes.current_mode", mode)
 
     timer.Simple(0, function()
         if self.First then
@@ -166,6 +169,10 @@ function PANEL:Init()
         end
 
         self.Title:Draw(ScreenScale(15), ScreenScale(50), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, 255, TEXT_ALIGN_LEFT)
+
+        if self.ModeText then
+            draw.SimpleText(self.ModeText, "ZCity_Tiny", ScreenScale(15), ScreenScale(50) + self.Title:GetHeight() / 2, hg.MenuTheme.accent)
+        end
     end
 
     self.Buttons = {}
@@ -225,16 +232,16 @@ local gradient_d = surface.GetTextureID("vgui/gradient-d")
 local gradient_r = surface.GetTextureID("vgui/gradient-u")
 local gradient_l = surface.GetTextureID("vgui/gradient-l")
 
-local clr_1 = Color(102,0,0,35)
 function PANEL:Paint(w,h)
     draw.RoundedBox( 0, 0, 0, w, h, self.ColorBG )
     hg.DrawBlur(self, 5)
     surface.SetDrawColor( self.ColorBG )
     surface.SetTexture( gradient_l )
     surface.DrawTexturedRect(0,0,w,h)
-    surface.SetDrawColor( clr_1 )
+    surface.SetDrawColor( ColorAlpha(hg.MenuTheme.main,60) )
     surface.SetTexture( gradient_d )
     surface.DrawTexturedRect(0,0,w,h)
+    hg.DrawMenuPattern(w,h)
 end
 
 local upperTR = {["i"] = "İ", ["ı"] = "I", ["ç"] = "Ç", ["ğ"] = "Ğ", ["ö"] = "Ö", ["ş"] = "Ş", ["ü"] = "Ü"}
@@ -307,7 +314,7 @@ function PANEL:AddSelect( pParent, strTitle, tbl )
         self.HoverLerp = LerpFT(0.2, self.HoverLerp or 0, (self:IsHovered() or (IsValid(self:GetChild(0)) and self:GetChild(0):IsHovered()) or (IsValid(self:GetChild(0)) and IsValid(self:GetChild(0):GetChild(0)) and self:GetChild(0):GetChild(0):IsHovered())) and 1 or 0)
 
         local v = self.HoverLerp
-        self:SetTextColor(self.RColor:Lerp(red_select, v))
+        self:SetTextColor(self.RColor:Lerp(hg.MenuTheme.accent, v))
 
         local targetText = steps[math.Clamp(math.ceil(#steps * v), 0, #steps)]
         if self:GetText() ~= targetText then
