@@ -52,7 +52,7 @@ hg.Lang.Add("en", {
 	["entities.armor_wear"] = "%s to wear",
 	["entities.drop_equipment"] = "Drop Equipment",
 	["entities.drop_equipment_hint"] = "LMB - Drop equipment",
-	["entities.drop_equipment_radial"] = "Drop\nEquipment",
+	["entities.drop_equipment_radial"] = "Drop Equipment",
 	["entities.drop_item"] = "Drop: %s",
 	["entities.nvg_off"] = "Disable NVG",
 	["entities.nvg_on"] = "Enable NVG",
