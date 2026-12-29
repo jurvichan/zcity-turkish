@@ -72,6 +72,11 @@ local function Wind()
 	bandY = board.film and -1000 or (now * S(70) * board.damage) % (ScrH() * 1.6) - S(120)
 end
 
+-- Letters stand still after this, for text outside of a board (hg.Tape). The board calls Wind again before it paints.
+function ui.Still()
+	bandY, jump = -1000, 0
+end
+
 -- How many pixels a line of the screen is out of place
 local function Shift(y)
 	local far = (y - bandY) / bandTall
@@ -87,6 +92,7 @@ end
 local cellW, cellH, sheetW, sheetH = 24, 60, 1024, 512
 local columns = math.floor(sheetW / cellW)
 local cells, lines, fonts = {}, {}, {}
+local cached = 0
 local dots, speaker, muted = 0x2026, 0xE000, 0xE001
 
 local function Prepare()
@@ -120,8 +126,10 @@ local function Lay(text, letter, limit)
 	if line then return line end
 
 	if not next(cells) then Prepare() end
+	if cached > 400 then ui.ClearCache() end -- the chat brings new texts all the time
 	line = {wide = 0}
 	lines[key] = line
+	cached = cached + 1
 
 	for _, code in utf8.codes(utf8.force(text)) do
 		local cell = cells[code]
@@ -156,7 +164,7 @@ function ui.Tall(letter)
 end
 
 function ui.ClearCache()
-	lines = {}
+	lines, cached = {}, 0
 end
 
 -- One layer of the letters. from, to: which part of their height
@@ -175,8 +183,8 @@ local function Letters(line, letter, x, y, from, to)
 	end
 end
 
--- x, y: upper corner of the text or its middle (alignX). Returns the width.
-function ui.Write(text, letter, x, y, color, alignX, limit)
+-- x, y: upper corner of the text or its middle (alignX). plain: without the late colour. Returns the width.
+function ui.Write(text, letter, x, y, color, alignX, limit, plain)
 	local line = Lay(text, letter, limit)
 	local material = zb.BoardArt.Get("letters")
 
@@ -190,12 +198,12 @@ function ui.Write(text, letter, x, y, color, alignX, limit)
 	if material then
 		surface.SetMaterial(material)
 
-		if color ~= ink and not Low() then -- the colour comes late on a tape
-			surface.SetDrawColor(color.r, color.g, color.b, 46)
+		if color ~= ink and not plain and not Low() then -- the colour comes late on a tape
+			surface.SetDrawColor(color.r, color.g, color.b, 46 * color.a / 255)
 			Letters(line, letter, cornerX + jump + math.max(2, letter * 0.32), cornerY, 0, 1)
 		end
 
-		surface.SetDrawColor(color.r, color.g, color.b, 255)
+		surface.SetDrawColor(color.r, color.g, color.b, color.a)
 
 		if screenY + tall < bandY - bandTall or screenY > bandY + bandTall then
 			Letters(line, letter, cornerX + jump, cornerY, 0, 1)
