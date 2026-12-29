@@ -729,6 +729,11 @@ function layouts.credits(b)
 	local big = Fitting(title, 112, b.wide * 0.9)
 
 	b.Shade = function(wide, high)
+		if y < S(560) then -- the names stand on the bright part of the picture
+			surface.SetDrawColor(0, 0, 0, 120)
+			surface.DrawRect(0, 0, wide, high)
+		end
+
 		Shade("down", 0, y - S(420), wide, high - y + S(420), 255)
 		Shade("down", 0, y - S(200), wide, high - y + S(200), 200)
 	end

@@ -19,12 +19,13 @@ SOURCE = ROOT + "/gamemodes/zcity/backgrounds/"
 TARGET = ROOT + "/gamemodes/zcity/gamemode/libraries/scoreboards/"
 ART = ROOT + "/tools/board_art/"
 W, H = 1920, 1080          # the pictures are composed for this screen
-OUT = (800, 450)           # and saved in this size
+OUT = (800, 450)           # and saved in this size,
+OUT_SCENE = (960, 540)     # Blender pictures in this one, they have more details
 LIMIT = 40000              # compressed bytes per Lua file, the game allows 64 KB
 CREDITS = {"victim": "maestro", "hands": "maestro", "squad": "hillaro", "entry": "hillaro", "gunship": "hillaro", "airboat": "hillaro", "riot": "anapa"}
 # Blender pictures: tools/board_art/<name>.jpg, 1920x1080. Which layout of cl_board_modes.lua it is for ("left" and "right": the side of
 # the list), brightness and how much of the colour stays.
-SCENES = {"funye": ("credits", 0.95, 0.85)}
+SCENES = {"funye": ("credits", 1.1, 0.9)}
 yy, xx = np.mgrid[0:H, 0:W].astype("f4")
 
 
@@ -109,10 +110,11 @@ def pictures():
         yield name, grade(load(name + ".jpg", folder=ART), gain, 1.2, color) * light(layout)
 
 
-def jpeg(a):
-    a = gaussian_filter1d(a, 1.5, axis=1)
-    a = a * 0.84 + np.roll(a, 14, axis=1) * 0.16  # a tape shows everything twice
-    image = Image.fromarray((np.clip(a, 0, 1) * 255).astype("u1")).resize(OUT, Image.LANCZOS)
+def jpeg(a, scene):
+    soft, twice, size = (0.6, 0.1, OUT_SCENE) if scene else (1.5, 0.16, OUT)
+    a = gaussian_filter1d(a, soft, axis=1)
+    a = a * (1 - twice) + np.roll(a, 14, axis=1) * twice  # a tape shows everything twice
+    image = Image.fromarray((np.clip(a, 0, 1) * 255).astype("u1")).resize(size, Image.LANCZOS)
     file = io.BytesIO()
     image.save(file, "JPEG", quality=62, optimize=True)
     return file.getvalue()
@@ -183,7 +185,7 @@ def letters():
 
 def main():
     files, preview = [], sys.argv[1] if len(sys.argv) > 1 else None
-    for name, a in pictures(): files.append((name + ".jpg", jpeg(a)))
+    for name, a in pictures(): files.append((name + ".jpg", jpeg(a, name in SCENES)))
     sheet, order = letters()
     files += [("noise.png", noise()), ("lines.png", lines()), ("letters.png", sheet)]
 
