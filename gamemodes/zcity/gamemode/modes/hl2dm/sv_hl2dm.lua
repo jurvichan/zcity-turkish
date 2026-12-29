@@ -216,7 +216,6 @@ local function AirStrike(pos, normal, ply)
     
     if canisterData then
         local ent = ents.Create("env_headcrabcanister")
-        if not IsValid(ent) then return end
         ent:SetPos(canisterData.Pos)
         ent:SetAngles(canisterData.Ang)
         ent:SetKeyValue("spawnflags", 8192)
@@ -238,21 +237,16 @@ end
 
 
 net.Receive("ZB_RequestAirStrike", function(len, ply)
-	if len ~= 0 or not IsValid(ply) or not ply:IsPlayer() or not ply:Alive() then return end
-	if not ply.leader or ply:Team() ~= 1 or ply:GetNWString("PlayerRole") ~= "Elite" then return end
-	if not ply.organism or ply.organism.otrub then return end
-	if (ply.nextHL2Airstrike or 0) > CurTime() then return end
-	ply.nextHL2Airstrike = CurTime() + 0.25
-	local round = CurrentRound()
-	if not round or round.name ~= "hl2dm" then return end
+	if not ply.leader then return end
 
     if ACD_StrikesLeft[ply] == nil then
         ACD_StrikesLeft[ply] = ACD_MaxStrikes
     end
 
     if ACD_StrikesLeft[ply] > 0 then
-        local trace = ply:GetEyeTrace()
-        AirStrike(trace.HitPos, trace.HitNormal, ply)
+        local pos = ply:GetEyeTrace().HitPos
+        local normal = ply:GetEyeTrace().HitNormal
+        AirStrike(pos, normal, ply)
     else
         ply:ChatPrint(hg.L("modes-a.denied"))
     end

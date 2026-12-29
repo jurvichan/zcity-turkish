@@ -16,24 +16,13 @@ function ESP:Init()
 	self:SetupCommands()
 
 
-	-- drop ESP/admin mode from anyone who lost their rank (e.g. demoted while it was on)
-	-- and tell their client, otherwise the ESP stays drawn until reconnect
-	local function revoke(tbl, needSuper)
-		for steamId in pairs(tbl) do
+	timer.Create("AS_AllESP_Sync", 1, 0, function()
+		for steamId, enabled in pairs(allESP) do
 			local ply = player.GetBySteamID64(steamId) or player.GetBySteamID(steamId)
-			if not IsValid(ply) then
-				tbl[steamId] = nil
-			elseif needSuper and not ply:IsSuperAdmin() or not needSuper and not ply:IsAdmin() then
-				tbl[steamId] = nil
-				self:QueueSync(ply)
+			if not IsValid(ply) or not ply:IsSuperAdmin() then
+				allESP[steamId] = nil
 			end
 		end
-	end
-
-	timer.Create("AS_AllESP_Sync", 1, 0, function()
-		revoke(allESP, true)
-		revoke(espPlayers, false)
-		revoke(adminMode, false)
 	end)
 	
 	timer.Create("AS_SyncQueue", 0.1, 0, function()

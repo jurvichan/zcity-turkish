@@ -59,7 +59,7 @@ function PANEL:Init()
 	self.timebetween = SysTime() + 1.2
 
     timer.Simple(10, function()
-        if IsValid(self) then self:Close() end
+        self:Close()
     end)
 end
 

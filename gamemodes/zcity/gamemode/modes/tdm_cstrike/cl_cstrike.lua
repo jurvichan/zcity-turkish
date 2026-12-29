@@ -33,7 +33,7 @@ function MODE:AddHudPaint()
 
         local pts = zb.ClPoints["BOMB_ZONE_A"]
         local pts2 = zb.ClPoints["BOMB_ZONE_B"]
-        if not pts or #pts < 2 then
+        if #pts < 2 then
             if notif == 0 then
                 ply:PrintMessage(HUD_PRINTTALK,
                 hg.L("modes-a.sites_missing"))

@@ -1156,7 +1156,8 @@ hg.Accessories = {
             local accessories1 = accessories or ent.PredictedAccessories
             model.mfdoom = ((accessories1 and accessories1[2] == "mfdoom mask") and true or false)
             --print(model.mfdoom)
-            model.flex = model.flex or model:GetFlexIDByName("M")
+            model.flex = model.flex or model:GetFlexIDByName("M") or model:GetFlexIDByName("mask") -- kapishon2.mdl names it "M", kapishon2_f.mdl names it "mask"
+            if not model.flex then return end
             model:SetFlexWeight(model.flex, model.mfdoom and 1 or 0)
         end,
     },

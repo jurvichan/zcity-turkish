@@ -46,11 +46,11 @@ local function voteModeDone(t)
 end
 
 function ulx.votemode(calling_ply, ...)
-    -- the server console calls this with a NULL player: no cooldown for it
-    local isPlayer = IsValid(calling_ply)
-    if isPlayer and (calling_ply.CoolDownVote or 0) > CurTime() then
-        ULib.tsayError(calling_ply, LP(calling_ply, "admin.vote_wait", math.Round( calling_ply.CoolDownVote - CurTime(), 1 )), true)    
+    calling_ply.CoolDownVote = calling_ply.CoolDownVote or 0
+    if calling_ply.CoolDownVote > CurTime() then -- if calling_ply.CoolDownVote or 0 > CurTime() then Useless wtf
+        ULib.tsayError(calling_ply, LP(calling_ply, "admin.vote_wait", math.Round( calling_ply.CoolDownVote - CurTime(), 1 )), true)
     return end
+    calling_ply.CoolDownVote = CurTime() + 180
 
     local argv = {...}
 
@@ -72,11 +72,6 @@ function ulx.votemode(calling_ply, ...)
             ULib.tsayError(calling_ply, LP(calling_ply, "admin.vote_cannot_launch", modeName))
             return
         end
-    end
-
-    -- start the cooldown only once a vote really starts, so a typo does not lock the admin out
-    if isPlayer and #argv > 0 then
-        calling_ply.CoolDownVote = CurTime() + 180
     end
 
     if #argv > 1 then

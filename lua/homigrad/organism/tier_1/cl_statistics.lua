@@ -7,7 +7,6 @@ net.Receive("organism_send", function()
 	local moreinfopls = net.ReadBool()
 	local add = net.ReadBool()
 	local ply = org.owner
-	if not IsValid(ply) then return end
 	
 	if ply:IsNPC() then
 		hg.organism_ents[ply] = true
@@ -23,6 +22,7 @@ net.Receive("organism_send", function()
 	end
 
 	if ply.is_lookedat and not moreinfopls then return end
+	if !IsValid(ply) then return end
 	if spectatov_ne_trogaem and (ply == LocalPlayer():GetNWEntity("spect",nil)) and not LocalPlayer():Alive() then return end
 	
 	local old_org = table.Copy(ply.organism)
@@ -272,11 +272,16 @@ local weight = 200
 local developer = GetConVar("developer")
 local hg_stats = GetConVar("hg_stats") or CreateClientConVar("hg_stats", 1, true, false, "show stats", 0, 1)
 hook.Add("HUDPaint", "homigrad-organism-debug", function()
-	if not developer:GetBool() or not hg_stats:GetBool() then return end
-	if not IsValid(lply) or not lply:IsAdmin() then return end
-
-	local spect = lply:GetNWEntity("spect")
+	
+	local spect = IsValid(lply:GetNWEntity("spect")) and lply:GetNWEntity("spect")
 	local organism = lply:Alive() and lply.organism or (viewmode == 1 and IsValid(spect) and spect.organism) or {}
+	local new_organism = lply:Alive() and lply.new_organism or (viewmode == 1 and IsValid(spect) and spect.new_organism) or {}
+	
+	--LerpVariables(FrameTime(),organism,new_organism)
+	if !organism then return end
+	if not developer:GetBool() then return end
+	if not LocalPlayer():IsAdmin() then return end
+	if !hg_stats:GetBool() then return end
 	local textList = getTextTable(organism)
 	local h = math.Round(ScreenScaleH(5.5))
 	local cutoff = math.floor((ScrH() - 150 - 50) / h)
@@ -304,12 +309,17 @@ hook.Add("HUDPaint", "homigrad-organism-debug", function()
 		draw.SimpleText(text[2], "DefaultFixedDropShadow", x + weight, y, white, TEXT_ALIGN_RIGHT)
 	end
 
-	if not hg.eyeTrace then return end
-	local tr = hg.eyeTrace(lply, 10000)
-	if not tr or not IsValid(tr.Entity) then return end
+	local tr = hg.eyeTrace(LocalPlayer(), 10000)
+	if not hg.eyeTrace or not IsValid(LocalPlayer()) or !tr then return end
 
-	local organism_otherply = tr.Entity.organism
+	local trent = tr.Entity
+	local organism_otherply = trent.organism or {}
+	local new_organism_otherply = trent.new_organism or {}
+	
+	--LerpVariables(FrameTime(),organism_otherply,new_organism_otherply)
+
 	if not organism_otherply or table.IsEmpty(organism_otherply) then return end
+	trent = organism_otherply.owner
 	local textList = getTextTable(organism_otherply)
 	local w = ScrW()
 	local x = w - 15 - weight
@@ -761,8 +771,9 @@ hook.Add("HUDPaint","homigrad-wound-debug",function()
 					local organ = box[6] and organs[box[6]][box[7]]
 					if not hitBoxs[i] then continue end
 					
-					hitColor.r, hitColor.g, hitColor.b = (organ and organ[6] or white):Unpack()
-					render.DrawWireframeBox(box[1], box[2], box[3], box[4], hitColor, false)
+					local col = Color((organ and organ[6] or white):Unpack())
+					col.a = 50
+					render.DrawWireframeBox(box[1], box[2], box[3], box[4], col, false)
 				end
 				
 				render.SetStencilEnable( false )
@@ -789,7 +800,7 @@ hook.Add("HUDPaint","homigrad-wound-debug",function()
 				render.DrawWireframeBox(nextfirstpoint, (nextsecondpoint - nextfirstpoint):Angle(), -Vector(0,size * 0.9,size * 0.9),Vector((nextsecondpoint - nextfirstpoint):Length(),size * 0.9,size * 0.9),colyellow)
 				
 				for i=1,#tbl-1 do
-					render.DrawWireframeBox(tbl[i], (tbl[i+1] - tbl[i]):Angle(), -Vector(0,size * 0.9,size * 0.9),Vector((tbl[i+1] - tbl[i]):Length(),size * 0.9,size * 0.9),traceColor)
+					render.DrawWireframeBox(tbl[i], (tbl[i+1] - tbl[i]):Angle(), -Vector(0,size * 0.9,size * 0.9),Vector((tbl[i+1] - tbl[i]):Length(),size * 0.9,size * 0.9),Color(0,0,0,100))
 				end
 
 				--bulletmodel:SetPos(point2 - (point2 - point1):GetNormalized() * 0.5)

@@ -9,7 +9,7 @@ end
 ENT.HowToUseInstructions = "<font=ZCity_Tiny>" .. wearHint .. "</font>"
 
 function ENT:Draw()
-	if not self.PhysModel or not IsValid(self.model) then
+	if not self.PhysModel then
 		self:DrawModel()
 		return
 	end
@@ -40,7 +40,6 @@ end
 
 hook.Add("RagdollPerdiction","TransferMats",function(ragdoll, ply)
 	local armors = ragdoll.PredictedArmor
-	if not armors or not IsValid(ply) then return end
 	for k,v in pairs(armors) do
 		ragdoll:SetNWString("ArmorMaterials" .. v, ply:GetNWString("ArmorMaterials" .. v))
 		ragdoll:SetNWInt("ArmorSkins" .. v, ply:GetNWInt("ArmorSkins" .. v))
