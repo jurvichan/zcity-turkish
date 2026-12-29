@@ -1,4 +1,6 @@
-"""Makes the pictures of the scoreboards (libraries/scoreboards/cl_art_*.lua) from gamemodes/zcity/backgrounds.
+"""Makes the pictures of the scoreboards (libraries/scoreboards/cl_art_*.lua) from the Blender scenes in tools/board_art.
+
+The radial menu (homigrad/hud/cl_radial_menu.lua) uses "hole" and "smear" from here too.
 
 The board looks like a worn out tape, so the pictures are small, soft and nearly without colour. The moving dirt is drawn by the
 game (cl_board.lua). Clients of this repository only download Lua, that is why the files are packed into Lua.
@@ -6,24 +8,20 @@ game (cl_board.lua). Clients of this repository only download Lua, that is why t
     pip install numpy scipy pillow fonttools brotli
     python3 tools/make_board_art.py [directory for a preview]
 
-The lettering is VT323 (tools/board_art, SIL Open Font License). The pictures were made by Z-City players: see CREDITS.
-The pictures in tools/board_art were made in Blender for this repository: see SCENES."""
+The lettering is VT323 (tools/board_art, SIL Open Font License). The scenes were made in Blender for this repository: see SCENES."""
 import base64, glob, io, lzma, os, sys
 import numpy as np
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFont
-from scipy.ndimage import gaussian_filter1d, map_coordinates
+from scipy.ndimage import gaussian_filter, gaussian_filter1d
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SOURCE = ROOT + "/gamemodes/zcity/backgrounds/"
 TARGET = ROOT + "/gamemodes/zcity/gamemode/libraries/scoreboards/"
 ART = ROOT + "/tools/board_art/"
 W, H = 1920, 1080          # the pictures are composed for this screen
-OUT = (800, 450)           # and saved in this size,
-OUT_SCENE = (960, 540)     # Blender pictures in this one, they have more details
+OUT = (960, 540)           # and saved in this size
 LIMIT = 40000              # compressed bytes per Lua file, the game allows 64 KB
-CREDITS = {"squad": "hillaro", "gunship": "hillaro", "airboat": "hillaro"}
-# Blender pictures: tools/board_art/<name>.jpg, 1920x1080. Which layout of cl_board_modes.lua it is for ("left" and "right": the side of
+# The scenes: tools/board_art/<name>.jpg, 1920x1080. Which layout of cl_board_modes.lua it is for ("left" and "right": the side of
 # the list), brightness, how much of the colour stays and how many pixels it moves up.
 SCENES = {
     "standard": ("left", 1.1, 0.9, 0),
@@ -31,11 +29,21 @@ SCENES = {
     "suicidelunatic": ("left", 1.1, 0.9, 0),
     "gunfreezone": ("right", 1.1, 0.9, 0),
     "wildwest": ("credits", 1.3, 0.9, 0),
-    "cstrike": ("teams", 1.15, 0.9, 110),
-    "riot": ("teams", 1.15, 0.9, 60),
+    "cstrike": ("teams", 1.2, 0.9, 70),
+    "riot": ("teams", 1.25, 0.9, 0),
     "dm": ("right", 1.1, 0.9, 0),
     "pathowogen": ("right", 1.0, 0.9, 0),
-    "funye": ("credits", 1.1, 0.9, 0),
+    "funye": ("credits", 1.4, 0.9, 0),
+    "supermario": ("credits", 1.1, 0.9, 0),
+    "superfighters": ("credits", 1.25, 0.9, 0),
+    "scugarena": ("left", 1.0, 0.9, 0),
+    "coop": ("left", 1.1, 0.9, 0),
+    "defense": ("left", 1.1, 0.9, 0),
+    "criresp": ("right", 1.1, 0.9, 0),
+    "event": ("right", 1.1, 0.9, 0),
+    "tdm": ("teams", 1.25, 0.9, 25),
+    "gwars": ("teams", 1.2, 0.9, 20),
+    "hl2dm": ("teams", 1.1, 0.9, 0),
 }
 yy, xx = np.mgrid[0:H, 0:W].astype("f4")
 
@@ -44,22 +52,6 @@ def ramp(value, start, end):
     """0 at start, 1 at end, soft in between"""
     t = np.clip((value - start) / (end - start), 0, 1)
     return (t * t * (3 - 2 * t))[..., None]
-
-
-def load(name, hide=(), folder=SOURCE):
-    """hide: rectangles that get the colour next to them, for signatures and chat on the screenshots"""
-    image = Image.open(folder + name).convert("RGB").resize((W, H), Image.LANCZOS)
-    a = np.asarray(image).astype("f4") / 255
-    for x0, y0, x1, y1 in hide:
-        t = np.linspace(0, 1, x1 - x0)[None, :, None]
-        a[y0:y1, x0:x1] = a[y0:y1, x0 - 6:x0].mean(1, keepdims=True) * (1 - t) + a[y0:y1, min(x1, W - 6):min(x1 + 6, W)].mean(1, keepdims=True) * t
-    return a
-
-
-def place(a, zoom, x, y, to_x, to_y):
-    """The point x, y of the picture goes to to_x, to_y"""
-    at = [(yy - to_y) / zoom + y, (xx - to_x) / zoom + x]
-    return np.stack([map_coordinates(a[..., i], at, order=1, mode="constant") for i in range(3)], -1)
 
 
 def grade(a, gain=1.0, gamma=1.0, color=0.2):
@@ -71,44 +63,23 @@ def light(layout):
     """Dark where the names, the buttons and the round time stand"""
     names = {"left": ramp(-xx, -1160, -600), "right": ramp(xx, 700, 1260), "teams": ramp(yy, 430, 690), "credits": ramp(yy, 500, 800)}[layout]
     if layout in ("left", "right"): names = np.maximum(names, ramp(yy, 850, 960))  # spectators and buttons
-    across = {"right": ramp(-xx, -590, -360), "teams": ramp(-np.abs(xx - 960), -420, -180)}.get(layout, ramp(xx, 1330, 1560))
+    across = {"right": ramp(-xx, -590, -360), "teams": ramp(-np.abs(xx - 960), -340, -150)}.get(layout, ramp(xx, 1330, 1560))
     clock = across * ramp(-yy, -330, -210)
     if layout == "teams": clock = np.maximum(clock, ramp(-xx, -620, -420) * ramp(-yy, -190, -120))  # name of the mode
     return (1 - 0.92 * names) * (1 - 0.75 * clock)
 
 
 def pictures():
-    both = load("swatteam.png", [(1730, 1010, 1914, 1074)])
-    right = ramp(xx, 930, 960)
-    a = grade(both, 1, 1, 0.22)
-    a = place(a * (1 - right) * 1.7 + a ** 1.9 * right * 0.42, 1.08, 960, 440, 960, 330)
-    yield "squad", np.clip(a, 0, 1) * (1 - 0.96 * ramp(yy, 400, 680))
-
-    cellar = load("20260125163508_1.jpg")
-    a = grade(place(cellar, 1.5, 830, 520, 960, 330), 3.1, 1.1, 0.2)
-    yield "cellar", a * (1 - 0.96 * ramp(yy, 400, 660)) * (1 - 0.6 * ramp(np.abs(xx - 960), 500, 960))
-
-    sky = load("hl2coop.png")
-    a = grade(place(sky, 2.1, 330, 210, 960, 300), 0.62, 2.2, 0.15)
-    yield "gunship", a * (1 - 0.97 * ramp(yy, 330, 640)) * ramp(xx, 270, 720) * (1 - 0.7 * ramp(xx, 1300, 1920))
-
-    a = grade(place(sky, 1.0, 1000, 560, 1210, 500), 0.6, 2.3, 0.2)
-    yield "airboat", a * (0.05 + 0.95 * ramp(xx, 420, 900)) * (1 - 0.92 * ramp(yy, 720, 960)) * (1 - 0.7 * ramp(xx, 1500, 1920))
-
-    night = load("20E81B1.JPG")
-    a = grade(place(night, 2.0, 800, 470, 640, 470), 1.35, 1.1, 0.25)
-    yield "block", a * (1 - 0.96 * ramp(xx, 700, 1260)) * (1 - 0.88 * ramp(yy, 720, 960))
-
     for name, (layout, gain, color, up) in SCENES.items():
-        a = np.pad(load(name + ".jpg", folder=ART)[up:], ((0, up), (0, 0), (0, 0)))
+        a = np.asarray(Image.open(ART + name + ".jpg").convert("RGB")).astype("f4") / 255
+        a = np.pad(a[up:], ((0, up), (0, 0), (0, 0)))
         yield name, grade(a, gain, 1.2, color) * light(layout)
 
 
-def jpeg(a, scene):
-    soft, twice, size = (0.6, 0.1, OUT_SCENE) if scene else (1.5, 0.16, OUT)
-    a = gaussian_filter1d(a, soft, axis=1)
-    a = a * (1 - twice) + np.roll(a, 14, axis=1) * twice  # a tape shows everything twice
-    image = Image.fromarray((np.clip(a, 0, 1) * 255).astype("u1")).resize(size, Image.LANCZOS)
+def jpeg(a):
+    a = gaussian_filter1d(a, 0.6, axis=1)
+    a = a * 0.9 + np.roll(a, 14, axis=1) * 0.1  # a tape shows everything twice
+    image = Image.fromarray((np.clip(a, 0, 1) * 255).astype("u1")).resize(OUT, Image.LANCZOS)
     file = io.BytesIO()
     image.save(file, "JPEG", quality=62, optimize=True)
     return file.getvalue()
@@ -135,6 +106,48 @@ def lines():
     a = (0.5 + 0.5 * np.cos(np.linspace(0, 2 * np.pi, 32, endpoint=False))) * 255
     a = np.repeat(a.astype("u1")[:, None], 4, 1)
     return png(Image.fromarray(np.dstack([np.zeros(a.shape + (3,), "u1"), a]), "RGBA"))
+
+
+def mask(a, size, color, steps):
+    """A picture in one colour, only the alpha channel changes. Fewer steps make a smaller file."""
+    a = np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255).astype("u1")).resize(size, Image.LANCZOS)) / 255
+    a = (np.round(a * steps) / steps * 255).astype("u1")
+    return png(Image.fromarray(np.dstack([np.full(a.shape + (3,), color, "u1"), a]), "RGBA"))
+
+
+def hole():
+    """The dark of the radial menu: open in the middle, soft outside"""
+    size = 512
+    y, x = np.mgrid[0:size, 0:size] / (size - 1) * 2 - 1
+    far = np.hypot(x, y) + gaussian_filter(np.random.default_rng(3).normal(size=(size, size)), 26) * 1.6
+    return mask((0.18 + 0.82 * ramp(far, 0.22, 0.48)[..., 0]) * 0.9 * (1 - ramp(far, 0.56, 0.97)[..., 0]), (192, 192), 0, 64)
+
+
+def smear():
+    """Wiped blood behind the chosen word of the radial menu: starts wet on the left and dries out to the right. The game colours it."""
+    wide, tall = 768, 192
+    random = np.random.default_rng(5)
+    y, x = np.meshgrid(np.linspace(-1, 1, tall), np.linspace(0, 1, wide), indexing="ij")
+
+    def wave(size, soft): return gaussian_filter1d(random.normal(size=size), soft)
+
+    def even(a): return a / a.std()
+
+    y = y - wave(wide, 120) * 1.2
+    upper = 0.60 - 0.16 * x + wave(wide, 7) * 0.22 + wave(wide, 45) * 0.5
+    lower = 0.52 - 0.10 * x + wave(wide, 7) * 0.22 + wave(wide, 45) * 0.5
+    a = (1 - ramp(y - lower, -0.10, 0.03)[..., 0]) * (1 - ramp(-y - upper, -0.10, 0.03)[..., 0])
+    hair = even(gaussian_filter(random.normal(size=(tall, wide)), (0.9, 70), mode="nearest"))
+    grain = even(gaussian_filter(random.normal(size=(tall, wide)), 1.1))
+    row = even(wave(tall, 1.4))[:, None]
+    a *= ramp(x - 0.018 * row, 0.035, 0.06)[..., 0] * (1 - ramp((x - 0.8 - 0.075 * row) / (0.13 - 0.025 * row), 0, 1)[..., 0])
+    a *= np.clip(1.22 - 0.75 * x + (0.10 + 0.42 * x) * hair + 0.10 * grain, 0, 1)
+
+    for _ in range(26):  # drops
+        at, above, size = random.uniform(0.01, 0.99), random.normal() * 0.55, random.uniform(1.2, 4.2)
+        a = np.maximum(a, 0.8 * (1 - ramp(np.hypot((x - at) * wide, (y - above) * tall / 2), size - 1, size + 1)[..., 0]))
+
+    return mask(a, (384, 96), 255, 24)
 
 
 SPEAKER = ["....#.....", "...##...#.", "..###....#", "#####.#..#", "#####..#.#", "#####..#.#", "#####.#..#", "..###....#", "...##...#.", "....#....."]
@@ -179,9 +192,9 @@ def letters():
 
 def main():
     files, preview = [], sys.argv[1] if len(sys.argv) > 1 else None
-    for name, a in pictures(): files.append((name + ".jpg", jpeg(a, name in SCENES)))
+    for name, a in pictures(): files.append((name + ".jpg", jpeg(a)))
     sheet, order = letters()
-    files += [("noise.png", noise()), ("lines.png", lines()), ("letters.png", sheet)]
+    files += [("noise.png", noise()), ("lines.png", lines()), ("hole.png", hole()), ("smear.png", smear()), ("letters.png", sheet)]
 
     for old in glob.glob(TARGET + "cl_art_*.lua"): os.remove(old)
 

@@ -7,7 +7,6 @@
 --   picture     name of a picture from tools/make_board_art.py. Without one the tape shows what the player sees at the moment.
 --   grade       settings for DrawColorModify, for tapes without a picture. The contrast follows the light around the player.
 --   light       colour of the picture
---   author      who made the picture
 --   color       colour of the title
 --   teams       colours of the team names. The names are in cl_mode_themes.lua.
 --   swap        the second team stands on the left side
@@ -815,7 +814,7 @@ function zb.OpenBoard(b, name)
 		if static < 0.8 then
 			paint()
 			if audience then audience() end
-			ui.Write(b.info() .. (b.author and "   " .. hg.L("mode-themes.picture_by", b.author) or ""), small, b.x, b.h - S(56), faint, left, b.wide)
+			ui.Write(b.info(), small, b.x, b.h - S(56), faint, left, b.wide)
 		end
 	end, Foreground
 end

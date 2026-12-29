@@ -658,7 +658,7 @@ if CLIENT then
 
 	hook.Add("radialOptions", "scanprey", function()
 		if LocalPlayer():Alive() and LocalPlayer().PlayerClassName == "furry" then
-			hg.radialOptions[#hg.radialOptions + 1] = {scanForPrey, "Scan"}
+			hg.radialOptions[#hg.radialOptions + 1] = {scanForPrey, hg.L("player-ui.radial_scan")}
 		end
 	end)
 
