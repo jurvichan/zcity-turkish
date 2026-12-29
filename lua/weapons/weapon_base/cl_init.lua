@@ -62,41 +62,11 @@ function SWEP:DrawWeaponSelection( x, y, wide, tall, alpha )
 end
 
 --[[---------------------------------------------------------
-	This draws the weapon info box
+	The weapon selector writes Author and Instructions itself (homigrad/hud/cl_weapon_selector.lua)
 -----------------------------------------------------------]]
-
-SWEP.InfoMarkup = nil
-
-local title_color = "<color=230,230,230,255>"
-local text_color = "<color=180,180,180>"
 function SWEP:PrintWeaponInfo( x, y, alpha )
-    if ( self.DrawWeaponInfoBox == false ) then return end
-
-    if ( self.InfoMarkup == nil ) then
-        local str = "<font=HomigradFontSmall>"
-        if self.Author != "" then
-			str = str .. title_color .. "Manufacturer:</color>\t" .. text_color .. self.Author .. "</color>\n"
-		end
-        if self.Instructions != "" then
-			str = str .. title_color .. "Information:</color>\n" .. text_color .. self.Instructions .. "</color>\n"
-		end
-        str = str .. "</font>"
-
-        self.InfoMarkup = markup.Parse( str, 250 )
-    end
-
-    x = ScrW()*0.85   
-    y = ScrH()*0.055
-
-    --surface.SetDrawColor( 0, 0, 0, alpha-25 )
-    --surface.SetTexture( self.SpeechBubbleLid )
---
-    --surface.DrawTexturedRect( 0, 0 - 64 - 6, 128, 64 )
-    draw.RoundedBox( 1, x - 5, y - 6, 260, self.InfoMarkup:GetHeight() + 18, Color( 0, 0, 0, alpha-15 ) )
-
-    self.InfoMarkup:Draw( x + 5, y + 5, nil, nil, alpha )
-
 end
+
 --[[---------------------------------------------------------
 	Name: SWEP:FreezeMovement()
 	Desc: Return true to freeze moving the view

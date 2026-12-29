@@ -68,25 +68,28 @@ local gradientLeft, gradientRight = Material("vgui/gradient-l"), Material("vgui/
 -- shape(y) returns how far it reaches on this line and how black it is at the edge (0 to 1).
 function tape.Dark(fromRight, top, bottom, shape)
 	local w = ScrW()
-	local row = math.max(4, S(12))
+	local low = hg.ConVars.potatopc:GetBool()
+	local part = math.max(1, S(low and 6 or 3))
+	local row = part * 4
 
 	surface.SetMaterial(fromRight and gradientRight or gradientLeft)
 
-	-- Two gradients on top of each other end softer than one.
-	for y = top, bottom - 1, row do
+	-- Every line is covered by four gradients, each a bit lower than the last one. So the dark has no steps, ends softer than
+	-- with one and is dark enough for the text on a bright map (the game mixes in linear light, that takes more black).
+	for y = top - row + part, bottom - 1, part do
 		local reach, black = shape(y + row / 2)
 
 		if reach >= 1 and black > 0 then
 			surface.SetDrawColor(0, 0, 0, 255 * (1 - math.sqrt(1 - black)))
 			surface.DrawTexturedRect(fromRight and w - reach or 0, y, reach, row)
-			surface.DrawTexturedRect(fromRight and w - reach or 0, y, reach, row)
 		end
 	end
 
 	local noise = zb and zb.BoardArt and zb.BoardArt.Get("noise")
-	if not noise or hg.ConVars.potatopc:GetBool() then return end
+	if not noise or low then return end
 
-	-- The dirt jumps 24 times per second and gets weaker with the black. The picture is 256x128.
+	-- The dirt jumps 24 times per second. The picture is 256x128. It is hardly visible and only lies where the screen is black
+	-- already. The colour has to be dark itself, in linear light a pale one is bright even with little alpha.
 	local step = math.floor(RealTime() * 24) % 4096
 	local moveX, moveY = math.sin(step * 127.1) * 43758.5453 % 1, math.sin(step * 311.7) * 43758.5453 % 1
 	local wide, tall = S(96), S(48)
@@ -99,10 +102,13 @@ function tape.Dark(fromRight, top, bottom, shape)
 
 		for far = 0, reach - wide / 2, wide do
 			local one = (1 - math.sqrt(1 - black)) * (1 - (far + wide / 2) / reach)
+			local strength = 1 - 3 * (1 - one) ^ 2 -- 0 where the scene is still visible
+			if strength <= 0 then break end
+
 			local x = fromRight and w - far - wide or far
 			local u, v = moveX + x * scale / 256, moveY + y * scale / 128
 
-			surface.SetDrawColor(226, 222, 206, 40 * (1 - (1 - one) ^ 2))
+			surface.SetDrawColor(18, 18, 16, 200 * strength)
 			surface.DrawTexturedRectUV(x, y, wide, tall, u, v, u + wide * scale / 256, v + tall * scale / 128)
 		end
 	end

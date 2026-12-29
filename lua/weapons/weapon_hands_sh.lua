@@ -1282,11 +1282,9 @@ function SWEP:Think()
 		if classInfo.Instructions and classInfo.Instructions ~= nil then
 			self.Instructions = classInfo.Instructions
 		end
-		self.InfoMarkup = nil
 	elseif self.handsDesc != "default" then
 		self.PrintName = "Hands"
 		self.handsDesc = "default"
-		self.InfoMarkup = nil
 	end
 
 	self.Checking = math.max(self.Checking - FrameTime(), 0)
