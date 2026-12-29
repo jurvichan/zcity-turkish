@@ -252,7 +252,7 @@ function MarkupObject:draw(xOffset, yOffset, halign, valign, alphaoverride)
 end
 
 --[[
-    Name: Parse(ml, maxwidth)
+    Name: Parse(ml, maxwidth, measure)
     Desc: Parses the pseudo-html markup language, and creates a
           MarkupObject, which can be used to the draw the
           text to the screen. Valid tags are: font and colour.
@@ -260,9 +260,11 @@ end
           or insert a tab character.
           Maxwidth can be used to make the text wrap to a specific
           width.
+          measure(text, font) returns the size of a text, for text
+          that is not drawn with a font of the game.
    Usage: markup.Parse("<font=Default>changed font</font>\n<colour=255,0,255,255>changed colour</colour>")
 ]]
-function hg.markup.Parse(ml, maxwidth)
+function hg.markup.Parse(ml, maxwidth, measure)
 
 	ml = utf8.force(ml)
 
@@ -292,6 +294,12 @@ function hg.markup.Parse(ml, maxwidth)
 		if (block.text) then
 			surface.SetFont(block.font)
 
+			local function TextSize(text)
+				if (measure) then return measure(text, block.font) end
+
+				return surface.GetTextSize(text)
+			end
+
 			local thisY = 0
 			local curString = ""
 			block.text = string.gsub(block.text, "&gt;", ">")
@@ -310,7 +318,7 @@ function hg.markup.Parse(ml, maxwidth)
 					end
 
 					if (string.utf8len(curString) > 0) then
-						local x1,y1 = surface.GetTextSize(curString)
+						local x1,y1 = TextSize(curString)
 
 						local new_block = {}
 						new_block.text = curString
@@ -336,7 +344,7 @@ function hg.markup.Parse(ml, maxwidth)
 				elseif (ch == "\t") then
 
 					if (string.utf8len(curString) > 0) then
-						local x1,y1 = surface.GetTextSize(curString)
+						local x1,y1 = TextSize(curString)
 
 						local new_block = {}
 						new_block.text = curString
@@ -363,7 +371,7 @@ function hg.markup.Parse(ml, maxwidth)
 						xOffset = xOffset + 50
 					end
 				else
-					local x,y = surface.GetTextSize(ch)
+					local x,y = TextSize(ch)
 
 					if (x == nil) then return end
 
@@ -399,7 +407,7 @@ function hg.markup.Parse(ml, maxwidth)
 							end
 							ch = string.utf8sub(ch, m)
 
-							local x1,y1 = surface.GetTextSize(curString)
+							local x1,y1 = TextSize(curString)
 
 							if (y1 > thisMaxY) then thisMaxY = y1; ymaxes[yOffset] = thisMaxY; lineHeight = y1; end
 
@@ -420,7 +428,7 @@ function hg.markup.Parse(ml, maxwidth)
 
 							xOffset = 0
 							xSize = 0
-							x,y = surface.GetTextSize(ch)
+							x,y = TextSize(ch)
 							yOffset = yOffset + thisMaxY;
 							thisY = 0
 							curString = ""
@@ -439,7 +447,7 @@ function hg.markup.Parse(ml, maxwidth)
 
 			if (string.utf8len(curString) > 0) then
 
-				local x1,y1 = surface.GetTextSize(curString)
+				local x1,y1 = TextSize(curString)
 
 				local new_block = {}
 				new_block.text = curString
