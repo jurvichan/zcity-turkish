@@ -31,6 +31,7 @@ boards.riot = {layout = "teams", picture = "riot", teams = {blood, Color(96, 134
 boards.gwars = {layout = "teams", picture = "gwars", teams = {blood, Color(92, 158, 84)}, extra = {2, "gm-core.role_swat", Color(150, 160, 176)}}
 boards.hl2dm = {layout = "teams", picture = "hl2dm", teams = {rust, Color(96, 170, 178)}}
 boards.criresp = {layout = "list", side = "right", picture = "criresp", color = blood}
+boards.fidye = {layout = "teams", teams = {blood, ice}, extra = {2, "gm-core.role_vip", Color(214, 178, 92)}, color = Color(214, 178, 92), grade = boards.default.grade}
 
 -- Everybody against everybody
 boards.dm = {layout = "list", side = "right", picture = "dm", color = blood}
