@@ -4,16 +4,18 @@
 --   shots       list of pictures, each one stays until the next one starts:
 --                 at        second when it starts, counted from the start of the round
 --                 picture   name of a picture (zb.BoardArt)
---                 zoom      {from, to}, 1 is the whole picture
+--                 zoom      {from, to} or function(time), 1 is the whole picture
 --                 focus     {x, y}, the point of the picture it moves towards (0 to 1)
 --                 long      seconds the zoom takes, without it until the next shot
 --                 blend     seconds in which it covers the shot before it
 --                 tear      true: the tape loses the signal for a moment at the cut
 --                 shake     how much the picture shakes at the start of the shot
 --                 light     number or function(time) -> 0 (black) to 1
+--                 count     the shot is a moving picture: <picture>_001 to <picture>_<count>, speed of them per second. The last one stays.
 --   text        {x, y, wide, tall}, the box for the lettering on a 1920x1080 screen. side = "right" puts it at the right edge of the
 --               box, low = true at its lower edge. Keep away from the lower left corner, the chat is there.
 --   sounds      list of {second, path, volume, pitch}
+--   music       name of an .ogg file (zb.BoardArt), it plays from the first second on
 --   over        function(time, alpha, place), paints things on the picture. place(x, y) returns where a point of it is now.
 --   film        old film with scratches instead of a video tape
 -- Modes without an entry get the lettering on black.
@@ -68,13 +70,60 @@ local block = 0 -- height of the lettering in the last frame
 local lastTime, lastName = -1, nil
 local loaded = 0
 
+-- Names of all pictures of a screen in the order in which they are needed
+local function Names(screen)
+	if screen.names then return screen.names end
+
+	local names = {}
+
+	for _, shot in ipairs(screen.shots) do
+		if shot.count then
+			shot.names = {}
+
+			for i = 1, shot.count do
+				shot.names[i] = ("%s_%03d"):format(shot.picture, i)
+				names[#names + 1] = shot.names[i]
+			end
+		else
+			names[#names + 1] = shot.picture
+		end
+	end
+
+	screen.names = names
+
+	return names
+end
+
 -- One picture per frame, so the game does not stop for all of them at once. It starts while the screen is still black.
 local function Load(screen)
-	local shot = screen.shots[loaded + 1]
-	if not shot then return end
+	local name = Names(screen)[loaded + 1]
+	if not name then return end
 
-	zb.BoardArt.Get(shot.picture)
+	zb.BoardArt.Get(name)
 	loaded = loaded + 1
+end
+
+-- The music of the running screen. It is loaded first and then set to the right second, so it always fits the pictures.
+local music
+
+local function Music(screen, name)
+	if IsValid(music) then music:Stop() end
+	music = nil
+
+	local path = screen.music and zb.BoardArt.Path(screen.music)
+	if not path then return end
+
+	sound.PlayFile("data/" .. path, "noplay noblock", function(channel)
+		if not IsValid(channel) then return end
+
+		-- lastTime: how far the pictures are by now
+		if lastName ~= name or lastTime > channel:GetLength() then channel:Stop() return end
+
+		music = channel
+		channel:SetVolume((screen.loud or 1) * GetConVar("snd_musicvolume"):GetFloat())
+		channel:SetTime(math.max(lastTime, 0))
+		channel:Play()
+	end)
 end
 
 local function Sounds(screen, from, to)
@@ -92,19 +141,31 @@ local function Place(x, y)
 end
 
 local function Shot(shot, ends, t, alpha, film)
-	local material = zb.BoardArt.Get(shot.picture)
+	local material = zb.BoardArt.Get(shot.names and shot.names[1] or shot.picture)
 	if not material or alpha <= 0 then return end
 
 	local w, h = ScrW(), ScrH()
 	local low = Low()
 	local age = t - shot.at
 
+	-- A moving picture: the next one already shines through, that makes it smooth no matter how many frames the game has.
+	local following, part
+
+	if shot.count then
+		local at = math.Clamp(age * shot.speed, 0, shot.count - 1)
+		local index = math.floor(at)
+
+		part = at - index
+		material = zb.BoardArt.Get(shot.names[index + 1]) or material
+		following = part > 0 and zb.BoardArt.Get(shot.names[index + 2])
+	end
+
 	-- The part of the picture that fits the screen, then the zoom
 	local wide, tall = 1, 1
 	if w / h > 16 / 9 then tall = 16 / 9 / (w / h) else wide = w / h / (16 / 9) end
 
 	local zoom = 1
-	if shot.zoom then zoom = Lerp(math.Clamp(age / (shot.long or ends - shot.at), 0, 1), shot.zoom[1], shot.zoom[2]) end
+	if isfunction(shot.zoom) then zoom = shot.zoom(t) elseif shot.zoom then zoom = Lerp(math.Clamp(age / (shot.long or ends - shot.at), 0, 1), shot.zoom[1], shot.zoom[2]) end
 
 	-- A hand holds the camera, that needs a bit of space at the edges.
 	local moveX, moveY = 0, 0
@@ -135,6 +196,12 @@ local function Shot(shot, ends, t, alpha, film)
 	if not shot.tear or low or age > 0.14 then
 		surface.DrawTexturedRectUV(0, 0, w, h, u, v, u + wide, v + tall)
 
+		if following then
+			surface.SetMaterial(following)
+			surface.SetDrawColor(light, light, light, 255 * alpha * part)
+			surface.DrawTexturedRectUV(0, 0, w, h, u, v, u + wide, v + tall)
+		end
+
 		return
 	end
 
@@ -160,9 +227,11 @@ function start.Paint(name, t, fade, calm)
 	local screen = Get(name)
 	if not screen.shots or fade <= 0 then return end
 
-	if lastName ~= name or t < lastTime then lastName, lastTime, loaded = name, t < 0.5 and -1 or t, 0 end
+	local new = lastName ~= name or t < lastTime
+	if new then lastName, lastTime, loaded = name, t < 0.5 and -1 or t, 0 end
 	if not calm then Sounds(screen, lastTime, t) end
 	lastTime = t
+	if new and not calm then Music(screen, name) end
 	Load(screen)
 
 	local now, before
@@ -244,11 +313,12 @@ function start.Shade(from, x, y, w, h, alpha)
 	surface.DrawTexturedRect(x, y, w, h)
 end
 
--- Light around a point
-function start.Glow(x, y, size, r, g, b, alpha)
+-- Light around a point. tall: height, if it is not as high as wide
+function start.Glow(x, y, size, r, g, b, alpha, tall)
+	tall = tall or size
 	surface.SetMaterial(glow)
 	surface.SetDrawColor(r, g, b, alpha)
-	surface.DrawTexturedRect(x - size / 2, y - size / 2, size, size)
+	surface.DrawTexturedRect(x - size / 2, y - tall / 2, size, tall)
 end
 --//
 

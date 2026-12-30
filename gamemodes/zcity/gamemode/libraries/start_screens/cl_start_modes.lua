@@ -77,6 +77,9 @@ local function Repeat(sounds, from, to, step, path, volume, pitch)
 	end
 end
 
+-- For the modes in cl_start_modes_more.lua
+start.Tools = {Smoke = Smoke, Embers = Embers, Lens = Lens, Flash = Flash, Burst = Burst, Between = Between, Repeat = Repeat}
+
 --\\ Fünye: the lamp on the bomb blinks faster and faster, then it goes off
 local beeps = {0.55, 1.05, 1.45, 1.78, 2.05, 2.27, 2.45, 2.60, 2.72, 2.82, 2.90}
 local BOOM = 3.05

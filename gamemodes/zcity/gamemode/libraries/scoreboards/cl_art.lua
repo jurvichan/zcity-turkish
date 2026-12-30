@@ -18,6 +18,11 @@ function zb.BoardArt.Add(name, data)
 	paths[title], materials[title] = path, nil
 end
 
+-- Where the file is in the data folder, for things that are no pictures
+function zb.BoardArt.Path(name)
+	return paths[name]
+end
+
 -- Returns nil when the file could not be written. The boards still work then, only without the picture.
 function zb.BoardArt.Get(name)
 	local material = materials[name]
