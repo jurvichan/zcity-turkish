@@ -74,6 +74,7 @@ hg.Lang.Add("tr", {
 	["gm-core.mode_hmcd"] = "Cinayet",
 	["gm-core.mode_fear"] = "Cinayet 2",
 	["gm-core.mode_funye"] = "Fünye",
+	["gm-core.mode_type05"] = "Av Protokolü",
 	["gm-core.mode_pathowogen"] = "Pathowogen :3",
 	["gm-core.mode_riot"] = "İsyan",
 	["gm-core.mode_scugarena"] = "Sümüklü Arena",

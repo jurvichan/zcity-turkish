@@ -37,6 +37,7 @@ boards.dm = {layout = "list", side = "right", picture = "dm", color = blood}
 boards.superfighters = {layout = "credits", picture = "superfighters", color = Color(214, 192, 70), damage = 1.4}
 boards.scugarena = {layout = "list", side = "left", picture = "scugarena", color = Color(122, 172, 152)}
 boards.funye = {layout = "credits", picture = "funye", color = rust}
+boards.type05 = {layout = "list", side = "left", color = blood}
 boards.event = {layout = "list", side = "right", picture = "event", color = Color(178, 144, 204)}
 
 -- Together
