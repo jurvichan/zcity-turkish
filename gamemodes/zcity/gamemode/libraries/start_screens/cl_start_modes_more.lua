@@ -133,13 +133,15 @@ screens.type05 = {
 }
 --//
 
---\\ The mode homelander: somebody comes apart in the middle, two red eyes open in the dark between the halves. Whatever is there is never shown.
--- The movement is made of 72 pictures, the music comes from tools/make_start_music.py and fits these times.
-local TEAR, OPEN, LIT = 1.70, 3.40, 4.95
-local eyesX, eyesY, eyesFar = 0.402, 0.275, 0.0215 -- in the picture: the point between the eyes and how far each one is from it
+--\\ Homelander. The laser, split, flight and eye glow are rendered together in Blender.
+-- Character model: MK1 - Homelander by sheepylord (Workshop 3750959251).
+-- Use the full 24 fps for the fast action. The slower poses need fewer textures.
+local actionAt = 1.625
+local lookAt = actionAt + 72 / 24
+local framing = {0.66, 0.40} -- keep the face clear of the briefing on narrower screens
 
-local function Nearer(t)
-	return 1 + 0.10 * Ramp(t, 0, 4.4) + 0.42 * Ramp(t, 3.6, 9.4)
+local function FadeIn(t)
+	return Ramp(t, 0.2, 0.7)
 end
 
 screens.homelander = {
@@ -148,31 +150,22 @@ screens.homelander = {
 	music = "start_yarik_music",
 	loud = 0.9,
 	shots = {
-		{at = 0.2, picture = "start_yarik_001", zoom = Nearer, focus = {eyesX, eyesY}, light = function(t) return Ramp(t, 0.25, 1.1) * (t < 0.9 and Random(math.floor(t * 18)) < 0.35 and 0.3 or 1) end},
-		{at = TEAR, picture = "start_yarik", count = 72, speed = 24, zoom = Nearer, focus = {eyesX, eyesY}},
-		{at = TEAR + 71 / 24, picture = "start_yarik_end", zoom = Nearer, focus = {eyesX, eyesY}, blend = 0.45},
+		{at = 0.2, picture = "start_yarik_in_001", focus = framing, light = FadeIn},
+		{at = 0.25, picture = "start_yarik_in", count = 11, speed = 8, focus = framing, light = FadeIn},
+		{at = actionAt, picture = "start_yarik", count = 72, speed = 24, focus = framing},
+		{at = lookAt, picture = "start_yarik_look", count = 23, speed = 12, focus = framing},
+		{at = 6.5, picture = "start_yarik_end", blend = 0.25, focus = framing, zoom = {1, 1.04}},
 	},
-	sounds = {{TEAR + 0.5, "physics/flesh/flesh_bloody_break.wav", 0.55, 85}, {TEAR + 2.8, "physics/body/body_medium_impact_soft5.wav", 0.5, 80}},
-	over = function(t, alpha, place)
-		if t < OPEN then return end
-
-		local strong = Ramp(t, OPEN, LIT)
-		local beat = strong * (0.80 + 0.12 * math.sin(t * 3.1) + 0.08 * math.sin(t * 23)) * alpha
-		local burst = Between(t, LIT - 0.06, LIT, LIT + 0.05, LIT + 0.9) * alpha
-
-		Smoke(t, 0.10 * beat, 0.012, -0.02, 1.1, 120, 8, 5)
-
-		for side = -1, 1, 2 do
-			local x, y = place(eyesX + eyesFar * side, eyesY)
-			local zoom = Nearer(t)
-
-			start.Glow(x, y, S(240) * zoom, 255, 26, 14, 210 * beat)
-			start.Glow(x, y, S(70) * zoom, 255, 120, 90, 200 * beat)
-			start.Glow(x, y, S(900 + 700 * burst) * zoom, 255, 20, 10, 70 * beat + 150 * burst, S(26 + 40 * burst) * zoom)
-		end
-
-		local x, y = place(eyesX, eyesY)
-		start.Glow(x, y, S(1500), 255, 14, 8, 60 * beat + 120 * burst)
+	sounds = {
+		{1.69, "ambient/energy/weld2.wav", 0.42, 84},
+		{2.15, "physics/flesh/flesh_bloody_break.wav", 0.55, 85},
+		{3.35, "physics/body/body_medium_impact_soft5.wav", 0.5, 80},
+		{4.22, "weapons/physcannon/energy_sing_flyby1.wav", 0.32, 78},
+		{6.02, "ambient/energy/zap3.wav", 0.24, 69},
+	},
+	over = function(t, alpha)
+		local spray = Between(t, 2.12, 2.23, 3.05, 4.25)
+		if spray > 0 then Lens(t, 2.12, 0.045, 0.42, 640, 0.72 * spray * alpha, 0.75) end
 	end,
 }
 --//
