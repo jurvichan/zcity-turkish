@@ -420,30 +420,47 @@ screens.riot = {
 }
 --//
 
---\\ Çete Savaşı: a car comes round the corner, when it is gone nobody stands
+--\\ Çete Savaşları. The two players use the Bloodz and Groove models from zcity_content.
+-- Dodge Charger by David Sirera, https://poly.pizza/m/4b80hRVxqvv (https://creativecommons.org/licenses/by/3.0/).
+-- Repainted and animated with working lights and wheels. Repack with tools/make_start_packs.py gwars.
+local bloodzShot = "weapons/pistol/pistol_fire2.wav"
+local grooveShot = "weapons/pistol/pistol_fire3.wav"
+
+local function Headlights(t)
+	return Ramp(t, 0.2, 0.5)
+end
+
 screens.gwars = {
-	text = {90, 96, 780, 420},
-	ends = 6.6,
+	text = {90, 96, 740, 400},
+	ends = 7.5,
+	music = "start_gwars_music",
+	loud = 0.9,
+	-- Keep every frame of the chase and the gunfire. The slow-motion casing uses half as many frames.
 	shots = {
-		{at = 0.2, picture = "start_gwars_1", zoom = {1, 1.04}, light = function(t) return Ramp(t, 0.2, 0.5) end},
-		{at = 1.7, picture = "start_gwars_2", zoom = {1.04, 1.06}, shake = 0.8, light = function(t) return 0.4 + 0.6 * Burst(t) end},
-		{at = 2.45, picture = "start_gwars_3", zoom = {1.06, 1.08}, shake = 0.8, light = function(t) return t > 3.2 and 0 or 0.4 + 0.6 * Burst(t) end},
-		{at = 3.55, picture = "start_gwars_4", zoom = {1.10, 1.02}, focus = {0.5, 0.7}, light = function(t) return Ramp(t, 3.55, 4.1) end},
+		{at = 0.2, picture = "start_gwars_charger_001", focus = {0.68, 0.52}, light = Headlights},
+		{at = 5 / 24, picture = "start_gwars_charger", count = 40, speed = 24, focus = {0.68, 0.52}, light = Headlights},
+		{at = 45 / 24, picture = "start_gwars_bloodz", count = 30, speed = 24, focus = {0.64, 0.32}},
+		{at = 75 / 24, picture = "start_gwars_groove", count = 30, speed = 24, focus = {0.65, 0.32}},
+		{at = 105 / 24, picture = "start_gwars_escape", count = 30, speed = 24, focus = {0.57, 0.55}},
+		{at = 135 / 24, picture = "start_gwars_casing", count = 23, speed = 12, focus = {0.64, 0.58}},
 	},
 	sounds = {
-		{0.75, "vehicles/v8/skid_normalfriction.wav", 0.35}, {3.3, "vehicles/v8/skid_highfriction.wav", 0.3, 90},
-		{2.6, "physics/glass/glass_sheet_break1.wav", 0.5}, {2.8, "physics/body/body_medium_impact_soft5.wav", 0.6}, {3.3, "physics/body/body_medium_impact_soft6.wav", 0.6},
+		{0.28, "vehicles/v8/first.wav", 0.26, 112},
+		{54 / 24, bloodzShot, 0.43, 86},
+		{60 / 24, bloodzShot, 0.4, 89},
+		{69 / 24, bloodzShot, 0.4, 85},
+		{82 / 24, grooveShot, 0.38, 104},
+		{87 / 24, grooveShot, 0.4, 100},
+		{97 / 24, grooveShot, 0.38, 102},
+		{101 / 24, grooveShot, 0.36, 104},
+		{105 / 24, "vehicles/v8/skid_highfriction.wav", 0.24, 107},
+		{110 / 24, "weapons/fx/rics/ric2.wav", 0.32},
+		{114 / 24, "weapons/fx/rics/ric4.wav", 0.27},
+		{119 / 24, "weapons/fx/rics/ric5.wav", 0.31},
+		{124 / 24, "weapons/fx/rics/ric2.wav", 0.2, 90},
+		{151 / 24, "weapons/fx/tink/shotgun_shell1.wav", 0.37, 113},
 	},
-	over = function(t, alpha)
-		-- The headlights swing over the street before the car is there.
-		local turn = Between(t, 0.9, 1.5, 1.6, 1.75)
-		start.Glow((Ramp(t, 0.7, 1.7) * 0.7 - 0.2) * ScrW(), ScrH() * 0.5, S(1500), 255, 244, 214, 60 * turn * alpha)
-		Smoke(t, 0.12 * Ramp(t, 2, 3.6) * alpha, 0.04, 0.03, 1.2, 50, 49, 46)
-		Lens(t, 2.75, 0.95, 0.80, 660, 0.85 * alpha, 0.75 * (1 - Between(t, 3.15, 3.2, 3.55, 4.1)))
-	end,
 }
-
-Repeat(screens.gwars.sounds, 1.7, 3.15, 0.10, "weapons/smg1/smg1_fire1.wav", 0.4, 84)
 --//
 
 --\\ Half-Life 2: the crowbar and the bullet arrive at the same time, then something bigger comes
