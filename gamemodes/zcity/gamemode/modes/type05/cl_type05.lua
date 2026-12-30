@@ -60,6 +60,7 @@ local function DrawWaiting(t, wait)
 	start.Line(hg.L("type05.controls_1"), 40, colorIntro, 20)
 	start.Line(hg.L("type05.controls_2"), 40, colorObjective, 10)
 	start.Line(hg.L("type05.controls_3"), 40, colorObjective, 10)
+	start.Line(hg.L("type05.controls_4"), 40, colorObjective, 10)
 	start.End("type05", t, 1)
 end
 
@@ -78,6 +79,21 @@ local function DrawStatus(wait)
 
 	tape.Write(time, big, x, y, (wait or left < 60) and colorBlood or tape.bone, TEXT_ALIGN_CENTER, nil, true)
 	tape.Write(hg.L(wait and "type05.hide" or "type05.alive", alive), small, x, y + tape.Tall(big), tape.grey, TEXT_ALIGN_CENTER, nil, true)
+end
+
+-- Held by the robot, but the addon plays no scene for it. Without this one would look through the eyes of the robot.
+function MODE:CalcView(ply, origin, angles, fov)
+	if not IsValid(ply:GetNW2Entity("RoutineT5Captor")) or GetViewEntity() == ply or not ply:Alive() then return end
+
+	local scenes = ROUTINE_T5 and ROUTINE_T5.Scenes
+	if scenes and scenes[ply] then return end
+
+	return {origin = ply:EyePos(), angles = ply:EyeAngles(), fov = fov}
+end
+
+function MODE:Think()
+	-- The wheel opens the weapon menu, and that one swallows the next click of the pilot.
+	if IsValid(lply) and MODE.IsPilot(lply) then hg.WeaponSelector.Show = 0 end
 end
 
 function MODE:HUDPaint()

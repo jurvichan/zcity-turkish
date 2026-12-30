@@ -158,21 +158,32 @@ local function ReplacePilot(state)
 	end
 end
 
-local function StartHunt(state)
-	local pilot = state.pilot
+-- Also puts the pilot back in, the addon lets them climb out and there is nothing to do outside.
+local function KeepAboard(state)
+	local pilot, robot = state.pilot, MODE.Robot
+	if robot.Aboard(pilot) then return end
 
-	state.hunting = true
-	Release(pilot)
-
-	if not MODE.Robot.Board(pilot) then
-		state.failed = true
+	if not robot.Board(pilot) then
+		state.tries = (state.tries or 0) + 1
+		state.failed = state.tries >= 5
 		return
 	end
+
+	state.tries = 0
+	if state.announced then return end
+
+	state.announced = true
 
 	net.Start("type05_awake")
 	net.Broadcast()
 
 	NotifyEveryone("type05.awake", 5)
+end
+
+local function StartHunt(state)
+	state.hunting = true
+	Release(state.pilot)
+	KeepAboard(state)
 end
 --//
 
@@ -218,6 +229,11 @@ end
 function MODE:RoundStart()
 	local state = State()
 
+	if not self.Robot.Installed() then -- an admin forced the mode without the addon
+		state.failed = true
+		return
+	end
+
 	for _, ply in ipairs(Survivors()) do
 		ply:SetSuppressPickupNotices(true)
 		ply.noSound = true
@@ -257,13 +273,26 @@ function MODE:RoundThink()
 		return
 	end
 
-	-- The addon lets a pilot climb out. In this mode there is nothing to do outside.
-	if IsReady(state.pilot) and not self.Robot.Aboard(state.pilot) then self.Robot.Board(state.pilot) end
+	if IsReady(state.pilot) then
+		KeepAboard(state)
+
+		if self.Robot.Aboard(state.pilot) then
+			state.woken = state.woken or self.Robot.Wake(state.pilot)
+
+			-- Otherwise the AFK system kills a pilot who plays, it can't see their keys.
+			if self.Robot.PressedSomething(state.pilot) then state.pilot.afkTime = 0 end
+		end
+	end
 
 	if not state.lastMinute and now >= state.endAt - 60 then
 		state.lastMinute = true
 		NotifyEveryone("type05.last_minute", 5)
 	end
+end
+
+function MODE:Think()
+	local state = State()
+	if state.hunting and zb.ROUND_STATE == 1 then self.Robot.Think(state.pilot, Survivors) end
 end
 
 function MODE:ShouldRoundEnd()
