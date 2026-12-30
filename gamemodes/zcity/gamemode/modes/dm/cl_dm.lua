@@ -94,18 +94,17 @@ function MODE:PostDrawTranslucentRenderables(bDepth, bSkybox, isDraw3DSkybox)
 	--zonemodel:DrawModel()
 end
 
-function MODE:RenderScreenspaceEffects()
+function MODE:HUDPaintBackground()
     if zb.ROUND_START + 7.5 < CurTime() then return end
 	
     local fade = math.Clamp(zb.ROUND_START + 7.5 - CurTime(),0,1)
 
-    surface.SetDrawColor(0,0,0,255 * fade)
-    surface.DrawRect(-1,-1,ScrW() + 1,ScrH() + 1)
+    zb.StartScreen.Paint("dm", CurTime() - zb.ROUND_START, fade)
 end
 
 function MODE:HUDPaint()
 	if zb.ROUND_START + 20 > CurTime() then
-		draw.SimpleText( string.FormattedTime(zb.ROUND_START + 20 - CurTime(), "%02i:%02i:%02i"	), "ZB_HomicideMedium", sw * 0.5, sh * 0.75, zb.ModeUI.countdown, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText( string.FormattedTime(zb.ROUND_START + 20 - CurTime(), "%02i:%02i:%02i"	), "ZB_HomicideMedium", sw * 0.5, sh * (zb.ROUND_START + 7 > CurTime() and 0.95 or 0.75), zb.ModeUI.countdown, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	else
 		local ply = LocalPlayer()
 		--if IsValid(dmmusic) then
@@ -136,16 +135,7 @@ function MODE:HUDPaint()
 	zb.RemoveFade()
     local fade = math.Clamp(zb.ROUND_START + 8 - CurTime(),0,1)
     
-    draw.SimpleText(hg.L("modes-a.dm_title"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, zb.ModeUI.TitleColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-    local Rolename = fighter.name
-	local ColorRole = fighter.color1
-    ColorRole.a = 255 * fade
-    draw.SimpleText(hg.L("modes-a.dm_role", hg.L(Rolename)) , "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-
-    local Objective = hg.L(fighter.objective)
-    local ColorObj = fighter.color1
-    ColorObj.a = 255 * fade
-    zb.ModeUI.DrawObjective(Objective, ColorObj)
+    zb.StartScreen.Write("dm", CurTime() - zb.ROUND_START, fade, hg.L("modes-a.dm_title"), hg.L("modes-a.dm_role", hg.L(fighter.name)), hg.L(fighter.objective))
 
 	if hg.PluvTown.Active then
 		surface.SetMaterial(hg.PluvTown.PluvMadness)

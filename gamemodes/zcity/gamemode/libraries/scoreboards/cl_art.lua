@@ -5,7 +5,7 @@ zb.BoardArt = {}
 
 local folder = "zcity/board"
 local paths, materials = {}, {}
-local flags = {noise = "noclamp smooth", lines = "noclamp smooth", letters = "smooth mips"}
+local flags = {noise = "noclamp smooth", lines = "noclamp smooth", letters = "smooth mips", start_smoke = "noclamp smooth"}
 
 file.CreateDir(folder)
 
@@ -16,6 +16,11 @@ function zb.BoardArt.Add(name, data)
 	if not file.Exists(path, "DATA") then file.Write(path, util.Base64Decode(data)) end
 
 	paths[title], materials[title] = path, nil
+end
+
+-- Where the file is in the data folder, for things that are no pictures
+function zb.BoardArt.Path(name)
+	return paths[name]
 end
 
 -- Returns nil when the file could not be written. The boards still work then, only without the picture.

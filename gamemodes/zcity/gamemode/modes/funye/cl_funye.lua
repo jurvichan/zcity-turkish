@@ -5,7 +5,7 @@ MODE.name = "funye"
 local colorBomb = Color(230, 160, 40)
 local colorDanger = Color(255, 60, 40)
 local colorTarget = Color(120, 220, 120)
-local colorIntro = Color(230, 160, 40)
+local colorIntro, colorObjective = Color(240, 238, 230), Color(206, 203, 192)
 local colorWinner, colorWinnerUp = Color(217, 201, 99), Color(207, 181, 59)
 local colorOut, colorOutUp = Color(85, 85, 85), Color(75, 75, 75)
 
@@ -88,13 +88,10 @@ end
 --//
 
 --\\ HUD
-function MODE:RenderScreenspaceEffects()
+function MODE:HUDPaintBackground()
 	if zb.ROUND_START + 7.5 < CurTime() then return end
 
-	local fade = math.Clamp(zb.ROUND_START + 7.5 - CurTime(), 0, 1)
-
-	surface.SetDrawColor(0, 0, 0, 255 * fade)
-	surface.DrawRect(-1, -1, ScrW() + 1, ScrH() + 1)
+	zb.StartScreen.Paint("funye", CurTime() - zb.ROUND_START, math.Clamp(zb.ROUND_START + 7.5 - CurTime(), 0, 1))
 end
 
 local function DrawMarker(ply, key, color)
@@ -114,11 +111,13 @@ local function DrawIntro()
 	if fade <= 0 or not lply:Alive() then return end
 
 	zb.RemoveFade()
-	colorIntro.a = 255 * fade
 
-	draw.SimpleText(hg.L("funye.title"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, zb.ModeUI.TitleColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-	draw.SimpleText(hg.L("funye.intro"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, colorIntro, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-	zb.ModeUI.DrawObjective(hg.L("funye.objective"), colorIntro)
+	local start = zb.StartScreen
+	start.Begin()
+	start.Line(hg.L("funye.title"), 116, zb.Boards.funye.color)
+	start.Line(hg.L("funye.intro"), 62, colorIntro, 6)
+	start.Line(hg.L("funye.objective"), 42, colorObjective, 14)
+	start.End("funye", CurTime() - zb.ROUND_START, fade)
 end
 
 local function DrawHolderWarning()

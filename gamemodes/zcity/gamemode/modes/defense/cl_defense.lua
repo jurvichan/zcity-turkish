@@ -28,12 +28,11 @@ local teams = {
 	},
 }
 
-function MODE:RenderScreenspaceEffects()
+function MODE:HUDPaintBackground()
     if zb.ROUND_START + 7.5 < CurTime() then return end
     local fade = math.Clamp(zb.ROUND_START + 7.5 - CurTime(), 0, 1)
 
-    surface.SetDrawColor(0, 0, 0, 255 * fade)
-    surface.DrawRect(-1, -1, ScrW() + 1, ScrH() + 1)
+    zb.StartScreen.Paint("defense", CurTime() - zb.ROUND_START, fade)
 end
 
 local NextWave_Time = 0
@@ -96,18 +95,12 @@ function MODE:HUDPaint()
 	if not lply:Alive() then return end
     local fade = math.Clamp(zb.ROUND_START + 8 - CurTime(), 0, 1)
 	local team_ = lply:Team()
-    draw.SimpleText(hg.L("ui-modes.defense_title"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, zb.ModeUI.TitleColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-	
+
     local playerRole = lply:GetNWString("PlayerRole", "Refugee") 
     if not teams[team_] then return end
-    local roleColor = teams[team_].color1
-    roleColor.a = 255 * fade
-    draw.SimpleText(ML("modes-b.defense_you_are", "You are a %s", roleLabels[playerRole] and hg.L(roleLabels[playerRole]) or playerRole), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, roleColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
-    local objective = hg.L(teams[team_].objective)
-    local objectiveColor = teams[team_].color2
-    objectiveColor.a = 255 * fade
-    zb.ModeUI.DrawObjective(objective, objectiveColor)
+    local role = ML("modes-b.defense_you_are", "You are a %s", roleLabels[playerRole] and hg.L(roleLabels[playerRole]) or playerRole)
+    zb.StartScreen.Write("defense", CurTime() - zb.ROUND_START, fade, hg.L("ui-modes.defense_title"), role, hg.L(teams[team_].objective))
 
 	if hg.PluvTown.Active then
 		surface.SetMaterial(hg.PluvTown.PluvMadness)

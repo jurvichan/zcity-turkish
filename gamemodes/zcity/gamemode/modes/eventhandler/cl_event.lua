@@ -46,14 +46,13 @@ local mat = Material("hmcd_dmzone")
 
 local mapsize = 7500
 
-function MODE:RenderScreenspaceEffects()
+function MODE:HUDPaintBackground()
 	
     if zb.ROUND_START + 7.5 < CurTime() then return end
 	
     local fade = math.Clamp(zb.ROUND_START + 7.5 - CurTime(),0,1)
 
-    surface.SetDrawColor(0,0,0,255 * fade)
-    surface.DrawRect(-1,-1,ScrW() + 1,ScrH() + 1)
+    zb.StartScreen.Paint("event", CurTime() - zb.ROUND_START, fade)
 end
 
 function MODE:HUDPaint()
@@ -64,19 +63,9 @@ function MODE:HUDPaint()
     local fade = math.Clamp(zb.ROUND_START + 8 - CurTime(),0,1)
 
     local eventname = GetGlobalString("ZB_EventName", hg.L("ui-modes.event_title"))
-    draw.SimpleText("ZCity | "..eventname, "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, zb.ModeUI.TitleColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-    
-
     local isEventer = EventersList[LocalPlayer():SteamID()]
     local Rolename = isEventer and ML("modes-b.event_role_eventer", "Eventer") or GetGlobalString("ZB_EventRole", hg.L("ui-modes.event_player"))
-    local ColorRole = isEventer and eventer.color1 or fighter.color1
-    ColorRole.a = 255 * fade
-    draw.SimpleText(ML("modes-b.event_you_are", "You are a %s", Rolename) , "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-
-    local Objective = GetGlobalString("ZB_EventObjective","")
-    local ColorObj = isEventer and eventer.color1 or fighter.color1
-    ColorObj.a = 255 * fade
-    zb.ModeUI.DrawObjective(Objective, ColorObj)
+    zb.StartScreen.Write("event", CurTime() - zb.ROUND_START, fade, "ZCity | "..eventname, ML("modes-b.event_you_are", "You are a %s", Rolename), GetGlobalString("ZB_EventObjective",""))
 end
 
 local CreateEndMenu = nil
