@@ -1,0 +1,83 @@
+-- Ransom mode phrases
+hg.Lang.Add("tr", {
+	["fidye.title"] = "Fidye",
+	["fidye.money"] = "%s $",
+	["fidye.money_separator"] = ".",
+
+	-- Who the VIP is
+	["fidye.person_journalist"] = "Gazeteci",
+	["fidye.person_officer"] = "Emekli subay",
+	["fidye.person_surgeon"] = "Cerrah",
+	["fidye.person_athlete"] = "Şampiyon boksör",
+	["fidye.person_banker"] = "Banka müdürü",
+	["fidye.person_minister"] = "Bakan",
+	["fidye.person_tycoon"] = "Holding patronu",
+	["fidye.perk_journalist"] = "İkinci telefonunu bulamadılar. Ara ara yerini SWAT'a bildiriyor.",
+	["fidye.perk_officer"] = "Üstünde kelepçe anahtarı sakladın. Kimse bakmazken eline al ve Sol Tık'a basılı tut.",
+	["fidye.perk_surgeon"] = "Üstünde ilk yardım malzemesi var ama kullanmak için ellerinin çözülmesi gerek.",
+	["fidye.perk_athlete"] = "Hızlısın. Gözlerini ayırdıkları an kaç.",
+	["fidye.perk_banker"] = "Bankan parayı hızlı öder. SWAT'ın vakti az.",
+	["fidye.perk_minister"] = "Kıyafetinin altında kurşun geçirmez yelek var.",
+	["fidye.perk_tycoon"] = "O kadar parayı toplamak uzun sürer. O zamana kadar hayatta kal.",
+
+	-- Round start
+	["fidye.kidnapper_role"] = "Sen kaçıransın",
+	["fidye.kidnapper_objective"] = "Rehinen: %s, değeri %s. Q menüsünden fidye iste, para gelene kadar VIP'in yanından ayrılma. Ölü VIP beş para etmez.",
+	["fidye.swat_role"] = "Sen SWAT'sın",
+	["fidye.swat_objective"] = "Rehine: %s. Fidye ödenmeden VIP'i çıkışa götür ya da bütün kaçıranları etkisiz hâle getir. VIP'i vurma.",
+	["fidye.swat_objective_no_exit"] = "Rehine: %s. Fidye ödenmeden bütün kaçıranları etkisiz hâle getir. VIP'i vurma.",
+	["fidye.vip_role"] = "VIP sensin: %s",
+	["fidye.vip_objective"] = "Değerin %s. Hayatta kal.",
+
+	-- HUD
+	["fidye.vip_value"] = "%s, değeri %s",
+	["fidye.wait_swat"] = "Operasyon izni bekleniyor: %s",
+	["fidye.wait_other"] = "SWAT'ın girmesine %s",
+	["fidye.time_left"] = "Kalan süre: %s",
+	["fidye.ask_now"] = "VIP'in yanındayken Q menüsünden fidye iste",
+	["fidye.paying"] = "Fidye %s: %s",
+	["fidye.paying_stopped"] = "VIP'in yanında kimse yok, ödeme durdu",
+	["fidye.paying_stopped_other"] = "Ödeme durdu",
+	["fidye.marker_vip"] = "VIP (%d m)",
+	["fidye.marker_exit"] = "Çıkış (%d m)",
+	["fidye.marker_trace"] = "VIP buradaydı (%d m)",
+
+	-- Q menu
+	["fidye.menu"] = "Talepler\nFidye ve malzeme",
+	["fidye.demand_low"] = "Değerinin yarısı, süre %s",
+	["fidye.demand_full"] = "Tam değeri, süre %s",
+	["fidye.demand_high"] = "Değerinden fazlası, süre %s, reddedilebilir",
+	["fidye.supply_medical"] = "İlk yardım malzemesi",
+	["fidye.supply_ammo"] = "Mühimmat",
+	["fidye.supply_armor"] = "Yelek ve kask",
+	["fidye.supply_price"] = "Fidyeyi %s düşürür",
+	["fidye.need_vip"] = "Önce VIP'in sesini duymak istiyorlar. VIP'in yanına git.",
+	["fidye.got_medical"] = "İlk yardım malzemesi geldi.",
+	["fidye.got_ammo"] = "Mühimmat geldi.",
+	["fidye.got_armor"] = "Yelekler geldi.",
+
+	-- What happens during the round
+	["fidye.event_demand"] = "Kaçıranlar %s istiyor",
+	["fidye.event_refused"] = "Kimse %s ödemez. Talep reddedildi",
+	["fidye.event_supply"] = "Kaçıranlar malzeme istedi",
+	["fidye.event_supply_medical"] = "İlk yardım malzemesi 10 saniyeye geliyor",
+	["fidye.event_supply_ammo"] = "Mühimmat 10 saniyeye geliyor",
+	["fidye.event_supply_armor"] = "Yelek ve kasklar 10 saniyeye geliyor",
+	["fidye.event_released"] = "SWAT operasyon iznini aldı",
+
+	-- End of the round
+	["fidye.kidnappers_won"] = "Kaçıranlar kazandı",
+	["fidye.swat_won"] = "SWAT kazandı",
+	["fidye.nobody_won"] = "Kazanan yok",
+	["fidye.end_paid"] = "Fidye ödendi: %s",
+	["fidye.end_swat_down"] = "SWAT ekibi yok edildi",
+	["fidye.end_killed_by_swat"] = "VIP'i SWAT öldürdü",
+	["fidye.end_rescued"] = "VIP kurtarıldı",
+	["fidye.end_kidnappers_down"] = "Kaçıranlar etkisiz hâle getirildi, VIP güvende",
+	["fidye.end_killed_by_kidnappers"] = "Kaçıranlar kendi rehinelerini öldürdü",
+	["fidye.end_time"] = "Süre doldu, fidye ödenmedi",
+	["fidye.end_vip_dead"] = "VIP öldü",
+	["fidye.end_vip_left"] = "VIP oyundan çıktı",
+	["fidye.end_few"] = "Bu mod için en az 3 oyuncu gerekiyor",
+	["fidye.end_stopped"] = "Tur durduruldu",
+})

@@ -46,6 +46,13 @@ zb.ModeThemes = {
 		teams = Teams(Color(123, 59, 7), "mode-themes.team_resistance", Color(7, 80, 89), "mode-themes.team_combine"),
 	}),
 	criresp = Theme(Color(235, 35, 40), Color(18, 10, 14), "siren", {accent2 = Color(50, 100, 255)}),
+	fidye = Theme(Color(214, 178, 92), Color(20, 17, 12), "grid", {
+		teams = {
+			[0] = {color = Color(104, 22, 16), key = "mode-themes.team_kidnappers"},
+			[1] = {color = Color(20, 52, 104), key = "gm-core.role_swat"},
+			[2] = {color = Color(98, 78, 30), key = "gm-core.role_vip"},
+		},
+	}),
 
 	dm = Theme(Color(255, 70, 90), Color(32, 10, 18), "embers"),
 	superfighters = Theme(Color(255, 225, 60), Color(18, 16, 48), "blocks", {row = Color(62, 48, 140)}),

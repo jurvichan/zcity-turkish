@@ -1,0 +1,83 @@
+-- Ransom mode phrases
+hg.Lang.Add("en", {
+	["fidye.title"] = "Ransom",
+	["fidye.money"] = "$%s",
+	["fidye.money_separator"] = ",",
+
+	-- Who the VIP is
+	["fidye.person_journalist"] = "Journalist",
+	["fidye.person_officer"] = "Retired officer",
+	["fidye.person_surgeon"] = "Surgeon",
+	["fidye.person_athlete"] = "Champion boxer",
+	["fidye.person_banker"] = "Bank director",
+	["fidye.person_minister"] = "Minister",
+	["fidye.person_tycoon"] = "Holding owner",
+	["fidye.perk_journalist"] = "They did not find your second phone. It sends your position to SWAT from time to time.",
+	["fidye.perk_officer"] = "You hid a handcuff key. Take it out when nobody is looking and hold left click.",
+	["fidye.perk_surgeon"] = "You have medical supplies, but you need free hands to use them.",
+	["fidye.perk_athlete"] = "You are fast. Run when they are not looking.",
+	["fidye.perk_banker"] = "Your bank pays quickly. SWAT has little time.",
+	["fidye.perk_minister"] = "You wear a bulletproof vest under your clothes.",
+	["fidye.perk_tycoon"] = "It takes long to collect that much money. Stay alive until then.",
+
+	-- Round start
+	["fidye.kidnapper_role"] = "You are a kidnapper",
+	["fidye.kidnapper_objective"] = "Your hostage: %s, worth %s. Demand the ransom in the Q menu and stay with the VIP until the money is there. A dead VIP is worth nothing.",
+	["fidye.swat_role"] = "You are SWAT",
+	["fidye.swat_objective"] = "Hostage: %s. Take the VIP to the exit or stop all kidnappers before the ransom is paid. Do not hit the VIP.",
+	["fidye.swat_objective_no_exit"] = "Hostage: %s. Stop all kidnappers before the ransom is paid. Do not hit the VIP.",
+	["fidye.vip_role"] = "You are the VIP: %s",
+	["fidye.vip_objective"] = "You are worth %s. Stay alive.",
+
+	-- HUD
+	["fidye.vip_value"] = "%s, worth %s",
+	["fidye.wait_swat"] = "Waiting for the go-ahead: %s",
+	["fidye.wait_other"] = "SWAT enters in %s",
+	["fidye.time_left"] = "Time left: %s",
+	["fidye.ask_now"] = "Demand the ransom in the Q menu, next to the VIP",
+	["fidye.paying"] = "Ransom %s: %s",
+	["fidye.paying_stopped"] = "Nobody is with the VIP, the payment has stopped",
+	["fidye.paying_stopped_other"] = "The payment has stopped",
+	["fidye.marker_vip"] = "VIP (%d m)",
+	["fidye.marker_exit"] = "Exit (%d m)",
+	["fidye.marker_trace"] = "The VIP was here (%d m)",
+
+	-- Q menu
+	["fidye.menu"] = "Demands\nRansom and supplies",
+	["fidye.demand_low"] = "Half of the value, takes %s",
+	["fidye.demand_full"] = "The full value, takes %s",
+	["fidye.demand_high"] = "More than the value, takes %s, may be refused",
+	["fidye.supply_medical"] = "Medical supplies",
+	["fidye.supply_ammo"] = "Ammunition",
+	["fidye.supply_armor"] = "Vests and helmets",
+	["fidye.supply_price"] = "Lowers the ransom by %s",
+	["fidye.need_vip"] = "They want to hear the VIP first. Go to the VIP.",
+	["fidye.got_medical"] = "The medical supplies are here.",
+	["fidye.got_ammo"] = "The ammunition is here.",
+	["fidye.got_armor"] = "The vests are here.",
+
+	-- What happens during the round
+	["fidye.event_demand"] = "The kidnappers demand %s",
+	["fidye.event_refused"] = "Nobody pays %s. The demand was refused",
+	["fidye.event_supply"] = "The kidnappers demanded supplies",
+	["fidye.event_supply_medical"] = "Medical supplies arrive in 10 seconds",
+	["fidye.event_supply_ammo"] = "Ammunition arrives in 10 seconds",
+	["fidye.event_supply_armor"] = "Vests and helmets arrive in 10 seconds",
+	["fidye.event_released"] = "SWAT has the go-ahead",
+
+	-- End of the round
+	["fidye.kidnappers_won"] = "The kidnappers won",
+	["fidye.swat_won"] = "SWAT won",
+	["fidye.nobody_won"] = "Nobody won",
+	["fidye.end_paid"] = "The ransom was paid: %s",
+	["fidye.end_swat_down"] = "SWAT was wiped out",
+	["fidye.end_killed_by_swat"] = "SWAT killed the VIP",
+	["fidye.end_rescued"] = "The VIP was rescued",
+	["fidye.end_kidnappers_down"] = "The kidnappers were stopped, the VIP is safe",
+	["fidye.end_killed_by_kidnappers"] = "The kidnappers killed their own hostage",
+	["fidye.end_time"] = "Time is up, no ransom was paid",
+	["fidye.end_vip_dead"] = "The VIP is dead",
+	["fidye.end_vip_left"] = "The VIP left the game",
+	["fidye.end_few"] = "This mode needs at least 3 players",
+	["fidye.end_stopped"] = "The round was stopped",
+})
