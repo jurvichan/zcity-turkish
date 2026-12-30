@@ -421,10 +421,15 @@ screens.riot = {
 --//
 
 --\\ Çete Savaşları. The two players use the Bloodz and Groove models from zcity_content.
--- Dodge Charger by David Sirera, https://poly.pizza/m/4b80hRVxqvv (https://creativecommons.org/licenses/by/3.0/).
--- Repainted and animated with working lights and wheels. Repack with tools/make_start_packs.py gwars.
-local bloodzShot = "weapons/pistol/pistol_fire2.wav"
-local grooveShot = "weapons/pistol/pistol_fire3.wav"
+-- Dodge Charger 2015 by David_Holiday, https://sketchfab.com/3d-models/dodge-charger-2015-a518bf08e1374801b9c4bf97bb5c606f
+-- CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ . Cleaned mesh, new materials, lights and animated steering and wheels.
+-- Repack with tools/make_start_packs.py gwars.
+local function GangSound(path, fallback)
+	return file.Exists("sound/" .. path, "GAME") and path or fallback
+end
+
+local bloodzShot = GangSound("homigrad/weapons/pistols/deagle-1.wav", "weapons/357/357_fire2.wav")
+local grooveShot = GangSound("zcitysnd/sound/weapons/firearms/hndg_glock17/glock_fire_01.wav", "weapons/pistol/pistol_fire3.wav")
 
 local function Headlights(t)
 	return Ramp(t, 0.2, 0.5)
@@ -446,18 +451,18 @@ screens.gwars = {
 	},
 	sounds = {
 		{0.28, "vehicles/v8/first.wav", 0.26, 112},
-		{54 / 24, bloodzShot, 0.43, 86},
-		{60 / 24, bloodzShot, 0.4, 89},
-		{69 / 24, bloodzShot, 0.4, 85},
-		{82 / 24, grooveShot, 0.38, 104},
-		{87 / 24, grooveShot, 0.4, 100},
-		{97 / 24, grooveShot, 0.38, 102},
-		{101 / 24, grooveShot, 0.36, 104},
+		{54 / 24, bloodzShot, 0.44, 96},
+		{60 / 24, bloodzShot, 0.41, 99},
+		{69 / 24, bloodzShot, 0.45, 94},
+		{82 / 24, grooveShot, 0.42, 99},
+		{87 / 24, grooveShot, 0.4, 97},
+		{97 / 24, grooveShot, 0.43, 101},
+		{101 / 24, grooveShot, 0.4, 96},
 		{105 / 24, "vehicles/v8/skid_highfriction.wav", 0.24, 107},
-		{110 / 24, "weapons/fx/rics/ric2.wav", 0.32},
-		{114 / 24, "weapons/fx/rics/ric4.wav", 0.27},
-		{119 / 24, "weapons/fx/rics/ric5.wav", 0.31},
-		{124 / 24, "weapons/fx/rics/ric2.wav", 0.2, 90},
+		{110 / 24, GangSound("homigrad/physics/shield/bullet_hit_shield_01.wav", "weapons/fx/rics/ric2.wav"), 0.24, 81},
+		{114 / 24, GangSound("homigrad/physics/shield/bullet_hit_shield_02.wav", "weapons/fx/rics/ric4.wav"), 0.25, 85},
+		{119 / 24, GangSound("homigrad/physics/shield/bullet_hit_shield_05.wav", "weapons/fx/rics/ric5.wav"), 0.24, 88},
+		{124 / 24, GangSound("weapons/impact/concrete_impact_bullet4.wav", "weapons/fx/rics/ric2.wav"), 0.2, 95},
 		{151 / 24, "weapons/fx/tink/shotgun_shell1.wav", 0.37, 113},
 	},
 }
