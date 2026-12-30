@@ -6,7 +6,13 @@ local colorHomelander, colorSurvivor = Color(210, 60, 50), Color(120, 190, 120)
 local colorIntro, colorObjective = Color(240, 238, 230), Color(206, 203, 192)
 
 net.Receive("homelander_start", function()
-	surface.PlaySound("snd_jack_hmcd_deathmatch.mp3")
+	local own = zb.StartScreens and zb.StartScreens.homelander
+
+	-- A start screen with its own music already plays it
+	if not (own and own.music) then
+		surface.PlaySound("snd_jack_hmcd_deathmatch.mp3")
+	end
+
 	zb.RemoveFade()
 end)
 
