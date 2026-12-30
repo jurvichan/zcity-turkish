@@ -59,14 +59,20 @@ net.Receive("fidye_trace", function()
 	surface.PlaySound("buttons/button17.wav")
 end)
 
-local winnerNames = {[MODE.KIDNAPPER] = "fidye.kidnappers_won", [MODE.SWAT] = "fidye.swat_won"}
+-- This file loads before sh_fidye.lua, so values of MODE from there only exist inside of functions.
+local function WinnerName(team)
+	if team == MODE.KIDNAPPER then return hg.L("fidye.kidnappers_won") end
+	if team == MODE.SWAT then return hg.L("fidye.swat_won") end
+
+	return hg.L("fidye.nobody_won")
+end
 
 net.Receive("fidye_end", function()
 	local result, winner, amount = net.ReadString(), net.ReadUInt(2), net.ReadUInt(32)
 	trace = nil
 
 	ShowHeadline(hg.L("fidye.end_" .. result, Money(amount)))
-	zb.ModeUI.OpenEndMenu(function() return hg.L(winnerNames[winner] or "fidye.nobody_won") end)
+	zb.ModeUI.OpenEndMenu(function() return WinnerName(winner) end)
 end)
 
 function MODE:RoundStart()
