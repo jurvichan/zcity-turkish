@@ -22,7 +22,6 @@ module[1] = function(org)
 	org.lungsfunction = true
 
 	org.o2.curregen = org.o2.regen
-	org.losing_oxy = 0
 	
 	org.o2[1] = org.o2.range
 	org.CO = 0
@@ -208,8 +207,7 @@ module[2] = function(owner, org, timeValue)
 	
 	local inwater = bit_band(util_PointContents(head),CONTENTS_WATER) == CONTENTS_WATER
 	-- test
-	local berserk = owner:IsBerserk()
-	local success = berserk or (not org.heartstop and org.alive and not (org.brain >= 0.4 and math.random(10 - (org.brain * 10)) < 4) and org.lungsfunction)
+	local success = owner:IsBerserk() or (not org.heartstop and org.alive and not (org.brain >= 0.4 and math.random(10 - (org.brain * 10)) < 4) and org.lungsfunction)
 	if success and owner:IsPlayer() and inwater then success = false end
 	if success and org.choking then org.needfake = true success = false end
 	if success and org.vomitInThroat then success = false end
@@ -227,7 +225,6 @@ module[2] = function(owner, org, timeValue)
 	end
 
 	org.CO = max(org.CO - timeValue, 0)
-	local mask_blevota
 	if success then
 		local oxygenate = hg.organism.OxygenateBlood(org) * 0.5
 		local lerp = min(max(org.pulse - 20, 0) / 20, 1)
@@ -237,7 +234,7 @@ module[2] = function(owner, org, timeValue)
 
 		org.consciousness = math.min(org.consciousness, (30 - org.CO) / 30)
 
-		mask_blevota = owner:GetNetVar("zableval_masku", false)
+		local mask_blevota = owner:GetNetVar("zableval_masku", false)
 
 		local sprayed = org.is_sprayed_at
 		org.is_sprayed_at = nil
@@ -255,7 +252,7 @@ module[2] = function(owner, org, timeValue)
 		o2.curregen = 0
 	end
 
-	if berserk then
+	if owner:IsBerserk() then
 		o2[1] = math.max(5, o2[1])
 	end
 	
@@ -281,7 +278,7 @@ module[2] = function(owner, org, timeValue)
 		end
 	end
 
-	if org.isPly and org.analgesia > 1.5 then
+	if org.analgesia > 1.5 then
 		org.owner:Notify(drugged[math.random(#drugged)], 30, "drugged", 0, nil, color_white)
 	end
 
@@ -363,7 +360,7 @@ module[2] = function(owner, org, timeValue)
 		//org.lungsL[1] = max(org.lungsL[1] - timeValue / 240, 0)
 	end
 
-	if berserk then
+	if owner:IsBerserk() then
 		org.brain = math.min(0.5, org.brain)
 	end
 

@@ -43,7 +43,6 @@ local PLUGIN = hg.PointShop
 local PANEL = {}
 
 local color_blacky = Color(15,15,15,254)
-local color_reddy = Color(155,0,0,100)
 local gradientUp = surface.GetTextureID("vgui/gradient-d")
 local gradient_r = surface.GetTextureID("vgui/gradient-r")
 
@@ -88,7 +87,7 @@ local function createButton(k,ent,size,Pan,mainpan)
         function VPan:Paint(w,h)
             surface.SetDrawColor( ColorAlpha(color_blacky,255) )
             surface.DrawRect( 0,0,w,h )
-            surface.SetDrawColor( ColorAlpha(color_reddy,225) )
+            surface.SetDrawColor( ColorAlpha(hg.MenuTheme.frame,225) )
             surface.DrawOutlinedRect(0,0,w,h,1)
         end
 
@@ -119,16 +118,16 @@ local function createButton(k,ent,size,Pan,mainpan)
         function BPan:Paint(w,h)
             surface.SetDrawColor( ColorAlpha(color_blacky,255) )
             surface.DrawRect( 0,0,w,h )
-            surface.SetDrawColor( ColorAlpha(color_reddy,225) )
+            surface.SetDrawColor( ColorAlpha(hg.MenuTheme.frame,225) )
             surface.DrawOutlinedRect(0,0,w,h,1)
         end
 
     function but:Paint(w,h)
-        surface.SetDrawColor( color_reddy )
+        surface.SetDrawColor( ColorAlpha(hg.MenuTheme.frame,100) )
         surface.SetTexture( gradientUp )
         surface.DrawTexturedRect(0,0,w,h)
 
-        surface.SetDrawColor( color_reddy )
+        surface.SetDrawColor( ColorAlpha(hg.MenuTheme.frame,100) )
         surface.DrawOutlinedRect(0,0,w,h,1)
        
         if ( !IsValid( self.Entity ) ) then return end
@@ -204,7 +203,7 @@ function PANEL:Init()
         end
 
         function lbl:Paint(w,h)
-            surface.SetDrawColor( color_reddy )
+            surface.SetDrawColor( ColorAlpha(hg.MenuTheme.frame,100) )
             surface.DrawRect(0,0,w,h)
             surface.DrawOutlinedRect(0,0,w,h,2)
         end

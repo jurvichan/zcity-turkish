@@ -284,7 +284,7 @@ end
 local jawSpeech = hg.LPhrase("organism.jaw_speech")
 local jawPainColor = Color(255, 210, 210)
 hook.Add("CanListenOthers", "CantHaveShitInDetroit", function(output, input, isChat, teamonly, text)
-	if IsValid(output) and output.organism and (output.organism.jaw == 1 or output.organism.jawdislocation) and output:Alive() and (output:IsSpeaking() or isChat) then
+	if IsValid(output) and (output.organism.jaw == 1 or output.organism.jawdislocation) and output:Alive() and (output:IsSpeaking() or isChat) then
 		-- and !isChat and output:IsSpeaking()
 		output.organism.painadd = output.organism.painadd + 2 * (output:IsSpeaking() and 1 or (isChat and 5 or 0))
 		output:Notify(jawSpeech, 60, "painfromjawspeak", 0, nil, jawPainColor)
@@ -344,7 +344,7 @@ input_list.skull = function(org, bone, dmg, dmgInfo, boneindex, dir, hit, ricoch
 
 	if org.skull == 1 then
 		if org.isPly then
-			//org.owner:Notify("My head is aching.",true,"skull",4)
+			//org.owner:Notify(huyasd["skull"],true,"skull",4)
 		end
 
 		--[[if dir then

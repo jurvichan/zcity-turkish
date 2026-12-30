@@ -3370,7 +3370,6 @@ hg.ammotypesallowed = ammotypesallowed
 if CLIENT then
     local blurMat = Material("pp/blurscreen")
     local Dynamic = 0
-	local red = Color(75,25,25)
 	local panclr = Color( 0, 0, 0, 140)
 
 	local gradient_u = Material("vgui/gradient-u")
@@ -3379,14 +3378,15 @@ if CLIENT then
 
 	local function PaintInnerFrame(self,w,h)
 		BlurBackground(self)
-		surface.SetDrawColor(80, 0, 0, 155)
+		local color = hg.MenuTheme.main
+		surface.SetDrawColor(color.r * 0.5, color.g * 0.5, color.b * 0.5, 155)
 		surface.SetMaterial(gradient_d)
 		surface.DrawTexturedRect( 0, 0, w, h )
 	end
 
 	local function PaintButton(self,w,h)
 		BlurBackground(self)
-		surface.SetDrawColor(155, 0, 0, 155)
+		surface.SetDrawColor(hg.MenuTheme.fill)
 		surface.SetMaterial(gradient_u)
 		surface.DrawTexturedRect( 0, 0, w, h )
 	end
@@ -3436,7 +3436,7 @@ if CLIENT then
             DermaButton.Paint = function( self, w, h ) -- 'function Frame:Paint( w, h )' works too
 				PaintButton(self, w, h)
                 DermaButton.a = Lerp(0.1,DermaButton.a or 100,DermaButton:IsHovered() and 180 or 100)
-				draw.RoundedBox(0, 0, 0, w, h, Color(red.r,red.g,red.b,DermaButton.a))
+				draw.RoundedBox(0, 0, 0, w, h, ColorAlpha(hg.MenuTheme.window,DermaButton.a))
                 --BlurBackground(DermaButton)
             end				
             DermaButton.DoClick = function()
@@ -3501,13 +3501,10 @@ if SERVER then
         if ply.nextDrop and ply.nextDrop > CurTime() then return end
         ply.nextDrop = CurTime() + 0.5
 
-        local ammotype_raw, cnt_raw = net.ReadFloat(), net.ReadFloat()
-        -- reject NaN / inf (NaN passes every comparison below)
-        if ammotype_raw ~= ammotype_raw or ammotype_raw == math.huge or ammotype_raw == -math.huge then return end
-        if cnt_raw ~= cnt_raw or cnt_raw == math.huge or cnt_raw == -math.huge then return end
-        local ammotype = math.floor( ammotype_raw )
-		if ammotype == -1 then return end
-        local cnt = math.floor( cnt_raw )
+        local ammotype = math.floor( net.ReadFloat() )
+		if not ammotype or not isnumber(ammotype) or ammotype == -1 then return end
+        local cnt = math.floor( net.ReadFloat() )
+		if not cnt or not isnumber(cnt) then return end
 
         local ammoname = game.GetAmmoName( ammotype )
         if not ammoname or ammoname == "" then

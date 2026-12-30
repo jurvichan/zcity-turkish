@@ -4,7 +4,7 @@
 
 Z-City, Garry’s Mod’da karakterlerin nasıl hasar aldığını ve nasıl kontrol edildiğini değiştiren bir eklentidir. Kendi silah altyapısını ve tur tabanlı **ZCity** oyun modunu içerir.
 
-Bu depo, [uzelezz123/Z-City](https://github.com/uzelezz123/Z-City) projesinin Türkçe çatalıdır. Hedefimiz tüm oyuncu metinlerini Türkçeye çevirmek, oyunun kararlılığını, performansını ve güvenliğini iyileştirmek. Çeviriler aşamalı olarak ekleniyor.
+Bu depo, [uzelezz123/Z-City](https://github.com/uzelezz123/Z-City) projesinin Türkçe çatalıdır. Oyun kodu özgün Z-City ile aynıdır. Üzerine Türkçe çeviri, Fünye oyun modu ve oyun modlarına özel menüler eklenmiştir.
 
 ## Kurulum
 
@@ -42,7 +42,7 @@ Bu depoda oyun kodu bulunur. Model, ses ve doku paketlerini ayrıca kurun. [Özg
 
 [Otomatik içerik indirme](lua/autorun/loader.lua) varsayılan olarak açıktır (`hg_loadcontent 1`). Değişikliğin etkili olması için sunucuyu yeniden başlatın. [resource.AddWorkshop](https://wiki.facepunch.com/gmod/resource.AddWorkshop) paketi istemciye indirir. Sunucuya kurulum için yukarıdaki koleksiyonu kullanın.
 
-> **Eksik model veya doku görüyorsanız** yukarıdaki paketleri kontrol edin. Yükleyici, ana içerik için Workshop listesindeki `3657294321` yerine `3657897364` kimliğini istiyor. Fark [#12](https://github.com/jurvichan/zcity-turkish/issues/12) üzerinden izleniyor.
+> **Eksik model veya doku görüyorsanız** yukarıdaki paketleri kontrol edin. Yükleyici ana içerik için `3657294321` kimliğini ister. Özgün koddaki `3657897364` herkese açık olmadığı için değiştirildi ([#12](https://github.com/jurvichan/zcity-turkish/issues/12)).
 
 ### Oyuncular
 
@@ -82,6 +82,6 @@ Yükleyicideki sürüm `1.4.2`. Özgün projenin `A.B.cc` düzeninde A büyük g
 
 ## English summary
 
-Z-City is a Garry’s Mod addon and gamemode with custom character damage, controls and weapons. This [AGPL-3.0](LICENSE) fork of [uzelezz123/Z-City](https://github.com/uzelezz123/Z-City) aims to provide full Turkish localization and improve stability, performance and security.
+Z-City is a Garry’s Mod addon and gamemode with custom character damage, controls and weapons. This [AGPL-3.0](LICENSE) fork of [uzelezz123/Z-City](https://github.com/uzelezz123/Z-City) keeps the original game code and adds a Turkish localization, the Detonator game mode and per-mode menus.
 
 For local play or hosting, clone this repository into `garrysmod/addons/zcity-turkish`, install the [Workshop dependencies](#gerekli-içerikler) and a compatible map, and select `zcity`. Disable the original Workshop code addon to avoid duplicate scripts. The Turkish translation is a work in progress.

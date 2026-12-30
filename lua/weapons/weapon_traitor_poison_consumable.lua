@@ -69,7 +69,6 @@ function SWEP:MarkupUpdate()
 	local uses = self:GetUsesLeft()
 	local status = uses == 0 and hg.L("weapons.capsule_empty_hint") or hg.L("weapons.capsule_remaining", uses * 140)
 	self.Instructions = hg.L("weapons.traitor_poison_consumable.desc") .. "\n\n" .. status
-	self.InfoMarkup = nil
 end
 
 local mat, clr = "debug/env_cubemap_model", Color(185, 180, 180)

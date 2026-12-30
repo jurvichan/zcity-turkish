@@ -193,26 +193,15 @@ if IsValid(MENUPANELHUYHUY) then
 end
 
 hg.radialOptions = hg.radialOptions or {}
-local colBlack = Color(0, 0, 0, 152)
-local colOption = Color(40, 0, 55, 152)
-local colWhite = Color(255, 255, 255, 255)
-local colWhiteTransparent = Color(176, 40, 40, 100)
-local colTransparent = Color(0, 0, 0, 0)
-local matHuy = Material("vgui/white")
 local vecXY = Vector(0, 0)
 local vecDown = Vector(0, 1)
-local isMouseIntersecting = false
 local isMouseOnRadial = false
 local current_option = 1
 local current_option_select = 1
 local hook_Run = hook.Run
 
-local incoentCol = Color(128,0,0)
-local taitorCol = Color(155,0,0)
-
 local menuPanel
 
-local colBack = Color(0,0,0)
 local surface, draw, hook, IsColor, IsValid, math, input = surface, draw, hook, IsColor, IsValid, math, input
 local function CreateRadialMenu(options_arg, bAutoClose)
 	local sizeX, sizeY = ScrW(), ScrH()
@@ -276,7 +265,6 @@ local function CreateRadialMenu(options_arg, bAutoClose)
 	end
 	
 	local sizePan = 0
-	local optionSelected = {}
 	menuPanel.Paint = function(self, w, h)
 		local x, y = input.GetCursorPos()
 		x = x - sizeX / 2
@@ -286,113 +274,34 @@ local function CreateRadialMenu(options_arg, bAutoClose)
 		local deg = (vecXY:GetNormalized() - vecDown):Angle()
 		//deg[2] = deg[2] - 180
 		deg = math.NormalizeAngle((deg[2] - 180) * 2) + 180
-		
-		local options = {}
+
+		local options = options1
 		if paining then
-			options[#options + 1] = {function() RunConsoleCommand("hg_phrase") end, ""}
-		else
-			options = options1
+			math.randomseed(math.Round(CurTime() / 5, 0))
+			options = {{function() RunConsoleCommand("hg_phrase") end, hg.get_status_message(lply)}}
+			math.randomseed(os.time())
 		end
 
 		sizePan = LerpFT( menuPanel:GetAlpha() > 100 and 0.05 or 0.25,sizePan,(menuPanel:GetAlpha()/255))
 		local viewLerp = Lerp(math.ease.OutExpo(sizePan),0,1)
-		for num, option in ipairs(options) do
-			local num = num - 1
 
-			local r = scrH * (options_arg ~= nil and 0.4 or 0.45) * viewLerp
-			local partDeg = 360 / #options
-			local sqrt = math.sqrt(x ^ 2 + y ^ 2)
-			isMouseOnRadial = sqrt <= r and sqrt > 4
-			isMouseIntersecting = isMouseOnRadial and deg > num * partDeg and deg < (num + 1) * partDeg
-			if isMouseIntersecting then current_option = num + 1 end
-			if sqrt > 0 and current_option > 0 and num and !intersect_xyPartDeg then return end
+		-- The direction of the mouse chooses the option, its distance chooses one of several values.
+		local far = hg.RadialMenu.Far(x, y)
+		isMouseOnRadial = math.sqrt(x ^ 2 + y ^ 2) > 4 and far <= 1
 
-			optionSelected[num] = optionSelected[num] or 0
-			optionSelected[num] = LerpFT(0.1, optionSelected[num], isMouseIntersecting and 1 or 0)
+		local chosen, part
+		if isMouseOnRadial and #options > 0 then
+			chosen = math.Clamp(math.ceil(deg / (360 / #options)), 1, #options)
+			current_option = chosen
 
-			if option[3] then --// Multibutton
-				surface.SetMaterial(matHuy)
-				surface.SetDrawColor(isMouseIntersecting and colBlack or colBlack)
-				draw.CirclePart(w / 2, h / 2, r, 40, #options, num)
-				local count = #option[4]
-				
-				local selectedPart = count - (math.floor((r - sqrt) / (r / count)))
-				
-				current_option_select = selectedPart
-				for i, opt in pairs(option[4]) do
-					local selected = selectedPart == i
-					surface.SetMaterial(matHuy)
-					surface.SetDrawColor((selected and isMouseIntersecting) and colWhiteTransparent or colTransparent)
-					draw.CirclePart(w / 2, h / 2, r * (i / count), 40, #options, num)
-					local a = -partDeg * num - partDeg / 2
-					a = math.rad(a) + math.pi
-
-					if paining then
-						math.randomseed(math.Round(CurTime() / 5 + num + i, 0))
-						opt = ""//hg.get_status_message(ply)
-						math.randomseed(os.time())
-					end
-
-					draw.DrawText(opt, "HomigradFont", scrW / 2 + math.sin(a) * r * (i / count - 0.5 / count), scrH / 2 + math.cos(a) * r * (i / count - 0.5 / count), colWhite, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-				end
-
-				continue
-			end
-			
-			--print(options_arg ~= nil and true or false)
-			surface.SetMaterial(matHuy)
-			if option[6] and IsColor(option[6]) then --// Custom color
-				if option[7] and IsColor(option[7]) then --// Custom select color
-					surface.SetDrawColor(option[7]:Lerp(option[6], 1 - optionSelected[num]))
-				else
-					surface.SetDrawColor(colWhiteTransparent:Lerp(option[6], 1 - optionSelected[num]))
-				end
-			else
-				if option[7] and IsColor(option[7]) then --// Custom select color
-					surface.SetDrawColor(option[7]:Lerp(options_arg ~= nil and colOption or colBlack, 1 - optionSelected[num]))
-				else
-					surface.SetDrawColor(colWhiteTransparent:Lerp(options_arg ~= nil and colOption or colBlack, 1 - optionSelected[num]))
-				end
-			end
-
-			draw.CirclePart(w / 2, h / 2, r * (1 + 0.1 * optionSelected[num]), 30, #options, num)
-			local a = -partDeg * num - partDeg / 2
-			a = math.rad(a) + math.pi
-
-			--PrintTable(option)
-			if option[5] then --// Icon
-				local a = -partDeg * num - partDeg / 2
-				a = math.rad(a) + math.pi
-
-				surface.SetMaterial(option[5])
-				surface.SetDrawColor(color_white)
-				local sizeW = scrW / 2.25 + math.sin(a) * r * 0.7
-				local sizeH = scrH / 2.2 + math.cos(a) * r * 0.7
-		
-				surface.DrawTexturedRect(sizeW, sizeH, scrW * 0.1, scrH * 0.1)
-			else
-				local txt = option[2] --// Text
-				if txt and !options_old then return end
-				if paining then
-					math.randomseed(math.Round(CurTime() / 5 + num, 0))
-					txt = hg.get_status_message(ply)
-					math.randomseed(os.time())
-				end
-				draw.DrawText(txt, "HomigradFont", scrW / 2 + math.sin(a) * r * 0.75, scrH / 2 + math.cos(a) * r * 0.75, colWhite, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			if options[chosen][3] then --// Multibutton
+				part = math.Clamp(math.ceil(far * #options[chosen][4]), 1, #options[chosen][4])
+				current_option_select = part
 			end
 		end
-		if !paining then
-			draw.SimpleText(lply:GetPlayerName(),"HomigradFontGigantoNormous",scrW * 0.0215* viewLerp,scrH * 0.042, colBack, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-			draw.SimpleText( ( (lply.role and zb.RoleDisplayName(lply.role.name)) or ""),"HomigradFontGigantoNormous" ,scrW * 0.0215 * viewLerp,scrH * 0.098, colBack, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 
-			local col = lply:GetPlayerColor():ToColor()
-			draw.SimpleText(lply:GetPlayerName(),"HomigradFontGigantoNormous",scrW * 0.02 * viewLerp,scrH * 0.04, col, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-			draw.SimpleText( ( (lply.role and zb.RoleDisplayName(lply.role.name)) or ""),"HomigradFontGigantoNormous" ,scrW * 0.02 * viewLerp,scrH * 0.095, lply.role and lply.role.color or incoentCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-			-- какой же тут говнокод все же...
-			-- local walkBtn = input.LookupBinding("+walk") or "BIND YOUR +WALK KEY PLEASE. WRITE \"bind alt +walk\" IN CONSOLE FOR THE LOVE OF GOD"
-			-- draw.SimpleText(walkBtn .. " | Misc", "HomigradFont", scrW * (0.981 + (0.04 * (1-viewLerp))),scrH * 0.9615, colBack, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
-			-- draw.SimpleText(walkBtn .. " | Misc", "HomigradFont", scrW * (0.98 + (0.04 * (1-viewLerp))),scrH * 0.96, colWhite, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
-		end
+		hg.RadialMenu.Draw(options, chosen, part, viewLerp)
+		if !paining then hg.RadialMenu.DrawPlayer(lply, viewLerp) end
 	end
 end
 
@@ -534,7 +443,7 @@ end
 hook.Add("radialOptions", "77", function()
 	local organism = lply.organism or {}
 	if not organism.otrub and IsValid(lply:GetActiveWeapon()) and lply:GetActiveWeapon():GetClass() ~= "weapon_hands_sh" then
-		local tbl = {dropWeapon, "Drop Weapon"}
+		local tbl = {dropWeapon, hg.L("player-ui.radial_drop_weapon")}
 		hg.radialOptions[#hg.radialOptions + 1] = tbl
 	end
 end)
@@ -581,12 +490,12 @@ hook.Add("radialOptions", "7", function()
 								end
 							end
 						end,
-						[2] = string.NiceName(istable(str) and str[1] or str)
+						[2] = hg.L("player-ui.gesture_" .. string.gsub(istable(str) and str[1] or str, " ", "_"))
 					}
 				end
 				CreateRadialMenu(commands)
 			end
-		end, "Do Gesture\nRMB - Menu"}
+		end, hg.L("player-ui.radial_gesture")}
         hg.radialOptions[#hg.radialOptions + 1] = tbl
     end
 end)
@@ -633,43 +542,34 @@ end
 	--CopyRight("ЖДИ ДОКС ЖДИ СВАТ","HomigradFontBig",ScrW()/2 +(math.cos(CurTime()*1)*15*i),ScrH()/2+(math.sin(CurTime()*1)*55*i)+15,Color(255,255,255),math.cos(CurTime()*1)*1,2+math.sin(CurTime()*1)*0.5)
 --end)
 
--- Identifier and EntHints use the same default trace during HUDPaint.
-local traceFrame, tracePlayer, hudTrace
-local function getHudTrace(ply)
-	local frame = FrameNumber()
-	if frame ~= traceFrame or ply ~= tracePlayer then
-		hudTrace = hg.eyeTrace(ply)
-		traceFrame, tracePlayer = frame, ply
-	end
-	return hudTrace
-end
-
-local darkOutline = Color(0, 0, 0)
-local lightOutline = Color(100, 100, 100)
 hook.Add("HUDPaint","Identifier",function()
-	if not IsValid(lply) then return end
 	if lply.organism and lply.organism.otrub then return end
 	if !lply:Alive() then return end
 	if lply:GetNetVar("disappearance", nil) then return end 
 	
-	local trace = getHudTrace(lply)
+	local trace = hg.eyeTrace(lply)
 	
-	if not trace or not trace.Hit then return end
-	local ent = trace.Entity
-	if not IsValid(ent) or not (ent:IsRagdoll() or ent:IsPlayer()) then return end
-	if ent.PlayerClassName == "sc_infiltrator" or ent:GetNetVar("disappearance", nil) then return end
+	if not trace then return end
 
-	local size = math.Clamp(1 - trace.Fraction, 0.1, 1)
-	local pos = trace.HitPos:ToScreen()
-	local name = ent:GetPlayerName() or ""
-	local col = ent:GetPlayerColor():ToColor()
-	col.a = 255 * size * 1.5
-	local outline = (col.r < 50 and col.g < 50 and col.b < 50) and lightOutline or darkOutline
-	outline.a = 255 * size
+	local Size = math.max(math.min(1 - trace.Fraction, 1), 0.1)
+	local x, y = trace.HitPos:ToScreen().x, trace.HitPos:ToScreen().y
 
-	draw.NoTexture()
-	draw.DrawText(name, "HomigradFontLarge", pos.x + 1, pos.y + 31, outline, TEXT_ALIGN_CENTER)
-	draw.DrawText(name, "HomigradFontLarge", pos.x, pos.y + 30, col, TEXT_ALIGN_CENTER)
+	if trace.Hit and (trace.Entity:IsRagdoll() or trace.Entity:IsPlayer()) then
+		if trace.Entity.PlayerClassName == "sc_infiltrator" then return end
+		if trace.Entity:GetNetVar("disappearance", nil) then return end
+
+		draw.NoTexture()
+
+		local col = trace.Entity:GetPlayerColor():ToColor()
+		col.a = 255 * Size * 1.5
+
+		local coloutline = (col.r < 50 and col.g < 50 and col.b < 50) and Color(100,100,100) or Color(0,0,0)
+		coloutline.a = 255 * Size * 1
+
+		draw.DrawText(trace.Entity:GetPlayerName() or "", "HomigradFontLarge", x + 1, y + 31, coloutline, TEXT_ALIGN_CENTER)
+
+		draw.DrawText(trace.Entity:GetPlayerName() or "", "HomigradFontLarge", x, y + 30, col, TEXT_ALIGN_CENTER)
+	end
 end)
 
 --sound.PlayURL("https://cdn.discordapp.com/attachments/1254022273661145108/1257385761414582382/pon_pon_016eb317d_1.mp4?ex=66882bbe&is=6686da3e&hm=429f0e4427bdc9d80673d3bfa2eccf48221ae5572ec508fb7699274c2c7041ef&","",function() end)
@@ -691,11 +591,11 @@ local hg_hints = ConVarExists("hg_hints") and GetConVar("hg_hints") or CreateCli
 local HintBackgroundColor = Color( 0, 0, 0, 200 )
 
 hook.Add("HUDPaint","EntHints",function()
-	if not hg_hints:GetBool() or not IsValid(lply) then return end
+	if not hg_hints:GetBool() then return end 
 	if lply.organism and lply.organism.otrub then return end
 	if !lply:Alive() then return end
 	
-	local trace = getHudTrace(lply)
+	local trace = hg.eyeTrace(lply)
 
 	if not trace then return end
 
@@ -709,21 +609,21 @@ function hg.BasicHudHint(ent, trace)
 
 	if not hint then return end
 
-	local pos = trace.HitPos:ToScreen()
-	local x, y = pos.x, pos.y + 100
-	local width, height = hint:GetWidth(), hint:GetHeight()
+	local x, y = trace.HitPos:ToScreen().x, trace.HitPos:ToScreen().y
+	y = y + 145 + -45
 
-	draw.RoundedBox(2, x - width / 2 - 2.5, y - 2.5, width + 5, height + 5, HintBackgroundColor)
+	draw.RoundedBox(2, x - hint:GetWidth() / 2 - 2.5, y - 2.5, hint:GetWidth() + 5, hint:GetHeight() + 5, HintBackgroundColor)
 	
 	hint:Draw(x, y, TEXT_ALIGN_CENTER, nil, 175 * (HintBackgroundColor.a / 200), TEXT_ALIGN_CENTER)
 
-	if IsValid(ent) and ent.AdditionalInfoFunc then
+	if ent.AdditionalInfoFunc then
 		local str = ent.AdditionalInfoFunc()
 
+		local w, h = surface.GetTextSize(str)
 		surface.SetFont("ZCity_Tiny")
 		local w, h = surface.GetTextSize(str)
 		surface.SetTextColor(color_white)
-		surface.SetTextPos(x - w * 0.5, y + height + h)
+		surface.SetTextPos(x - w * 0.5, y + hint:GetHeight() + h)
 		surface.DrawText(str)
 	end
 end

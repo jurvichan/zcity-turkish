@@ -722,7 +722,6 @@ properties.Add( "respawn_ply_in_rag", {
 		if ( !self:Filter( ent, ply ) ) then return end
         --ent = hg.RagdollOwner( ent ) or ent
         
-		if not IsValid(sPly) or not sPly:IsPlayer() then return end
 		Respawn(sPly,ent)
 	end 
 } )
@@ -760,7 +759,6 @@ properties.Add( "respawn_lply_in_rag", {
 		if ( !self:Filter( ent, ply ) ) then return end
         --ent = hg.RagdollOwner( ent ) or ent
         
-		if not IsValid(sPly) or not sPly:IsPlayer() then return end
 		Respawn(sPly,ent)
 	end 
 } )
@@ -798,7 +796,6 @@ properties.Add( "respawn_ragply_in_rag", {
         if not sPly then return end
         --ent = hg.RagdollOwner( ent ) or ent
         
-		if not IsValid(sPly) or not sPly:IsPlayer() then return end
 		Respawn(sPly,ent)
 	end 
 } )

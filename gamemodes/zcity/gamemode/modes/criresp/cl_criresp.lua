@@ -1012,12 +1012,12 @@ local teams = {
 	[0] = {
 		name = "ui-modes.cri_swat",
 		objective = "ui-modes.cri_swat_goal",
-		color = Color(70, 70, 255)
+		color = Color(122, 158, 196)
 	},
 	[1] = {
 		name = "ui-modes.cri_suspect",
 		objective = "ui-modes.cri_suspect_goal",
-		color = Color(228, 49, 49)
+		color = Color(206, 26, 20)
 	},
 }
 
@@ -1106,18 +1106,10 @@ function MODE:HUDPaint()
 				alpha = 255 * math.Clamp(1 - (t - 6.5) / 2.5, 0, 1)
 			end
 
-			surface.SetDrawColor(0, 0, 0, alpha)
-			surface.DrawRect(-1, -1, sw + 2, sh + 2)
-
-			if t > 1.5 then
-				local info = teams[lply:Team()] or spectatorInfo
-				local textAlpha = math.min(alpha, 255 * math.Clamp((t - 1.5) / 0.7, 0, 1))
-
-				draw.SimpleText(hg.L("ui-modes.cri_title"), "CRI_Title", sw * 0.5, sh * 0.12, Faded(criRed, textAlpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-				draw.SimpleText(hg.L(info.name), "CRI_Title", sw * 0.5, sh * 0.5, Faded(info.color, textAlpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-				local objective = hg.L(info.objective)
-				draw.SimpleText(objective, FitFont(objective, sw * 0.94, "CRI_Med", "CRI_Small"), sw * 0.5, sh * 0.6, Faded(criWhite, textAlpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-			end
+			local info = teams[lply:Team()] or spectatorInfo
+			local start = zb.StartScreen
+			start.Paint("criresp", t, alpha / 255)
+			start.Write("criresp", t, alpha / 255, hg.L("ui-modes.cri_title"), hg.L(info.name), hg.L(info.objective), info.color)
 		else
 			beginAt = nil
 		end

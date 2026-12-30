@@ -323,7 +323,7 @@ function CLASS.HUDPaint(self)
 
 	assimilation = Lerp(1, assimilation, lply:GetLocalVar("assimilation", 0))
 
-	alpha = LerpFT(0.1, alpha, IsValid(carryent) and carryent.organism and carryent.organism.alive and IsValid(carryent.organism.owner) and carryent.organism.owner.PlayerClassName != "furry" and hg.KeyDown(lply, IN_ATTACK) and 255 or 0)
+	alpha = LerpFT(0.1, alpha, IsValid(carryent) and carryent.organism and carryent.organism.alive and carryent.organism.owner.PlayerClassName != "furry" and hg.KeyDown(lply, IN_ATTACK) and 255 or 0)
 	-- render.PushFilterMag(TEXFILTER.ANISOTROPIC)
 	-- render.PushFilterMin(TEXFILTER.ANISOTROPIC)
 
@@ -658,7 +658,7 @@ if CLIENT then
 
 	hook.Add("radialOptions", "scanprey", function()
 		if LocalPlayer():Alive() and LocalPlayer().PlayerClassName == "furry" then
-			hg.radialOptions[#hg.radialOptions + 1] = {scanForPrey, "Scan"}
+			hg.radialOptions[#hg.radialOptions + 1] = {scanForPrey, hg.L("player-ui.radial_scan")}
 		end
 	end)
 
