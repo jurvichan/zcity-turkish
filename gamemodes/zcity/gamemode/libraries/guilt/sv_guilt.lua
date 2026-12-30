@@ -405,17 +405,13 @@ net.Receive("get_karma",function(len, ply)
 end)
 
 concommand.Add("hg_setkarma",function(ply,cmd,args)
-    if not IsValid(ply) or not ply:IsAdmin() then return end
+    if not ply:IsAdmin() then return end
     
     local lenargs = #args
     local newply = player.GetListByName(lenargs > 1 and args[1] or ply:Name())[1]
-    if not IsValid(newply) then return end
 
-    local value = tonumber(lenargs > 1 and args[2] or args[1])
-    if not value then return end
-
-    newply.Karma = value
-    newply:SetNetVar("Karma",newply.Karma)
+    newply.Karma = tonumber(lenargs > 1 and args[2] or args[1])
+    newply:SetNetVar("Karma",ply.Karma)
     //newply:guilt_SetValue( ply.Karma or 100 )
 end)
 
@@ -433,15 +429,14 @@ end)
 
 net.Receive("forgive_player", function(len, ply)
     local ent = net.ReadEntity()
-    if not IsValid(ent) or not ent:IsPlayer() or not zb.HarmDoneKarma[ply] then return end
+    if not IsValid(ent) or not zb.HarmDoneKarma[ply] then return end
     local harm = zb.HarmDoneKarma[ply][ent]
-    if not harm or harm == 0 then return end
+    if not harm then return end
 
-    ent.Karma = math.Clamp((ent.Karma or zb.MaxKarma) + harm, 0, zb.MaxKarma)
+    ent.Karma = math.Clamp(ent.Karma + harm, 0, zb.MaxKarma)
     ent:SetNetVar("Karma",ent.Karma)
     //ent:guilt_SetValue((ent.Karma or 100))
 
-    zb.HarmDone[ply] = zb.HarmDone[ply] or {}
     zb.HarmDone[ply][ent] = 0
     zb.HarmDoneKarma[ply][ent] = 0
     net.Start("open_guilt_menu")

@@ -91,23 +91,12 @@ function PLUGIN.NetworkBulletRemove(bullet, ply)
 end
 
 net.Receive("HG.Plugin[bullet](CreateBullet)", function(len, ply)
-	if(not IsValid(ply))then return end
-
+	-- if(not ply.HG_PHYSBULLET_LastFullNet or (ply.HG_PHYSBULLET_LastFullNet + PLUGIN.NetCDCreateBullet) <= CurTime())then
 	local bullet_key = PLUGIN.net_readkey()
 	local bullet = PLUGIN.BulletsTable[bullet_key]
 	
 	if(bullet)then
-		--; Per-player, per-bullet cooldown so a client cannot spam full-sync requests
-		local last_net = ply.HG_PHYSBULLET_LastFullNet
-		if(not last_net)then
-			last_net = {}
-			ply.HG_PHYSBULLET_LastFullNet = last_net
-		end
-
-		local now = CurTime()
-		if((last_net[bullet_key] or 0) + PLUGIN.NetCDCreateBullet > now)then return end
-		last_net[bullet_key] = now
-
 		PLUGIN.NetworkBulletFull(bullet, ply)
 	end
+	-- end
 end)

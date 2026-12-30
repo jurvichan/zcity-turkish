@@ -46,14 +46,13 @@ local mat = Material("hmcd_dmzone")
 
 local mapsize = 7500
 
-function MODE:RenderScreenspaceEffects()
+function MODE:HUDPaintBackground()
 	
     if zb.ROUND_START + 7.5 < CurTime() then return end
 	
     local fade = math.Clamp(zb.ROUND_START + 7.5 - CurTime(),0,1)
 
-    surface.SetDrawColor(0,0,0,255 * fade)
-    surface.DrawRect(-1,-1,ScrW() + 1,ScrH() + 1)
+    zb.StartScreen.Paint("event", CurTime() - zb.ROUND_START, fade)
 end
 
 function MODE:HUDPaint()
@@ -64,19 +63,9 @@ function MODE:HUDPaint()
     local fade = math.Clamp(zb.ROUND_START + 8 - CurTime(),0,1)
 
     local eventname = GetGlobalString("ZB_EventName", hg.L("ui-modes.event_title"))
-    draw.SimpleText("ZCity | "..eventname, "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, zb.ModeUI.TitleColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-    
-
     local isEventer = EventersList[LocalPlayer():SteamID()]
     local Rolename = isEventer and ML("modes-b.event_role_eventer", "Eventer") or GetGlobalString("ZB_EventRole", hg.L("ui-modes.event_player"))
-    local ColorRole = isEventer and eventer.color1 or fighter.color1
-    ColorRole.a = 255 * fade
-    draw.SimpleText(ML("modes-b.event_you_are", "You are a %s", Rolename) , "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-
-    local Objective = GetGlobalString("ZB_EventObjective","")
-    local ColorObj = isEventer and eventer.color1 or fighter.color1
-    ColorObj.a = 255 * fade
-    zb.ModeUI.DrawObjective(Objective, ColorObj)
+    zb.StartScreen.Write("event", CurTime() - zb.ROUND_START, fade, "ZCity | "..eventname, ML("modes-b.event_you_are", "You are a %s", Rolename), GetGlobalString("ZB_EventObjective",""))
 end
 
 local CreateEndMenu = nil
@@ -95,105 +84,8 @@ net.Receive("event_end",function()
     CreateEndMenu()
 end)
 
-local colGray = Color(85,85,85,255)
-local colRed = Color(217,201,99)
-local colRedUp = Color(207,181,59)
-
-local colBlue = Color(10,10,160)
-local colBlueUp = Color(40,40,160)
-local col = Color(255,255,255,255)
-
-local colSpect1 = Color(75,75,75,255)
-local colSpect2 = Color(255,255,255)
-
-local colorBG = Color(55,55,55,255)
-local colorBGBlacky = Color(40,40,40,255)
-
-local blurMat = Material("pp/blurscreen")
-local Dynamic = 0
-
-BlurBackground = BlurBackground or hg.DrawBlur
-
-if IsValid(hmcdEndMenu) then
-    hmcdEndMenu:Remove()
-    hmcdEndMenu = nil
-end
-
 CreateEndMenu = function()
-	if IsValid(hmcdEndMenu) then
-		hmcdEndMenu:Remove()
-		hmcdEndMenu = nil
-	end
-	Dynamic = 0
-	hmcdEndMenu = vgui.Create("ZFrame")
-
-    surface.PlaySound("ambient/alarms/warningbell1.wav")
-
-	local sizeX,sizeY = ScrW() / 2.5 ,ScrH() / 1.2
-	local posX,posY = ScrW() / 1.3 - sizeX / 2,ScrH() / 2 - sizeY / 2
-
-	hmcdEndMenu:SetPos(posX,posY)
-	hmcdEndMenu:SetSize(sizeX,sizeY)
-	--hmcdEndMenu:SetBackgroundColor(colGray)
-	hmcdEndMenu:MakePopup()
-	hmcdEndMenu:SetKeyboardInputEnabled(false)
-	hmcdEndMenu:ShowCloseButton(false)
-
-	local closebutton = vgui.Create("DButton",hmcdEndMenu)
-	closebutton:SetPos(5,5)
-	zb.ModeUI.SetupClose(closebutton)
-	
-	closebutton.DoClick = function()
-		if IsValid(hmcdEndMenu) then
-			hmcdEndMenu:Close()
-			hmcdEndMenu = nil
-		end
-	end
-
-
-    hmcdEndMenu.PaintOver = function(self,w,h)
-
-		local txt = IsValid(wonply) and hg.L("modes-a.dm_won", wonply:GetPlayerName()) or hg.L("modes-a.dm_none")
-		surface.SetFont( "ZB_InterfaceMediumLarge" )
-		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		txt = zb.ModeUI.Fit(txt, "ZB_InterfaceMediumLarge", w - 2 * (closebutton:GetWide() + 12))
-		local lengthX, lengthY = surface.GetTextSize(txt)
-		surface.SetTextPos((w - lengthX) / 2, ScreenScale(7))
-		surface.DrawText(txt)
-	end
-	
-	local DScrollPanel = vgui.Create("DScrollPanel", hmcdEndMenu)
-	DScrollPanel:SetPos(10, 80)
-	DScrollPanel:SetSize(sizeX - 20, sizeY - 90)
-
-	for i, ply in player.Iterator() do
-		if ply:Team() == TEAM_SPECTATOR then continue end
-		local but = vgui.Create("DButton",DScrollPanel)
-		but:SetTall(math.max(32, ScreenScale(17)))
-		but:Dock(TOP)
-		but:DockMargin( 8, 6, 8, -1 )
-		but:SetText("")
-		but.Paint = function(self,w,h)
-			local col1 = (ply.won and colRed) or (ply:Alive() and colBlue) or colGray
-            local col2 = (ply.won and colRedUp) or (ply:Alive() and colBlueUp) or colSpect1
-			
-			surface.SetDrawColor(col1.r,col1.g,col1.b,col1.a)
-			surface.DrawRect(0,0,w,h)
-			surface.SetDrawColor(col2.r,col2.g,col2.b,col2.a)
-			surface.DrawRect(0,h/2,w,h/2)
-
-            zb.ModeUI.DrawPlayerResult(self, w, h, ply)
-		end
-
-		function but:DoClick()
-			if ply:IsBot() then chat.AddText(Color(255,0,0), ML("modes-b.end_cant", "no, you can't")) return end
-			gui.OpenURL("https://steamcommunity.com/profiles/"..ply:SteamID64())
-		end
-
-		DScrollPanel:AddItem(but)
-	end
-
-	return true
+	zb.ModeUI.OpenEndMenu(function() return IsValid(wonply) and hg.L("modes-a.dm_won", wonply:GetPlayerName()) or hg.L("modes-a.dm_none") end, true)
 end
 
 function MODE:RoundStart()
@@ -222,7 +114,6 @@ local function CreateLootPollingMenu(weight, class, selected)
     local accentColor = Color(40, 40, 160)
     local textColor = Color(255, 255, 255)
     
-    Dynamic = 0
     LootPollingMenu = vgui.Create("ZFrame")
     LootPollingMenu:SetTitle(ML("modes-b.event_loot_manager", "Event Loot Manager"))
     local width = math.min(700, ScrW() - 10)

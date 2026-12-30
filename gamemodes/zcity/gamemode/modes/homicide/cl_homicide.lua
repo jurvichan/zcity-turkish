@@ -26,6 +26,7 @@ net.Receive("HMCD_RoundStart",function()
 	lply.isTraitor = net.ReadBool()
 	lply.isGunner = net.ReadBool()
 	MODE.Type = net.ReadString()
+	zb.UpdateMenuTheme()
 	local screen_time_is_default = net.ReadBool()
 	lply.SubRole = net.ReadString()
 	lply.MainTraitor = net.ReadBool()
@@ -281,7 +282,7 @@ MODE.TypeObjectives.supermario = {
 	},
 }
 
-function MODE:RenderScreenspaceEffects()
+function MODE:HUDPaintBackground()
 	-- MODE.DynamicFadeScreenEndTime = MODE.DynamicFadeScreenEndTime or 0
 	fade_end_time = MODE.DynamicFadeScreenEndTime or 0
 	local time_diff = fade_end_time - CurTime()
@@ -291,8 +292,8 @@ function MODE:RenderScreenspaceEffects()
 
 		local fade = math.min(time_diff / MODE.FadeScreenTime, 1)
 
-		surface.SetDrawColor(0, 0, 0, 255 * fade)
-		surface.DrawRect(-1, -1, ScrW() + 1, ScrH() + 1 )
+		-- While the players choose their roles the screen waits on the first picture.
+		zb.StartScreen.Paint("hmcd_" .. (MODE.Type or "standard"), CurTime() - (StartTime or 0), fade, !MODE.RoleEndedChosingState)
 	end
 end
 
@@ -303,98 +304,66 @@ local handicap = {
 	[4] = "modes-a.incapacitated"
 }
 
-local color_white_faded = Color(255, 255, 255)
-local traitor_color = Color(255, 255, 255)
+-- Lettering of the start screen. Only the traitor reads red.
+local startWhite, startBone, startGrey, startRed = Color(240, 238, 230), Color(206, 203, 192), Color(168, 165, 156), Color(214, 30, 22)
+
 function MODE:HUDPaint()
 	if not MODE.Type or not MODE.TypeObjectives[MODE.Type] then return end
 	if lply:Team() == TEAM_SPECTATOR then return end
 	if StartTime + 12 < CurTime() then return end
-	
+
 	fade = Lerp(FrameTime()*1, fade, math.Clamp(StartTime + 5 - CurTime(),-2,2))
 
-	draw.SimpleText(hg.L("modes-a.hm_title", hg.L(MODE.TypeNames[MODE.Type] or "modes-a.unknown_type")), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, zb.ModeUI.TitleColor(fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-
+	local start = zb.StartScreen
+	local theme = "hmcd_" .. MODE.Type
+	local time = CurTime() - StartTime
 	local objectives = MODE.TypeObjectives[MODE.Type]
 	local role = lply.isTraitor and objectives.traitor or lply.isGunner and objectives.gunner or objectives.innocent
-	local Rolename = role.name
-	local ColorRole = role.color1
-	ColorRole.a = 255 * fade
+	local color = lply.isTraitor and startRed or startWhite
+	local subrole = lply.SubRole and lply.SubRole != "" and (MODE.SubRoles[lply.SubRole] or {Name = lply.SubRole})
 
-	local color_role_innocent = objectives.innocent.color1
-	color_role_innocent.a = 255 * fade
+	start.Begin()
+	start.Line(hg.L("modes-a.hm_title", hg.L(MODE.TypeNames[MODE.Type] or "modes-a.unknown_type")), 96, zb.Boards[theme] and zb.Boards[theme].color or startWhite)
+	start.Line(hg.L("modes-a.role", hg.L(role.name)), 68, color, 10)
 
-	color_white_faded.a = 255 * fade
-
-	draw.SimpleText(hg.L("modes-a.role", hg.L(Rolename)) , "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-
-
-
-	local cur_y = sh * 0.5
-	local gap = math.min(ScreenScale(20), sh * 0.055)
-	local smallGap = math.min(ScreenScale(15), sh * 0.042)
-
-	-- local ColorRole = ( lply.isTraitor and MODE.TypeObjectives[MODE.Type].traitor.color1 ) or ( lply.isGunner and MODE.TypeObjectives[MODE.Type].gunner.color1 ) or MODE.TypeObjectives[MODE.Type].innocent.color1
-	-- ColorRole.a = 255 * fade
-	if(lply.SubRole and lply.SubRole != "")then
-		cur_y = cur_y + gap
-
-		draw.SimpleText(MODE.SubRoles[lply.SubRole] and hg.L(MODE.SubRoles[lply.SubRole].Name) or lply.SubRole, "ZB_HomicideMediumLarge", sw * 0.5, cur_y, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	if(subrole)then
+		start.Line(hg.L(subrole.Name), 56, color)
 	end
 
 	if(!lply.MainTraitor and lply.isTraitor)then
-		cur_y = cur_y + gap
-
-		draw.SimpleText(hg.L("modes-a.assistant"), "ZB_HomicideMedium", sw * 0.5, cur_y, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		start.Line(hg.L("modes-a.assistant"), 38, color)
 	end
 
-
 	if(lply.isTraitor)then
-		cur_y = cur_y + gap
-
 		if(lply.MainTraitor)then
 			MODE.TraitorsLocal = MODE.TraitorsLocal or {}
 
 			if(#MODE.TraitorsLocal > 1)then
-				draw.SimpleText(hg.L("modes-a.traitor_list"), "ZB_HomicideMedium", sw * 0.5, cur_y, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+				start.Line(hg.L("modes-a.traitor_list"), 36, startBone, 14)
 
 				for _, traitor_info in ipairs(MODE.TraitorsLocal) do
-					traitor_color.r, traitor_color.g, traitor_color.b, traitor_color.a = traitor_info[1].r, traitor_info[1].g, traitor_info[1].b, 255 * fade
-					cur_y = cur_y + smallGap
-
-					draw.SimpleText(traitor_info[2], "ZB_HomicideMedium", sw * 0.5, cur_y, traitor_color, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+					start.Line(traitor_info[2], 36, traitor_info[1])
 				end
 			end
 		else
-			draw.SimpleText(hg.L("modes-a.secret"), "ZB_HomicideMedium", sw * 0.5, cur_y, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-
-			cur_y = cur_y + smallGap
-
-			draw.SimpleText("\"" .. MODE.TraitorWord .. "\"", "ZB_HomicideMedium", sw * 0.5, cur_y, color_white_faded, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-
-			cur_y = cur_y + smallGap
-
-			draw.SimpleText("\"" .. MODE.TraitorWordSecond .. "\"", "ZB_HomicideMedium", sw * 0.5, cur_y, color_white_faded, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			start.Line(hg.L("modes-a.secret"), 36, startBone, 14)
+			start.Line("\"" .. MODE.TraitorWord .. "\"", 36, startWhite)
+			start.Line("\"" .. MODE.TraitorWordSecond .. "\"", 36, startWhite)
 		end
 	end
 
 	if(lply.Profession and lply.Profession != "")then
-		cur_y = cur_y + gap
-
-		draw.SimpleText(hg.L("modes-a.occupation", MODE.Professions[lply.Profession] and hg.L(MODE.Professions[lply.Profession].Name) or lply.Profession), "ZB_HomicideMedium", sw * 0.5, cur_y, color_role_innocent, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		start.Line(hg.L("modes-a.occupation", MODE.Professions[lply.Profession] and hg.L(MODE.Professions[lply.Profession].Name) or lply.Profession), 36, startBone, 10)
 	end
-	
-	if(handicap[lply:GetLocalVar("karma_sickness", 0)])then
-		cur_y = cur_y + gap
 
-		draw.SimpleText(hg.L(handicap[lply:GetLocalVar("karma_sickness", 0)]), "ZB_HomicideMedium", sw * 0.5, cur_y, color_role_innocent, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	if(handicap[lply:GetLocalVar("karma_sickness", 0)])then
+		start.Line(hg.L(handicap[lply:GetLocalVar("karma_sickness", 0)]), 36, startBone, 10)
 	end
 
 	local Objective = role.objective
 
-	if(lply.SubRole and lply.SubRole != "")then
-		if(MODE.SubRoles[lply.SubRole] and MODE.SubRoles[lply.SubRole].Objective)then
-			Objective = MODE.SubRoles[lply.SubRole].Objective
-		end
+	if(subrole and subrole.Objective)then
+		Objective = subrole.Objective
 	end
 
 	if(!lply.MainTraitor and lply.isTraitor)then
@@ -406,9 +375,8 @@ function MODE:HUDPaint()
 		Objective = "modes-a.starting"
 	end
 
-	local ColorObj = role.color2 or objectives.innocent.color2 or color_white_faded
-	ColorObj.a = 255 * fade
-	zb.ModeUI.DrawObjective(hg.L(Objective), ColorObj)
+	start.Line(hg.L(Objective), 42, startGrey, 18)
+	start.End(theme, time, math.Clamp(time < 3 and 1 or fade, 0, 1))
 
 	if hg.PluvTown.Active then
 		surface.SetMaterial(hg.PluvTown.PluvMadness)
@@ -466,127 +434,57 @@ end)
 local colGray = Color(85,85,85)
 local colRed = Color(130,10,10)
 local colRedUp = Color(160,30,30)
-
-local colBlue = Color(10,10,160)
-local colBlueUp = Color(40,40,160)
-local col = Color(255,255,255,255)
-
 local colSpect1 = Color(75,75,75,255)
-local colSpect2 = Color(255,255,255)
-
-local colorBG = Color(55,55,55,255)
-local colorBGBlacky = Color(40,40,40,255)
-
-local blurMat = Material("pp/blurscreen")
-local Dynamic = 0
-
-BlurBackground = BlurBackground or hg.DrawBlur
-
-if IsValid(hmcdEndMenu) then
-	hmcdEndMenu:Remove()
-	hmcdEndMenu = nil
-end
 
 CreateEndMenu = function(traitor)
-	if IsValid(hmcdEndMenu) then
-		hmcdEndMenu:Remove()
-		hmcdEndMenu = nil
-	end
-
-	Dynamic = 0
-	hmcdEndMenu = vgui.Create("ZFrame")
-
-	if !IsValid(hmcdEndMenu) then return end
-
+	local crowd = hg.MenuTheme.crowd or hg.MenuTheme.row
+	local crowdUp = Color(crowd.r + 30, crowd.g + 30, crowd.b)
 	local players = {}
 
 	local traitorName = IsValid(traitor) and traitor:GetPlayerName()
 	local traitorNick = IsValid(traitor) and traitor:Nick()
 
+	-- Roles are cleared shortly after the round, so keep a copy for the rows.
 	for i, ply in player.Iterator() do
 		if not IsValid(ply) or ply:Team() == TEAM_SPECTATOR then continue end
-		
+
 		players[#players + 1] = {
+			index = i,
 			nick = ply:Nick(),
 			name = ply:GetPlayerName(),
-			isTraitor = ply.isTraitor,
-			isGunner = ply.isGunner,
+			isTraitor = ply.isTraitor == true,
 			incapacitated = ply.organism and ply.organism.otrub,
 			alive = ply:Alive(),
 			col = ply:GetPlayerColor():ToColor(),
 			frags = ply:Frags(),
-			steamid = ply:IsBot() and "BOT" or ply:SteamID64(),
+			steamid = zb.ModeUI.GetProfileID(ply),
 		}
 	end
 
-	surface.PlaySound("ambient/alarms/warningbell1.wav")
+	table.sort(players, function(a, b)
+		if a.isTraitor ~= b.isTraitor then return a.isTraitor end
+		return a.index < b.index
+	end)
 
-	local sizeX,sizeY = ScrW() / 2.5, ScrH() / 1.2
-	local posX,posY = ScrW() / 1.3 - sizeX / 2, ScrH() / 2 - sizeY / 2
-
-	hmcdEndMenu:SetPos(posX, posY)
-	hmcdEndMenu:SetSize(sizeX, sizeY)
-	hmcdEndMenu:MakePopup()
-	hmcdEndMenu:SetKeyboardInputEnabled(false)
-	hmcdEndMenu:ShowCloseButton(false)
-
-	local closebutton = vgui.Create("DButton", hmcdEndMenu)
-	closebutton:SetPos(5, 5)
-	zb.ModeUI.SetupClose(closebutton)
-
-	closebutton.DoClick = function()
-		if IsValid(hmcdEndMenu) then
-			hmcdEndMenu:Close()
-			hmcdEndMenu = nil
-		end
+	local function GetHeading()
+		return hg.L("modes-a.traitor_reveal", traitorName or hg.L("modes-a.unknown"), traitorNick or hg.L("modes-a.unknown"))
 	end
 
+	zb.ModeUI.OpenEndMenu(GetHeading, false, function(scroll, AddRow)
+		for _, info in ipairs(players) do
+			local row = AddRow(scroll, math.max(32, ScreenScale(17)))
 
-	hmcdEndMenu.PaintOver = function(self,w,h)
-		surface.SetFont( "ZB_InterfaceMediumLarge" )
-		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local heading = hg.L("modes-a.traitor_reveal", traitorName or hg.L("modes-a.unknown"), traitorNick or hg.L("modes-a.unknown"))
-		heading = zb.ModeUI.Fit(heading, "ZB_InterfaceMediumLarge", w - 2 * (closebutton:GetWide() + 12))
-		local lengthX, lengthY = surface.GetTextSize(heading)
-		surface.SetTextPos((w - lengthX) / 2, ScreenScale(7))
-		surface.DrawText(heading)
-	end
+			row.Paint = function(self, w, h)
+				local top = (info.isTraitor and colRed) or (info.alive and crowd) or colGray
+				local bottom = info.isTraitor and (info.alive and colRedUp or colSpect1) or ((info.alive and !info.incapacitated) and crowdUp) or colSpect1
+				zb.ModeUI.DrawRow(w, h, top, bottom)
 
-	-- PLAYERS
-	local DScrollPanel = vgui.Create("DScrollPanel", hmcdEndMenu)
-	DScrollPanel:SetPos(10, 80)
-	DScrollPanel:SetSize(sizeX - 20, sizeY - 90)
-
-	for i, info in ipairs(players) do
-		local but = vgui.Create("DButton",DScrollPanel)
-
-		but:SetTall(math.max(32, ScreenScale(17)))
-		but:Dock(TOP)
-		but:DockMargin( 8, 6, 8, -1 )
-		but:SetText("")
-
-		but.Paint = function(self,w,h)
-			local col1 = (info.isTraitor and colRed) or (info.alive and colBlue) or colGray
-			local col2 = info.isTraitor and (info.alive and colRedUp or colSpect1) or ((info.alive and !info.incapacitated) and colBlueUp) or colSpect1
-			local name = info.nick
-			surface.SetDrawColor(col1.r, col1.g, col1.b, col1.a)
-			surface.DrawRect(0, 0, w, h)
-			surface.SetDrawColor(col2.r, col2.g, col2.b, col2.a)
-			surface.DrawRect(0, h / 2, w, h / 2)
-
-			local status = not info.alive and hg.L("modes-a.died") or (info.incapacitated and hg.L("modes-a.down") or "")
-			zb.ModeUI.DrawResult(self, w, h, info.name, status, name, info.col, info.frags)
+				local status = not info.alive and hg.L("modes-a.died") or (info.incapacitated and hg.L("modes-a.down") or "")
+				zb.ModeUI.DrawResult(self, w, h, info.name, status, info.nick, info.col, info.frags)
+			end
+			row.DoClick = function() zb.ModeUI.OpenProfile(info.steamid) end
 		end
-
-		function but:DoClick()
-			if info.steamid == "BOT" then chat.AddText(Color(255, 0, 0), hg.L("modes-a.bot")) return end
-			gui.OpenURL("https://steamcommunity.com/profiles/"..info.steamid)
-		end
-
-		DScrollPanel:AddItem(but)
-	end
-
-	return true
+	end)
 end
 
 function MODE:RoundStart()

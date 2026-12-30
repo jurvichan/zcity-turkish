@@ -97,8 +97,7 @@ function zb.RTVMenu()
 
     function button:Paint(w, h)
         hg.DrawBlur(self)
-        surface.SetDrawColor(255, 0, 0, 128)
-        surface.DrawOutlinedRect(0, 0, w, h, 2.5)
+        hg.DrawMenuOutline(w, h)
     end
 
     function button:DoClick()

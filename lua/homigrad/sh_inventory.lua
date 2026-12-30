@@ -157,7 +157,7 @@ if SERVER then return end
                 local ent = self.ent
 
                 if !IsValid(ent) then self:Close() return end
-                if !IsValid(lply) or !lply:Alive() or (lply.organism and lply.organism.otrub) then self:Remove() return end
+                if !lply:Alive() or (lply.organism and lply.organism.otrub) then self:Remove() return end
                 if (ent:GetPos() - lply:GetPos()):LengthSqr() > 125 ^ 2 then self:Remove() return end
                 if ent:IsPlayer() and !IsValid(ent.FakeRagdoll) then self:Remove() return end
                 if input.IsKeyDown(KEY_R) then self:Close() end
@@ -273,7 +273,8 @@ if SERVER then return end
                             self.SoundKD = CurTime() + 0.1
                         end
 
-                        surface.SetDrawColor(self.col1, 0, 0, 15)
+                        local accent, mul = hg.MenuTheme.accent, self.col1 / 255
+                        surface.SetDrawColor(accent.r * mul, accent.g * mul, accent.b * mul, 15)
                         surface.DrawRect(0, 0, w, h)
 
                         if Icon then
@@ -287,7 +288,7 @@ if SERVER then return end
                             surface.DrawTexturedRect(Quad and w / 5 + 5 or -5, 5, Quad and (w / 2 + 2.5) or (w + 10), Quad and h / 1.3 or h - 10)
                         end
 
-                        surface.SetDrawColor(self.col1, 0, 0, self.col1)
+                        surface.SetDrawColor(accent.r * mul, accent.g * mul, accent.b * mul, self.col1)
                         surface.DrawOutlinedRect(0, 0, w, h, 1)
 
                         draw.DrawText(Text, "ZCity_VerySuperTiny", w / 2, h / TextDiv, color_white, TEXT_ALIGN_CENTER)

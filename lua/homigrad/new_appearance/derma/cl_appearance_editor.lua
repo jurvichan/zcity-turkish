@@ -620,7 +620,7 @@ function PANEL:PostInit()
             
             function presetBtn:DoClick()
                 local loadedPreset = LoadPreset(presetName)
-                if hg.Appearance.AppearanceValidater(loadedPreset) then
+                if loadedPreset then
                     main.AppearanceTable = loadedPreset
                     NameEntry:SetText(loadedPreset.AName or "")
                     modelSelector:SetText(loadedPreset.AModel or "Male 01")

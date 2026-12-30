@@ -30,7 +30,7 @@ function ENT:Initialize()
 end
 
 function ENT:Use(ply)
-	if not IsValid(ply) or not ply:IsPlayer() or self:IsPlayerHolding() then return end
+	if self:IsPlayerHolding() then return end
 
 	ply:PickupObject(self)
 	self.owner = ply
@@ -84,7 +84,6 @@ end
 local clr = Color(50, 40, 0)
 local function createSpoon(self)
 	local entasd = ents.Create("ent_hg_spoon")
-	if not IsValid(entasd) then return end
 	entasd:SetModel(self.spoon)
 	entasd:SetPos(self:GetPos())
 	entasd:SetAngles(self:GetAngles())
@@ -110,7 +109,7 @@ function ENT:Arm(time,vel)
 	end
 	self.timer = time
 	if self.lpos then
-		local wpos = (IsValid(self.ent) or self.ent == game.GetWorld()) and self.ent:LocalToWorld(self.lpos)
+		local wpos = self.ent:LocalToWorld(self.lpos)
 		
 		if IsValid(self.cons2) then
 			self.cons2:Remove()
@@ -118,8 +117,7 @@ function ENT:Arm(time,vel)
 
 		timer.Simple(0.1,function()
 			if wpos and IsValid(self) then
-				local phys = self:GetPhysicsObject()
-				if IsValid(phys) then phys:SetVelocity((wpos - self:GetPos()):GetNormalized()) end
+				self:GetPhysicsObject():SetVelocity((wpos - self:GetPos()):GetNormalized())
 			end
 		end)
 
@@ -218,7 +216,7 @@ function ENT:Explode()
 		net.WriteVector(self:GetPos())
 		net.WriteEntity(self)
 		net.WriteBool(self:WaterLevel() > 0)
-		net.WriteString(self.SoundWater)
+		net.WriteString(self.SoundWater[math.random(#self.SoundWater)])
 	net.Broadcast()
 
 	if self:WaterLevel() > 0 then
@@ -281,9 +279,10 @@ function ENT:Explode()
 			entsCount = entsCount + 1
 		end
 		
+		local phys = enta:GetPhysicsObject()
 		local force = (enta:GetPos() - selfPos)
 		local len = force:Length()
-		if len > 0 then force:Div(len) end
+		force:Div(len)
 		local frac = math.Clamp((disorientation_dis - len) / disorientation_dis, 0.1, 1)  
 		local physics_frac = math.Clamp((dis - len) / dis, 0.5, 1)  
 		local forceadd = force * physics_frac * 50000  
@@ -330,7 +329,6 @@ function ENT:Explode()
 	util.Effect("eff_jack_hmcd_shrapnel",Poof,true,true)
 
 	timer.Simple(0, function()
-		if not IsValid(self) then return end
 		util.ScreenShake( selfPos, 35, 200, 1, 1000 )
 
 		local ammo = "Metal Debris"
@@ -364,7 +362,7 @@ function ENT:Explode()
 						bullet.Force = 20
 						bullet.Damage = 40
 						bullet.AmmoType = ammo
-						bullet.Attacker = IsValid(self.owner) and self.owner or game.GetWorld()
+						bullet.Attacker = self.owner
 						bullet.Inflictor = self
 						bullet.Distance = 56756
 						bullet.DisableLagComp = true
@@ -385,8 +383,23 @@ function ENT:Explode()
 			self.ShrapnelDone = true
 		end)
 
-		hg.RunShrapnel(self, co)
-		if IsValid(self) and self.ExplodeAdd then
+		coroutine.resume(co)
+
+		local index = self:EntIndex()
+
+		timer.Create("GrenadeCheck_" .. index, 0, 0, function()
+			if !IsValid(self) then
+				timer.Remove("GrenadeCheck_" .. index)
+			end
+
+			coroutine.resume(co)
+
+			if self.ShrapnelDone then
+				SafeRemoveEntity(self)
+				timer.Remove("GrenadeCheck_" .. index)
+			end
+		end)
+		if self.ExplodeAdd then
 			self:ExplodeAdd()
 		end
 	end)

@@ -63,7 +63,7 @@ else
 	net.Receive("syncAmmoChanges", function()
 		local self = net.ReadEntity()
 		local type_ = net.ReadInt(4)
-		if IsValid(self) and self.ApplyAmmoChanges then
+		if self.ApplyAmmoChanges then
 			self:ApplyAmmoChanges(type_)
 		end
 	end)

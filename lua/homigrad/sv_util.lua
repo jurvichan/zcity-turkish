@@ -347,9 +347,6 @@ net.Receive("LookAway",function(len,ply)
 	local LookX = net.ReadFloat()
 	local LookY = net.ReadFloat()
 
-	-- NaN fails every comparison below, so it would skip the check and be relayed to everyone nearby
-	if LookX ~= LookX or LookY ~= LookY or LookX == math.huge or LookX == -math.huge or LookY == math.huge or LookY == -math.huge then return end
-
 	-- THE MOST TERIBLE EXPLOIT EVER!!!!!!
 	if ( LookX > MaxLookX or LookX < MinLookX ) or ( LookY > MaxLookY or LookY < MinLookY ) then
 		hg.BreakNeck(ply)
@@ -380,7 +377,7 @@ util.AddNetworkString("ZB_KeyDown2")
 hook.Add("KeyPress", "huy-hg", function(ply, key)
 	net.Start("ZB_KeyDown2")
 		net.WriteInt(key, 26)
-		net.WriteBool( ply.organism and ply.organism.canmove or false )
+		net.WriteBool( ply.organism.canmove )
 		net.WriteEntity(ply)
 	net.SendPVS(ply:GetPos())
 end)
@@ -621,11 +618,10 @@ hook.Add("Player_Death", "FLASHLIGHTHUY", function(ply)
 end)
 
 concommand.Add("hg_dropflashlight",function(ply)
-	if !IsValid(ply) or !ply:Alive() or !ply.organism or !ply.organism.canmove then return end
+	if !ply:Alive() or !ply.organism.canmove then return end
 	local inv = ply:GetNetVar("Inventory")
-	if not inv or not inv["Weapons"] or not inv["Weapons"]["hg_flashlight"] then return end
+	if not inv["Weapons"]["hg_flashlight"] then return end
 	local ent = ents.Create("hg_flashlight")
-	if not IsValid(ent) then return end
 	ent:SetPos(ply:EyePos())
 	ent:SetAngles(ply:EyeAngles())
 	ent:Spawn()
@@ -642,11 +638,10 @@ concommand.Add("hg_dropflashlight",function(ply)
 end)
 
 concommand.Add("hg_dropsling",function(ply)
-	if !IsValid(ply) or !ply:Alive() or !ply.organism or !ply.organism.canmove then return end
+	if !ply:Alive() or !ply.organism.canmove then return end
 	local inv = ply:GetNetVar("Inventory")
-	if not inv or not inv["Weapons"] or not inv["Weapons"]["hg_sling"] then return end
+	if not inv["Weapons"] or not inv["Weapons"]["hg_sling"] then return end
 	local ent = ents.Create("hg_sling")
-	if not IsValid(ent) then return end
 	ent:SetPos(ply:EyePos())
 	ent:SetAngles(ply:EyeAngles())
 	ent:Spawn()
@@ -668,11 +663,10 @@ concommand.Add("hg_dropsling",function(ply)
 end)
 
 concommand.Add("hg_dropkastet",function(ply)
-	if !IsValid(ply) or !ply:Alive() then return end
+	if not ply:Alive() then return end
 	local inv = ply:GetNetVar("Inventory")
-	if not inv or not inv["Weapons"] or not inv["Weapons"]["hg_brassknuckles"] then return end
+	if not inv["Weapons"] or not inv["Weapons"]["hg_brassknuckles"] then return end
 	local ent = ents.Create("hg_brassknuckles")
-	if not IsValid(ent) then return end
 	ent:SetPos(ply:EyePos())
 	ent:SetAngles(ply:EyeAngles())
 	ent:Spawn()

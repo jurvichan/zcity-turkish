@@ -113,7 +113,7 @@ function zb.LayoutPathowogenDialogue(panel, message)
 	local _, height = zb.ModeUI.Wrap(panel.textread, "ZB_PathowogenDialogue", width)
 	panel:SetTall(math.max(ScrH() * 0.12, ScreenScale(12) + height))
 	if IsValid(zb.FurBriefing) and panel:GetParent() == zb.FurBriefing and not panel.bClosing then
-		panel:Center()
+		panel:SetPos(ScrW() * 0.95 - panel:GetWide(), ScrH() * 0.24) -- on the dark side of the start screen
 	end
 end
 

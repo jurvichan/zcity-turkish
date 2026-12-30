@@ -25,37 +25,8 @@ function zb:GetMode(round)
 	end
 end
 
--- Admin net input: only registered mode keys are accepted, queues are capped.
-local MAX_QUEUE = 32
-function zb.IsValidModeKey(key, allowRandom)
-	if not isstring(key) then return false end
-	if allowRandom and key == "random" then return true end
-	return zb:GetMode(key) ~= nil
-end
-
-function zb.SanitizeModeQueue(tbl)
-	local out = {}
-	if not istable(tbl) then return out end
-	for i = 1, math.min(#tbl, MAX_QUEUE) do
-		local key = tbl[i]
-		if zb.IsValidModeKey(key) then out[#out + 1] = key end
-	end
-	return out
-end
-
--- CurrentRound() is called from many hooks; scan for the changelevel trigger once per tick instead of on every call
-local changelevelTick, changelevelFound
-local function HasChangelevelTrigger()
-	local now = CurTime()
-	if changelevelTick ~= now then
-		changelevelTick = now
-		changelevelFound = IsValid(ents.FindByClass( "trigger_changelevel" )[1])
-	end
-	return changelevelFound
-end
-
 function CurrentRound()
-	if HasChangelevelTrigger() then
+	if IsValid(ents.FindByClass( "trigger_changelevel" )[1]) then
 		zb.nextround = "coop"
 		zb.CROUND = zb.CROUND or "coop"
 		return zb.modes["coop"]
@@ -73,7 +44,7 @@ function CurrentRound()
 end
 
 function NextRound(round)
-	if HasChangelevelTrigger() then
+	if IsValid(ents.FindByClass( "trigger_changelevel" )[1]) then
 		zb.nextround = "coop"
 	else
 		zb.nextround = round
@@ -146,7 +117,7 @@ function zb:ShouldRoundEnd()
 	local time = zb.ROUND_TIME
 	local shouldroundend = CurrentRound():ShouldRoundEnd()
 	if shouldroundend ~= false then
-		local boringround = ((zb.ROUND_START or CurTime()) + time) < CurTime()
+		local boringround = (zb.ROUND_START + time) < CurTime()
 
 		if boringround and CurrentRound().BoringRoundFunction then
 			PrintMessage(HUD_PRINTTALK, GL("gm-core.boring_round", "Stopping round because it was TOO boring."))
@@ -285,7 +256,7 @@ hook.Add("InitPostEntity", "loadbigmap", function()
 	if filik then
 		local tbl = util.JSONToTable(filik)
 
-		if istable(tbl) and tbl[game.GetMap()] then
+		if tbl[game.GetMap()] then
 			ZBATTLE_BIGMAP = tbl[game.GetMap()]
 		end
 	end
@@ -294,14 +265,13 @@ end)
 COMMANDS.bigmap = {
 	function(ply, args)
 		if not ply:IsAdmin() then ply:ChatPrint(GL("gm-core.no_access", "You don't have access")) return end
-		if not tonumber(args[1]) then return end
 		ZBATTLE_BIGMAP = tonumber(args[1])
 		ply:ChatPrint(GL("gm-core.bigmap_dist", "Distance for big map: %s", ZBATTLE_BIGMAP))
 		zb.RerollChances()
 
 		file.CreateDir("zbattle")
 
-		local tbl = util.JSONToTable(file.Read("zbattle/mapsizes.json", "DATA") or util.TableToJSON({[game.GetMap()] = ZBATTLE_BIGMAP})) or {}
+		local tbl = util.JSONToTable(file.Read("zbattle/mapsizes.json", "DATA") or util.TableToJSON({[game.GetMap()] = ZBATTLE_BIGMAP}))
 
 		tbl[game.GetMap()] = ZBATTLE_BIGMAP
 
@@ -414,8 +384,6 @@ function zb.WeightedChanceMode(modes_chances)
 		newchancestbl[name] = newchance
 		weight = weight + newchance * 100
 	end
-
-	if weight < 1 then return "hmcd" end
 
 	local random = math.random(weight)
 
@@ -592,7 +560,7 @@ end)
 net.Receive("ZB_UpdateRoundList", function(len, ply)
 	if not IsValid(ply) or not ply:IsAdmin() then return end
 
-	local newList = zb.SanitizeModeQueue(net.ReadTable())
+	local newList = net.ReadTable()
 	local forceUpdate = net.ReadBool()
 
 	zb.SetRoundList(newList)
@@ -681,14 +649,11 @@ hook.Add("PlayerInitialSpawn", "SendGameModesToClient", function(ply)
 end)
 
 net.Receive("AdminSetGameMode", function(len, ply)
-	if not IsValid(ply) or not ply:IsAdmin() then return end
+	if not ply:IsAdmin() then return end
 
 	local command = net.ReadString()
 	local modeKey = net.ReadString()
 	local addToQueue = net.ReadBool() or false
-
-	if command ~= "setmode" and command ~= "setforcemode" then return end
-	if not zb.IsValidModeKey(modeKey, command == "setforcemode") then return end
 
 	if command == "setmode" then
 		NextRound(modeKey)
@@ -741,9 +706,9 @@ function zb.SyncQueueToAdmins()
 end
 
 net.Receive("AdminSetGameQueue", function(len, ply)
-	if not IsValid(ply) or not ply:IsAdmin() then return end
+	if not ply:IsAdmin() then return end
 
-	local modeQueue = zb.SanitizeModeQueue(net.ReadTable())
+	local modeQueue = net.ReadTable()
 	zb.QueuedModes = modeQueue
 
 	if #modeQueue == 0 then
@@ -861,14 +826,11 @@ if SERVER then
 	end)
 
 	net.Receive("AdminSetGameMode", function(len, ply)
-		if not IsValid(ply) or not ply:IsAdmin() then return end
+		if not ply:IsAdmin() then return end
 
 		local command = net.ReadString()
 		local modeKey = net.ReadString()
 		local addToQueue = net.ReadBool() or false
-
-		if command ~= "setmode" and command ~= "setforcemode" then return end
-		if not zb.IsValidModeKey(modeKey, command == "setforcemode") then return end
 
 		if !(ply:IsSuperAdmin() or ply:IsAdmin()) and not zb.modes[modeKey]:CanLaunch() then
 			ply:ChatPrint(GL("gm-core.mode_cant_launch", "This mode can't launch (No points or Is blocked): %s", modeKey))
@@ -916,9 +878,9 @@ if SERVER then
 	end
 
 	net.Receive("AdminSetGameQueue", function(len, ply)
-		if not IsValid(ply) or not ply:IsAdmin() then return end
+		if not ply:IsAdmin() then return end
 
-		local modeQueue = zb.SanitizeModeQueue(net.ReadTable())
+		local modeQueue = net.ReadTable()
 		zb.QueuedModes = modeQueue
 
 		if #modeQueue == 0 then
