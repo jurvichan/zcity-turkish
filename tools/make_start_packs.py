@@ -2,7 +2,9 @@
 
 tools/start_art/<mode>/ holds the files of one mode: <name>.jpg is a picture, <name>_001.jpg and so on are a moving picture, <name>.ogg is
 music. Every mode has its own Lua files, so a new mode does not change the ones of the others. The first modes are packed by
-tools/make_start_art.py. Everything here was made for this repository in Blender and with tools/make_start_music.py.
+tools/make_start_art.py. The MK1 intro uses a 7.5-second edit of "Homelander in Hallway" by Christopher Lennertz.
+The recording is supplied as start_yarik_music.ogg. The two violin accents line up with the split at 2.15 s
+and the eye glow at 6.02 s.
 
     pip install numpy scipy pillow
     python3 tools/make_start_packs.py [mode...]"""

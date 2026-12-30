@@ -1,4 +1,7 @@
-"""The music of the start screen with the red eyes (screens.homelander in libraries/start_screens/cl_start_modes_more.lua).
+"""Recreate the original synthesized score for the earlier Homelander intro.
+
+Running this replaces tools/start_art/homelander/start_yarik_music.ogg with the old score.
+To repack the current MK1 soundtrack, run python3 tools/make_start_packs.py homelander directly.
 
 Written for this repository. Everything is made of sine waves and noise, there is no recording, no sample and no known melody in it.
 The times are the ones of the pictures: 1.70 the tear runs down, 2.20 it comes apart, 3.40 the eyes open, 4.95 they are fully lit.
